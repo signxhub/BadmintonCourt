@@ -3,6 +3,7 @@
 namespace App\Livewire\Admin;
 
 use App\Support\Audit;
+use App\Support\EmvQr;
 use App\Support\ImageStore;
 use App\Support\Settings as SettingsStore;
 use Illuminate\Support\Facades\Storage;
@@ -49,8 +50,6 @@ class Settings extends Component
 
     public string $pay_nagad = '';
 
-    public string $pay_bank = '';
-
     public function mount(): void
     {
         $this->brand_name = (string) setting('brand.name');
@@ -68,7 +67,6 @@ class Settings extends Component
         $this->shutout_points = (int) setting('scoring.shutout_points');
         $this->pay_bkash = (string) setting('payment.bkash');
         $this->pay_nagad = (string) setting('payment.nagad');
-        $this->pay_bank = (string) setting('payment.bank');
     }
 
     public function updatedLogo(): void
@@ -114,6 +112,27 @@ class Settings extends Component
         $this->dispatch('toast', message: __('ui.settings_saved'));
     }
 
+    /** The QR text the browser read from the uploaded image. */
+    public function saveBanglaQr(string $payload): void
+    {
+        $payload = trim($payload);
+        if (strlen($payload) > 600 || ! EmvQr::isValid($payload)) {
+            $this->dispatch('toast', message: __('wallet.bangla_qr_invalid'), type: 'error');
+
+            return;
+        }
+        app(SettingsStore::class)->set('payment.bangla_qr', $payload, auth()->id());
+        Audit::log('settings.updated', null, ['key' => 'payment.bangla_qr', 'account' => EmvQr::parse($payload)->account()]);
+        $this->dispatch('toast', message: __('wallet.bangla_qr_saved'));
+    }
+
+    public function removeBanglaQr(): void
+    {
+        app(SettingsStore::class)->set('payment.bangla_qr', null, auth()->id());
+        Audit::log('settings.updated', null, ['key' => 'payment.bangla_qr', 'after' => null]);
+        $this->dispatch('toast', message: __('wallet.bangla_qr_removed'));
+    }
+
     public function removeLogo(): void
     {
         $old = setting('brand.logo');
@@ -143,7 +162,6 @@ class Settings extends Component
             'shutout_points' => ['required', 'integer', 'min:0', 'lte:points_per_game'],
             'pay_bkash' => ['nullable', 'string', 'max:40'],
             'pay_nagad' => ['nullable', 'string', 'max:40'],
-            'pay_bank' => ['nullable', 'string', 'max:200'],
         ]);
 
         $map = [
@@ -162,7 +180,6 @@ class Settings extends Component
             'scoring.shutout_points' => (int) $data['shutout_points'],
             'payment.bkash' => trim((string) $data['pay_bkash']),
             'payment.nagad' => trim((string) $data['pay_nagad']),
-            'payment.bank' => trim((string) $data['pay_bank']),
         ];
 
         $store = app(SettingsStore::class);

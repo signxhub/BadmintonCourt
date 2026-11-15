@@ -65,7 +65,7 @@
             @if ($method === 'cash')
                 <p class="rounded-2xl bg-brand-soft p-4 text-sm">{{ __('wallet.cash_hint') }}</p>
             @else
-                @if (setting('payment.'.$method))
+                @if ($method !== 'bangla_qr' && setting('payment.'.$method))
                     <div class="rounded-2xl bg-ink-3 p-4 flex items-center justify-between" x-data>
                         <div><p class="text-xs text-ink-60">{{ __('wallet.send_to') }}</p><p class="font-bold num text-lg">{{ setting('payment.'.$method) }}</p></div>
                         <button type="button" class="btn-icon" @click="navigator.clipboard.writeText(@js(setting('payment.'.$method))); toast('{{ __('ops.copied') }}')"><x-lucide-copy class="size-4" /></button>
@@ -74,9 +74,24 @@
                 <div>
                     <label class="label">{{ __('wallet.amount') }}</label>
                     <div class="relative"><span class="absolute left-4 top-1/2 -translate-y-1/2 font-bold">৳</span>
-                        <input wire:model="amount" type="number" inputmode="decimal" min="10" class="input pl-9 num text-lg"></div>
+                        <input @if ($method === 'bangla_qr') wire:model.live.debounce.400ms="amount" @else wire:model="amount" @endif type="number" inputmode="decimal" min="10" class="input pl-9 num text-lg"></div>
                     @error('amount') <p class="field-error">{{ $message }}</p> @enderror
                 </div>
+                @if ($method === 'bangla_qr')
+                    {{-- Dynamic Bangla QR: the amount is already inside, the payer just confirms --}}
+                    <div class="rounded-3xl bg-ink-3 p-4 text-center" x-data="qrImage({ fileName: 'bangla-qr-{{ (int) $amount }}.gif' })" x-effect="draw(@js($qrPayload))">
+                        @if ($qrPayload)
+                            <div class="mx-auto w-56 max-w-full rounded-2xl bg-paper p-2 ring-1 ring-ink-10 animate-pop [&_svg]:w-full [&_svg]:h-auto" x-html="svg" wire:key="qr-{{ md5($qrPayload) }}"></div>
+                            <p class="mt-3 text-2xl font-bold num">{{ taka($amount, 2) }}</p>
+                            <p class="text-xs text-ink-60">{{ __('wallet.bangla_qr_scan') }}</p>
+                            <a :href="href" :download="fileName" class="btn-outline btn-sm mt-3"><x-lucide-download class="size-4" /> {{ __('wallet.bangla_qr_save_image') }}</a>
+                            <p class="text-[11px] text-ink-40 mt-2">{{ __('wallet.bangla_qr_save_hint') }}</p>
+                        @else
+                            <x-lucide-qr-code class="size-12 mx-auto text-ink-40" />
+                            <p class="text-sm text-ink-60 mt-2">{{ __('wallet.bangla_qr_enter_amount') }}</p>
+                        @endif
+                    </div>
+                @endif
                 <div>
                     <label class="label">{{ __('wallet.trx_id') }}</label>
                     <input wire:model="trxId" class="input font-mono uppercase" autocomplete="off">

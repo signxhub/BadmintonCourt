@@ -1,5 +1,5 @@
 @props(['size' => 'md', 'dark' => false, 'showName' => true, 'stacked' => false, 'onYellow' => false])
-{{-- on-yellow: for yellow backgrounds the icon square turns black with a white shuttle --}}
+{{-- on-yellow: for yellow backgrounds the icon square turns black with a yellow shuttle --}}
 @php
     $box = ['sm' => 'size-8 rounded-xl', 'md' => 'size-10 rounded-2xl', 'lg' => 'size-16 rounded-3xl', 'xl' => 'size-20 rounded-[1.75rem]'][$size];
     $text = ['sm' => 'text-base', 'md' => 'text-lg', 'lg' => 'text-2xl', 'xl' => 'text-3xl'][$size];
