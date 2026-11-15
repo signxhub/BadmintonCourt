@@ -69,6 +69,11 @@ class GameMatch extends Model
         return $this->hasMany(PlayerMatchStat::class, 'match_id');
     }
 
+    public function isSingles(): bool
+    {
+        return $this->activePlayers->count() === 2;
+    }
+
     public function isTournament(): bool
     {
         return $this->tournament_id !== null;

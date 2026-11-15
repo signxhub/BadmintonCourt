@@ -63,7 +63,9 @@ class MatchService
                     $this->fail('match.court_busy');
                 }
                 $players = $m->activePlayers()->with('user')->get();
-                if ($players->count() !== 4 || $players->where('team', 1)->count() !== 2 || $players->where('team', 2)->count() !== 2) {
+                // Doubles (2 v 2) or singles (1 v 1)
+                $side = $players->where('team', 1)->count();
+                if (! in_array($side, [1, 2], true) || $players->where('team', 2)->count() !== $side || $players->count() !== $side * 2) {
                     $this->fail('match.teams_incomplete');
                 }
 
@@ -351,6 +353,87 @@ class MatchService
         return $match;
     }
 
+    /**
+     * Staff builds a match by hand: 2 players (singles) or 4 (doubles).
+     * For doubles, $team1 holds the two Team A players; if empty the system balances
+     * the teams. Players waiting in the queue are taken out of it for this match.
+     * With $startNow the match starts at once when the court is free.
+     *
+     * @param  array<int>  $playerIds
+     * @param  array<int>  $team1
+     */
+    public function createManual(array $playerIds, array $team1, User $actor, bool $startNow = true): GameMatch
+    {
+        abort_unless($actor->can('match.start'), 403);
+        $ids = array_values(array_unique(array_map('intval', $playerIds)));
+        if (! in_array(count($ids), [2, 4], true)) {
+            $this->fail('match.manual_count');
+        }
+        if (setting('maintenance.enabled')) {
+            $this->fail('match.maintenance_on');
+        }
+        $team1 = array_values(array_unique(array_map('intval', $team1)));
+        if (count($ids) === 2) {
+            $team1 = [$ids[0]];
+        } elseif ($team1 && (count($team1) !== 2 || array_diff($team1, $ids))) {
+            $this->fail('match.teams_incomplete');
+        }
+
+        $match = DB::transaction(function () use ($ids, $team1, $actor) {
+            $court = Court::query()->lockForUpdate()->findOrFail(Court::main()->id);
+            $users = User::query()->whereIn('id', $ids)->where('status', 'active')->get();
+            if ($users->count() !== count($ids)) {
+                $this->fail('match.manual_inactive');
+            }
+            // Nobody may be in two matches at once.
+            $busy = MatchPlayer::query()->whereIn('user_id', $ids)->where('status', 'active')
+                ->whereHas('match', fn ($q) => $q->whereIn('status', [...MatchStatus::pending(), MatchStatus::InProgress]))
+                ->with('user')->first();
+            if ($busy) {
+                $this->fail('match.manual_busy', ['name' => $busy->user->name]);
+            }
+
+            $m = GameMatch::query()->create([
+                'court_id' => $court->id,
+                'status' => MatchStatus::Full,
+                'fee_snapshot' => (string) setting('club.match_fee'),
+                'rules_snapshot' => Rules::fromSettings()->toArray(),
+                'created_by' => $actor->id,
+                'end_reason' => null,
+            ]);
+            foreach ($ids as $uid) {
+                MatchPlayer::query()->create(['match_id' => $m->id, 'user_id' => $uid]);
+            }
+            // Take anyone waiting in the queue out of it (they're playing now).
+            QueueEntry::query()->whereIn('user_id', $ids)->where('status', QueueStatus::Waiting)
+                ->update(['status' => QueueStatus::Assigned, 'match_id' => $m->id]);
+
+            if (count($ids) === 4 && ! $team1) {
+                $this->queue->assignBalancedTeams($m);
+            } else {
+                foreach ($m->players as $p) {
+                    $p->forceFill(['team' => in_array($p->user_id, $team1, true) ? 1 : 2])->save();
+                }
+            }
+            $m->transitionTo(MatchStatus::Ready);
+            $m->forceFill(['ready_at' => now()])->save();
+
+            return $m;
+        });
+
+        Audit::log('match.manual_created', $match, ['players' => $ids, 'format' => count($ids) === 2 ? 'singles' : 'doubles']);
+
+        $live = GameMatch::query()->where('court_id', $match->court_id)->where('status', MatchStatus::InProgress)->exists();
+        if ($startNow && ! $live) {
+            return $this->start($match, $actor);
+        }
+        $this->notifier->send($match->activePlayers()->with('user')->get()->pluck('user'),
+            __('notify.match_ready_title'), __('notify.match_ready_body'), route('queue'), 'list-ordered');
+        $this->feed->publish($match->court);
+
+        return $match->refresh();
+    }
+
     /** Stopped mid-way: no rating; any fee decision is a separate Admin refund. */
     public function abandon(GameMatch $match, User $actor, string $reason): void
     {
@@ -397,6 +480,9 @@ class MatchService
             if ($m->status !== MatchStatus::Ready || $m->isTournament()) {
                 $this->fail('match.not_ready');
             }
+            if ($m->activePlayers()->count() !== 4) {
+                $this->fail('match.singles_no_teams'); // singles: cancel instead
+            }
             $p = MatchPlayer::query()->where('match_id', $m->id)->where('user_id', $userId)->where('status', 'active')->firstOrFail();
             $p->forceFill(['status' => $status, 'team' => null])->save();
             $entry = QueueEntry::query()->where('match_id', $m->id)->where('user_id', $userId)->first();
@@ -434,6 +520,9 @@ class MatchService
         }
         if (! in_array($match->status, [MatchStatus::Ready, MatchStatus::InProgress], true) || $match->isTournament()) {
             $this->fail('match.not_ready');
+        }
+        if ($match->activePlayers()->count() !== 4) {
+            $this->fail('match.singles_no_teams');
         }
         if ($live && $match->events()->exists()) {
             $this->fail('match.teams_locked_after_points');

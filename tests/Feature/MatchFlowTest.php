@@ -412,4 +412,63 @@ class MatchFlowTest extends TestCase
         $this->expectException(ValidationException::class);
         $this->svc()->setServe($m, $a, $b, $admin);
     }
+
+    public function test_staff_creates_and_starts_a_singles_match(): void
+    {
+        $admin = $this->staff();
+        [$a, $b] = $this->players(2);
+        $m = $this->svc()->createManual([$a->id, $b->id], [], $admin, true);
+
+        $this->assertSame(MatchStatus::InProgress, $m->status);
+        $this->assertTrue($m->fresh()->isSingles());
+        $this->assertSame('270.00', $a->fresh()->wallet->balance); // fee taken at start
+
+        // Singles serve: server alternates courts with their own score and the serve follows the rally winner.
+        $this->svc()->setServe($m, $a->id, $b->id, $admin);
+        $s = ScoreState::for($m->fresh());
+        $this->assertSame([$a->id, 'right', $b->id], [$s->server, $s->serverCourt, $s->receiver]);
+        $this->svc()->recordPoint($m, $a->id, $admin);
+        $s = ScoreState::for($m->fresh());
+        $this->assertSame([$a->id, 'left', $b->id], [$s->server, $s->serverCourt, $s->receiver]);
+        $this->svc()->recordPoint($m, $b->id, $admin);
+        $s = ScoreState::for($m->fresh());
+        $this->assertSame([$b->id, 'left', $a->id], [$s->server, $s->serverCourt, $s->receiver]);
+
+        $this->play($m, array_fill(0, 20, $a->id));
+        $this->svc()->complete($m, $admin);
+        $this->assertEqualsWithDelta(21 / 22 * 100, PlayerMatchStat::query()->where('user_id', $a->id)->value('match_rating'), 0.0001);
+    }
+
+    public function test_staff_creates_doubles_with_chosen_teams_and_takes_players_out_of_the_queue(): void
+    {
+        $admin = $this->staff();
+        [$a, $b, $c, $d] = $this->players(4);
+        $this->queue()->join($a); // waiting in the queue
+        $m = $this->svc()->createManual([$a->id, $b->id, $c->id, $d->id], [$a->id, $c->id], $admin, false);
+
+        $this->assertSame(MatchStatus::Ready, $m->status);
+        $this->assertSame(1, $m->players()->where('user_id', $c->id)->value('team'));
+        $this->assertSame(QueueStatus::Assigned, QueueEntry::query()->where('user_id', $a->id)->first()->status);
+
+        // Nobody can be put in a second match or join the queue meanwhile.
+        try {
+            $this->svc()->createManual([$a->id, $this->players(1)[0]->id], [], $admin);
+            $this->fail('busy player');
+        } catch (ValidationException) {
+        }
+        $this->expectException(ValidationException::class);
+        $this->queue()->join($b);
+    }
+
+    public function test_manual_match_needs_two_or_four_players_and_permission(): void
+    {
+        $admin = $this->staff();
+        try {
+            $this->svc()->createManual(collect($this->players(3))->pluck('id')->all(), [], $admin);
+            $this->fail('3 players');
+        } catch (ValidationException) {
+        }
+        $this->expectException(HttpException::class);
+        $this->svc()->createManual(collect($this->players(2))->pluck('id')->all(), [], $this->makeUser('manager'));
+    }
 }

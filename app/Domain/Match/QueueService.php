@@ -55,7 +55,9 @@ class QueueService
         if (! $this->wallets->grantFor($user, null) && ! $this->ledger->canAfford($user, $fee)) {
             $fail('match.queue_low_balance', ['fee' => taka($fee)]);
         }
-        if ($this->activeEntry($user)) {
+        $playing = MatchPlayer::query()->where('user_id', $user->id)->where('status', 'active')
+            ->whereHas('match', fn ($q) => $q->whereIn('status', [...MatchStatus::pending(), MatchStatus::InProgress]))->exists();
+        if ($this->activeEntry($user) || $playing) {
             $fail('match.queue_already');
         }
 
