@@ -1,17 +1,20 @@
-@props(['size' => 'md', 'dark' => false, 'showName' => true])
+@props(['size' => 'md', 'dark' => false, 'showName' => true, 'stacked' => false])
 @php
     $box = ['sm' => 'size-8 rounded-xl', 'md' => 'size-10 rounded-2xl', 'lg' => 'size-16 rounded-3xl', 'xl' => 'size-20 rounded-[1.75rem]'][$size];
     $text = ['sm' => 'text-base', 'md' => 'text-lg', 'lg' => 'text-2xl', 'xl' => 'text-3xl'][$size];
+    $lockupH = ['sm' => 'h-8', 'md' => 'h-10', 'lg' => 'h-14', 'xl' => 'h-20'][$size];
+    $stackedH = ['sm' => 'h-16', 'md' => 'h-20', 'lg' => 'h-28', 'xl' => 'h-36'][$size];
 @endphp
-<span {{ $attributes->class('inline-flex items-center gap-2.5') }}>
-    @if ($brandLogo)
+@if ($brandLogo)
+    {{-- Admin uploaded a custom logo (Settings → Branding) --}}
+    <span {{ $attributes->class('inline-flex items-center gap-2.5') }}>
         <img src="{{ $brandLogo }}" alt="{{ $brandName }}" class="{{ $box }} object-contain">
-    @else
-        <span class="{{ $box }} grid place-items-center bg-ink text-brand {{ $dark ? 'ring-1 ring-white/15' : '' }}">
-            <x-icon.shuttle class="w-1/2 h-1/2 rotate-[20deg]" stroke-width="2.5" />
-        </span>
-    @endif
-    @if ($showName)
-        <span class="font-extrabold tracking-tight leading-none {{ $text }}">{{ $brandName }}</span>
-    @endif
-</span>
+        @if ($showName)<span class="font-bold tracking-tight leading-none {{ $text }}">{{ $brandName }}</span>@endif
+    </span>
+@elseif (! $showName)
+    <img src="{{ asset('brand/favicon.svg') }}" alt="{{ $brandName }}" {{ $attributes->class($box) }}>
+@elseif ($stacked)
+    <img src="{{ asset('brand/logo-stacked.svg') }}" alt="{{ $brandName }}" {{ $attributes->class("$stackedH w-auto") }}>
+@else
+    <x-logo-animated :dark="$dark" :loop="$attributes->has('loop')" {{ $attributes->except('loop')->class($lockupH) }} />
+@endif

@@ -86,7 +86,7 @@
     @endif
 
     {{-- Notices --}}
-    <div class="card">
+    <div class="card reveal">
         <div class="flex items-center gap-2 mb-2">
             <x-lucide-megaphone class="size-5" />
             <h2 class="font-bold">{{ __('ui.notices') }}</h2>

@@ -65,7 +65,9 @@ class Console extends Component
 
     public function complete(int $matchId, MatchService $svc): void
     {
-        $this->attempt(fn () => $svc->complete($this->match($matchId), auth()->user()), 'match.completed');
+        if ($this->attempt(fn () => $svc->complete($this->match($matchId), auth()->user()), 'match.completed')) {
+            $this->dispatch('celebrate');
+        }
     }
 
     /** Opens the reason sheet for actions that need one. */

@@ -22,6 +22,7 @@
         </div>
     </div>
 
+    <div wire:key="tab-{{ $tab }}" class="animate-tab space-y-5">
     @if ($tab === 'overview')
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 stagger">
             <div class="card-yellow"><p class="text-sm opacity-70">{{ __('finance.income') }}</p><p class="text-2xl font-bold num mt-1">{{ $p($summary['income']) }}</p></div>
@@ -126,6 +127,8 @@
                 <button wire:click="newEntry('loan')" class="btn-dark btn-sm"><x-lucide-hand-coins class="size-4" /> {{ __('finance.repay') }}</button></div>
         @endif
     @endif
+
+    </div>
 
     @if ($canManage)
         <x-modal name="entry" :title="__('finance.kind_'.$kind)">

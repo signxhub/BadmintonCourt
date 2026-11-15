@@ -33,6 +33,7 @@ class TournamentShow extends Component
     public function confirm(int $teamId, TournamentService $svc): void
     {
         $this->guard(fn () => $svc->confirmPartner(TournamentTeam::query()->findOrFail($teamId), auth()->user()), 'tournament.confirmed');
+        $this->dispatch('celebrate');
     }
 
     public function decline(int $teamId, TournamentService $svc): void
