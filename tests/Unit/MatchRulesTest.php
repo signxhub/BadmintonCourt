@@ -26,6 +26,18 @@ class MatchRulesTest extends TestCase
         $this->assertSame(2, $r->gamesToWin());
     }
 
+    public function test_shutout_rule_wins_at_15_0_only(): void
+    {
+        $r = new Rules(21, 1, true, 2, 30, 15);
+        $this->assertSame(1, $r->gameWinner(15, 0));
+        $this->assertSame(2, $r->gameWinner(0, 15));
+        $this->assertNull($r->gameWinner(15, 1));   // plays on
+        $this->assertNull($r->gameWinner(14, 0));
+        $this->assertSame(1, $r->gameWinner(21, 1)); // then the normal rule
+        $this->assertNull((new Rules(21, 1, true, 2, 30, 0))->gameWinner(15, 0)); // off
+        $this->assertSame(0, Rules::fromArray(['points_per_game' => 21])->shutout); // old matches unaffected
+    }
+
     public function test_balancer_matches_srs_example(): void
     {
         // Ratings 33, 20, 41, 50 → Team A (33, 41) avg 37 vs Team B (20, 50) avg 35, D = 2

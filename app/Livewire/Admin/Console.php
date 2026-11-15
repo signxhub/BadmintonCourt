@@ -25,6 +25,10 @@ class Console extends Component
 
     public array $teamA = [];
 
+    public ?int $serveServer = null;
+
+    public bool $choosingServe = false;
+
     public ?int $actionMatch = null;
 
     public ?int $actionUser = null;
@@ -56,6 +60,25 @@ class Console extends Component
     public function point(int $matchId, int $playerId, string $key, MatchService $svc): void
     {
         $this->attempt(fn () => $svc->recordPoint($this->match($matchId), $playerId, auth()->user(), $key));
+    }
+
+    public function pickServer(int $userId): void
+    {
+        $this->serveServer = $userId ?: null;
+    }
+
+    public function setServe(int $matchId, int $receiverId, MatchService $svc): void
+    {
+        if ($this->serveServer && $this->attempt(fn () => $svc->setServe($this->match($matchId), $this->serveServer, $receiverId, auth()->user()), 'match.serve_saved')) {
+            $this->serveServer = null;
+            $this->choosingServe = false;
+        }
+    }
+
+    public function changeServe(): void
+    {
+        $this->serveServer = null;
+        $this->choosingServe = ! $this->choosingServe;
     }
 
     public function undo(int $matchId, MatchService $svc): void

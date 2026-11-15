@@ -339,4 +339,76 @@ class MatchFlowTest extends TestCase
         $this->expectException(HttpException::class);
         $this->svc()->declareWinner($m, 1, $this->makeUser('manager'), 'x');
     }
+
+    public function test_shutout_15_0_ends_the_game_but_15_1_plays_on(): void
+    {
+        app(Settings::class)->set('scoring.shutout_points', 15);
+        $admin = $this->staff();
+        $m = $this->readyMatch();
+        $this->svc()->start($m, $admin);
+        [$a] = $m->activePlayers()->where('team', 1)->pluck('user_id')->all();
+        [$b] = $m->activePlayers()->where('team', 2)->pluck('user_id')->all();
+        $this->play($m, array_fill(0, 15, $a));
+        $this->assertSame(1, ScoreState::for($m->fresh())->winner);
+
+        $m2 = $this->readyMatchAgain();
+        $this->svc()->start($m2, $admin);
+        [$c] = $m2->activePlayers()->where('team', 1)->pluck('user_id')->all();
+        [$d] = $m2->activePlayers()->where('team', 2)->pluck('user_id')->all();
+        $this->play($m2, [$d, ...array_fill(0, 15, $c)]);
+        $this->assertNull(ScoreState::for($m2->fresh())->winner); // 15–1 continues
+    }
+
+    private function readyMatchAgain(): GameMatch
+    {
+        $this->svc()->complete(GameMatch::query()->where('status', MatchStatus::InProgress)->firstOrFail(), $this->admin);
+        foreach ($this->players(4) as $p) {
+            $this->queue()->join($p);
+        }
+
+        return GameMatch::query()->where('status', MatchStatus::Ready)->latest('id')->firstOrFail();
+    }
+
+    public function test_serve_follows_bwf_doubles_rotation(): void
+    {
+        $admin = $this->staff();
+        $m = $this->readyMatch();
+        $this->svc()->start($m, $admin);
+        [$a, $b] = $m->activePlayers()->where('team', 1)->pluck('user_id')->all();
+        [$c, $d] = $m->activePlayers()->where('team', 2)->pluck('user_id')->all();
+
+        $this->assertTrue(ScoreState::for($m->fresh())->serveNeedsSetup);
+        $this->svc()->setServe($m, $a, $c, $admin); // A serves to C, both from the right
+
+        $check = function (int $server, string $court, int $receiver) use ($m) {
+            $s = ScoreState::for($m->fresh());
+            $this->assertSame([$server, $court, $receiver], [$s->server, $s->serverCourt, $s->receiver]);
+        };
+        $check($a, 'right', $c);
+        $this->svc()->recordPoint($m, $a, $admin);  // 1–0 serving side wins: A switches, serves from left
+        $check($a, 'left', $d);
+        $this->svc()->recordPoint($m, $c, $admin);  // 1–1 serve passes: team 2 odd → left court player D
+        $check($d, 'left', $a);
+        $this->svc()->recordPoint($m, $d, $admin);  // 1–2 D wins own serve: switches to right
+        $check($d, 'right', $b);
+        $this->svc()->recordPoint($m, $b, $admin);  // 2–2 serve back to team 1, even → right court = B
+        $check($b, 'right', $d);
+
+        // Undo replays the rotation too.
+        $this->svc()->undo($m, $admin);
+        $check($d, 'right', $b);
+
+        $feed = json_decode(file_get_contents(public_path('feed/court-'.$m->court_id.'.json')), true);
+        $this->assertSame($d, $feed['live']['serve']['server']);
+    }
+
+    public function test_serve_needs_players_from_both_teams(): void
+    {
+        $admin = $this->staff();
+        $m = $this->readyMatch();
+        $this->svc()->start($m, $admin);
+        [$a, $b] = $m->activePlayers()->where('team', 1)->pluck('user_id')->all();
+        $this->expectException(ValidationException::class);
+        $this->svc()->setServe($m, $a, $b, $admin);
+    }
 }

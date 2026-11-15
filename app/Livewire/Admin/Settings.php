@@ -39,6 +39,8 @@ class Settings extends Component
 
     public int $max_points = 30;
 
+    public int $shutout_points = 15;
+
     public string $pay_bkash = '';
 
     public string $pay_nagad = '';
@@ -58,6 +60,7 @@ class Settings extends Component
         $this->deuce = (bool) setting('scoring.deuce');
         $this->margin = (int) setting('scoring.margin');
         $this->max_points = (int) setting('scoring.max_points');
+        $this->shutout_points = (int) setting('scoring.shutout_points');
         $this->pay_bkash = (string) setting('payment.bkash');
         $this->pay_nagad = (string) setting('payment.nagad');
         $this->pay_bank = (string) setting('payment.bank');
@@ -105,6 +108,7 @@ class Settings extends Component
             'deuce' => ['boolean'],
             'margin' => ['required', 'integer', 'min:1', 'max:5'],
             'max_points' => ['required', 'integer', 'gte:points_per_game', 'max:60'],
+            'shutout_points' => ['required', 'integer', 'min:0', 'lte:points_per_game'],
             'pay_bkash' => ['nullable', 'string', 'max:40'],
             'pay_nagad' => ['nullable', 'string', 'max:40'],
             'pay_bank' => ['nullable', 'string', 'max:200'],
@@ -122,6 +126,7 @@ class Settings extends Component
             'scoring.deuce' => (bool) $data['deuce'],
             'scoring.margin' => (int) $data['margin'],
             'scoring.max_points' => (int) $data['max_points'],
+            'scoring.shutout_points' => (int) $data['shutout_points'],
             'payment.bkash' => trim((string) $data['pay_bkash']),
             'payment.nagad' => trim((string) $data['pay_nagad']),
             'payment.bank' => trim((string) $data['pay_bank']),
