@@ -6,6 +6,26 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="{{ $brandName }}">
 <title>{{ isset($title) && $title ? $title.' · ' : '' }}{{ $brandName }}</title>
+@php
+    $ogTitle = (isset($title) && $title ? $title.' · ' : '').$brandName;
+    $ogDesc = $ogDescription ?? (setting('brand.tagline') ?: $brandName);
+    $ogImage = setting('brand.og_image') ? asset('storage/'.setting('brand.og_image')).'?v='.setting('brand.og_version', 1) : asset('brand/og.jpg');
+@endphp
+<meta name="description" content="{{ $ogDesc }}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{{ $brandName }}">
+<meta property="og:title" content="{{ $ogTitle }}">
+<meta property="og:description" content="{{ $ogDesc }}">
+<meta property="og:url" content="{{ url()->current() }}">
+<meta property="og:image" content="{{ $ogImage }}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{{ $brandName }}">
+<meta property="og:locale" content="bn_BD">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{ $ogTitle }}">
+<meta name="twitter:description" content="{{ $ogDesc }}">
+<meta name="twitter:image" content="{{ $ogImage }}">
 <link rel="manifest" href="{{ route('manifest') }}">
 <link rel="icon" href="{{ $brandLogo ?? asset('favicon.svg') }}">
 <link rel="apple-touch-icon" href="{{ $brandLogo ?? asset('icons/apple-touch-icon.png') }}">

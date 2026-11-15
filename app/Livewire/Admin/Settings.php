@@ -29,6 +29,8 @@ class Settings extends Component
 
     public $logo;
 
+    public $ogImage;
+
     public int $points_per_game = 21;
 
     public int $best_of = 1;
@@ -81,6 +83,32 @@ class Settings extends Component
         $this->reset('logo');
         $this->dispatch('toast', message: __('ui.settings_saved'));
         $this->redirectRoute('admin.settings', navigate: true); // refresh logo everywhere
+    }
+
+    /** Link-preview image (Facebook/WhatsApp). Best at 1200×630. */
+    public function updatedOgImage(): void
+    {
+        $this->validate(['ogImage' => ['file', 'mimes:png,jpg,jpeg,webp', 'max:4096']]);
+        $store = app(SettingsStore::class);
+        $old = setting('brand.og_image');
+        $store->set('brand.og_image', ImageStore::store($this->ogImage, 'brand', 1200), auth()->id());
+        $store->set('brand.og_version', (int) setting('brand.og_version', 1) + 1, auth()->id());
+        if ($old) {
+            Storage::disk('public')->delete($old);
+        }
+        Audit::log('settings.updated', null, ['key' => 'brand.og_image']);
+        $this->reset('ogImage');
+        $this->dispatch('toast', message: __('ui.settings_saved'));
+    }
+
+    public function removeOgImage(): void
+    {
+        $old = setting('brand.og_image');
+        app(SettingsStore::class)->set('brand.og_image', null, auth()->id());
+        if ($old) {
+            Storage::disk('public')->delete($old);
+        }
+        $this->dispatch('toast', message: __('ui.settings_saved'));
     }
 
     public function removeLogo(): void

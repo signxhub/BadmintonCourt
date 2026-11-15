@@ -7,6 +7,8 @@ use App\Livewire\Admin\Members;
 use App\Livewire\Admin\Permissions;
 use App\Livewire\Admin\Settings;
 use App\Livewire\Admin\Texts;
+use App\Models\User;
+use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -99,5 +101,31 @@ class AdminAccessTest extends TestCase
         $admin = $this->makeUser('admin');
         Livewire::actingAs($admin)->test(Members::class)->call('select', $admin->id)->call('setRole', 'member');
         $this->assertTrue($admin->fresh()->isAdmin());
+    }
+
+    public function test_staff_can_add_a_member_with_a_temporary_pin(): void
+    {
+        $manager = $this->makeUser('manager');
+        $manager->givePermissionTo('member.approve');
+        $c = Livewire::actingAs($manager)->test(Members::class)
+            ->set('newName', 'নতুন খেলোয়াড়')->set('newPhone', '01799900011')->set('newRole', 'admin')->call('addMember');
+
+        $user = User::query()->where('phone', '01799900011')->firstOrFail();
+        $this->assertSame(UserStatus::Active, $user->status);
+        $this->assertTrue($user->must_change_pin);
+        $this->assertTrue($user->hasRole('member')); // managers can't create admins
+        $this->assertTrue(Hash::check($c->get('created')['pin'], $user->password));
+        $this->assertNotNull($user->wallet);
+
+        Livewire::actingAs($manager)->test(Members::class)
+            ->set('newName', 'XY')->set('newPhone', '01799900011')->call('addMember')->assertHasErrors('newPhone');
+        $this->actingAs($this->makeUser('manager'))->get('/admin/members')->assertForbidden();
+    }
+
+    public function test_pages_have_og_tags(): void
+    {
+        $html = $this->get('/login')->getContent();
+        $this->assertStringContainsString('property="og:image" content="'.asset('brand/og.jpg').'"', $html);
+        $this->assertStringContainsString('name="twitter:card" content="summary_large_image"', $html);
     }
 }

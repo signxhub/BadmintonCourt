@@ -1,7 +1,12 @@
 <div class="space-y-5">
     <div class="flex flex-wrap items-end justify-between gap-3 animate-fade-up">
-        <h1 class="text-3xl font-extrabold tracking-tight">{{ __('ui.members_title') }}</h1>
-        <p class="text-sm text-ink-60 num">{{ bn_digits($members->total()) }} {{ __('ui.nav_members') }}</p>
+        <div>
+            <h1 class="text-3xl font-extrabold tracking-tight">{{ __('ui.members_title') }}</h1>
+            <p class="text-sm text-ink-60 num">{{ bn_digits($members->total()) }} {{ __('ui.nav_members') }}</p>
+        </div>
+        @if (auth()->user()->isAdmin() || auth()->user()->can('member.approve'))
+            <button wire:click="openAdd" class="btn-primary"><x-lucide-user-plus class="size-5" /> {{ __('ui.add_member') }}</button>
+        @endif
     </div>
 
     <div class="card p-3! flex flex-col lg:flex-row gap-3 animate-fade-up">
@@ -53,6 +58,47 @@
         </ul>
     </div>
     {{ $members->links() }}
+
+    <x-modal name="add-member" :title="__('ui.add_member')">
+        @if ($created)
+            @php $msg = __('ui.member_added_share', ['name' => $created['name'], 'url' => url('/login'), 'phone' => $created['phone'], 'pin' => $created['pin']]); @endphp
+            <div class="space-y-4 animate-pop" x-data>
+                <div class="card-yellow text-center">
+                    <p class="text-sm font-semibold">{{ $created['name'] }} · <span class="num">{{ bn_digits($created['phone']) }}</span></p>
+                    <p class="text-xs opacity-75 mt-2">{{ __('ui.temp_pin_title') }}</p>
+                    <p class="text-5xl font-bold tracking-[.3em] num my-1">{{ $created['pin'] }}</p>
+                    <p class="text-xs opacity-75">{{ __('ui.temp_pin_body') }}</p>
+                </div>
+                <button type="button" class="btn-dark w-full" @click="navigator.clipboard.writeText(@js($msg)); toast(@js(__('ops.copied')))"><x-lucide-share-2 class="size-5" /> {{ __('ui.copy_login_message') }}</button>
+                <button type="button" wire:click="openAdd" class="btn-ghost w-full"><x-lucide-user-plus class="size-4" /> {{ __('ui.add_another') }}</button>
+            </div>
+        @else
+            <form wire:submit="addMember" class="space-y-4">
+                <div>
+                    <label class="label">{{ __('ui.full_name') }}</label>
+                    <input wire:model="newName" class="input" autocomplete="off">
+                    @error('newName') <p class="field-error">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                    <label class="label">{{ __('ui.phone') }}</label>
+                    <input wire:model="newPhone" type="tel" inputmode="numeric" class="input num" placeholder="01XXXXXXXXX">
+                    @error('newPhone') <p class="field-error">{{ $message }}</p> @enderror
+                </div>
+                @if (auth()->user()->isAdmin())
+                    <div>
+                        <p class="label">{{ __('ui.make_role') }}</p>
+                        <div class="flex gap-2">
+                            @foreach (['member' => 'role_member', 'manager' => 'role_manager', 'admin' => 'role_admin'] as $r => $l)
+                                <button type="button" wire:click="$set('newRole', '{{ $r }}')" class="chip {{ $newRole === $r ? 'chip-active' : '' }}">{{ __('ui.'.$l) }}</button>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+                <p class="text-xs text-ink-60">{{ __('ui.add_member_help') }}</p>
+                <button class="btn-primary w-full"><x-lucide-loader-circle wire:loading wire:target="addMember" class="size-5 animate-spin" /> {{ __('ui.add_member') }}</button>
+            </form>
+        @endif
+    </x-modal>
 
     <x-modal name="member">
         @if ($selected)

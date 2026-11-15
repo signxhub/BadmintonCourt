@@ -32,6 +32,14 @@ class Members extends Component
 
     public string $reason = '';
 
+    public string $newName = '';
+
+    public string $newPhone = '';
+
+    public string $newRole = 'member';
+
+    public ?array $created = null;
+
     public function mount(): void
     {
         $u = auth()->user();
@@ -51,6 +59,28 @@ class Members extends Component
         $this->reset('reason', 'tempPin');
         $this->resetErrorBag();
         $this->dispatch('open-modal', name: 'member');
+    }
+
+    public function openAdd(): void
+    {
+        $this->reset('newName', 'newPhone', 'newRole', 'created');
+        $this->resetErrorBag();
+        $this->dispatch('open-modal', name: 'add-member');
+    }
+
+    public function addMember(ManageMember $action): void
+    {
+        $this->validate(['newName' => ['required', 'string', 'min:2', 'max:120'], 'newPhone' => ['required', 'string', 'max:20']]);
+        try {
+            [$user, $pin] = $action->addMember($this->newName, $this->newPhone, auth()->user()->isAdmin() ? $this->newRole : 'member', auth()->user());
+        } catch (ValidationException $e) {
+            $this->setErrorBag($e->validator->errors());
+
+            return;
+        }
+        $this->created = ['name' => $user->name, 'phone' => $user->phone, 'pin' => $pin];
+        $this->reset('newName', 'newPhone', 'newRole');
+        $this->dispatch('toast', message: __('ui.member_added'));
     }
 
     public function approve(int $id, ManageMember $action): void

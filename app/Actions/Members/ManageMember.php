@@ -2,15 +2,60 @@
 
 namespace App\Actions\Members;
 
+use App\Domain\Wallet\WalletLedger;
 use App\Enums\UserStatus;
 use App\Models\User;
 use App\Rules\SecurePin;
 use App\Support\Audit;
+use App\Support\Phone;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class ManageMember
 {
+    /**
+     * Staff adds a member at the desk: active immediately, with a one-time PIN
+     * the member must change at first login. Only an Admin may create staff.
+     *
+     * @return array{0: User, 1: string} the member and their temporary PIN
+     */
+    public function addMember(string $name, string $phoneInput, string $role, User $actor): array
+    {
+        abort_unless($actor->isAdmin() || $actor->can('member.approve'), 403);
+        if ($role !== User::ROLE_MEMBER) {
+            abort_unless($actor->isAdmin(), 403);
+        }
+        abort_unless(in_array($role, [User::ROLE_ADMIN, User::ROLE_MANAGER, User::ROLE_MEMBER], true), 422);
+
+        $phone = Phone::normalize($phoneInput);
+        if (! Phone::isValid($phone)) {
+            throw ValidationException::withMessages(['newPhone' => __('ui.phone_invalid')]);
+        }
+        if (User::query()->where('phone', $phone)->exists()) {
+            throw ValidationException::withMessages(['newPhone' => __('ui.phone_taken')]);
+        }
+
+        $length = $role === User::ROLE_MEMBER ? 4 : 6;
+        do {
+            $temp = str_pad((string) random_int(0, 10 ** $length - 1), $length, '0', STR_PAD_LEFT);
+        } while (SecurePin::isWeak($temp, $phone));
+
+        $user = DB::transaction(function () use ($name, $phone, $temp, $length, $role, $actor) {
+            $user = User::query()->create([
+                'name' => trim($name), 'phone' => $phone, 'password' => $temp, 'pin_length' => $length,
+                'status' => UserStatus::Active, 'must_change_pin' => true,
+            ]);
+            $user->forceFill(['approved_at' => now(), 'approved_by' => $actor->id])->save();
+            $user->assignRole($role);
+            app(WalletLedger::class)->walletFor($user);
+
+            return $user;
+        });
+        Audit::log('member.added', $user, ['role' => $role]);
+
+        return [$user, $temp];
+    }
+
     public function approve(User $member, User $actor): void
     {
         abort_unless($actor->can('member.approve'), 403);
