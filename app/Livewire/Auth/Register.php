@@ -6,6 +6,7 @@ use App\Actions\Members\RegisterMember;
 use App\Models\User;
 use App\Rules\SecurePin;
 use App\Support\Phone;
+use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
@@ -75,6 +76,15 @@ class Register extends Component
 
             return;
         }
+
+        // Max 5 new accounts per hour from one network (stops sign-up spam).
+        if (RateLimiter::tooManyAttempts('register:'.request()->ip(), 5)) {
+            $this->addError('pinConfirm', __('ui.too_many_requests'));
+            $this->step = 2;
+
+            return;
+        }
+        RateLimiter::hit('register:'.request()->ip(), 3600);
 
         if (User::query()->where('phone', $this->phone)->exists()) {
             $this->step = 1;

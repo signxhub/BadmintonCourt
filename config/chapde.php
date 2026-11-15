@@ -29,6 +29,13 @@ return [
     // Where live score snapshots are written (served statically from public/feed).
     'feed_dir' => env('CHAPDE_FEED_DIR'),
 
+    // Rented copies: set these three in .env. Leave empty on your own install (no limits).
+    'license' => [
+        'url' => env('CHAPDE_LICENSE_URL'),
+        'key' => env('CHAPDE_LICENSE_KEY'),
+        'secret' => env('CHAPDE_LICENSE_SECRET'),
+    ],
+
     // Login security
     'pin' => [
         'max_attempts' => 5,

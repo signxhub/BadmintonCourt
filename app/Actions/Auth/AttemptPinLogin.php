@@ -51,6 +51,7 @@ class AttemptPinLogin
                     if ($u->pin_lockouts >= $cfg['lockouts_before_admin_unlock']) {
                         $u->security_locked = true;
                     }
+                    Audit::log($u->security_locked ? 'auth.account_locked' : 'auth.temp_locked', $u, ['attempts' => $cfg['max_attempts']]);
                 }
                 $u->save();
             });

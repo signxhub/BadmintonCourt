@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Http\Middleware\RequirePinConfirmation;
 use App\Models\User;
 use App\Support\Settings;
 use App\Support\Translation\OverridableLoader;
@@ -12,6 +13,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use Livewire\Livewire;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -33,6 +35,9 @@ class AppServiceProvider extends ServiceProvider
         Gate::before(fn (User $user) => $user->isAdmin() ? true : null);
 
         RateLimiter::for('pin-login', fn (Request $request) => Limit::perMinute(20)->by($request->ip()));
+
+        // Sensitive pages keep asking for the PIN on every Livewire action too.
+        Livewire::addPersistentMiddleware([RequirePinConfirmation::class]);
 
         View::composer('*', function ($view) {
             static $shared = null;

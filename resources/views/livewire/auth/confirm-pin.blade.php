@@ -1,0 +1,11 @@
+<div class="animate-fade-up">
+    <div class="flex items-center justify-between mb-8">
+        <a href="{{ url()->previous() !== url()->current() ? url()->previous() : route('home') }}" class="btn-icon -ml-2"><x-lucide-arrow-left class="size-5" /></a>
+        <x-brand size="sm" />
+    </div>
+    <span class="grid place-items-center size-16 rounded-3xl bg-ink text-brand mb-6 animate-pop"><x-lucide-shield-check class="size-8" /></span>
+    <h1 class="text-3xl font-bold tracking-tight">{{ __('ui.pin_confirm_title') }}</h1>
+    <p class="text-ink-60 mt-2 mb-8">{{ __('ui.pin_confirm_body') }}</p>
+    <x-pin-pad model="pin" :length="auth()->user()->pin_length" submit="confirm" />
+    <div class="min-h-8 mt-4 text-center text-sm font-semibold">@error('pin') <p class="animate-fade-in">{{ $message }}</p> @enderror</div>
+</div>

@@ -11,12 +11,16 @@ use Spatie\Permission\Middleware\RoleOrPermissionMiddleware;
 $app = Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
+        api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
+        $middleware->web(append: [\App\Http\Middleware\EnsureLicensed::class]);
         $middleware->alias([
             'active' => EnsureActiveMember::class,
+            'pin.confirm' => \App\Http\Middleware\RequirePinConfirmation::class,
             'role' => RoleMiddleware::class,
             'permission' => PermissionMiddleware::class,
             'role_or_permission' => RoleOrPermissionMiddleware::class,
