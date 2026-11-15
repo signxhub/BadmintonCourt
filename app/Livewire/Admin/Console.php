@@ -83,6 +83,11 @@ class Console extends Component
         $this->attempt(fn () => $svc->start($this->match($id), auth()->user()), 'match.started');
     }
 
+    public function serveMode(int $matchId, string $mode, MatchService $svc): void
+    {
+        $this->attempt(fn () => $svc->setServeMode($this->match($matchId), $mode, auth()->user()), 'match.serve_mode_changed');
+    }
+
     public function serviceOver(int $matchId, string $key, MatchService $svc): void
     {
         $this->attempt(fn () => $svc->serviceOver($this->match($matchId), auth()->user(), $key));

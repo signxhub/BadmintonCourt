@@ -9,7 +9,7 @@
 @php
     $ogTitle = (isset($title) && $title ? $title.' · ' : '').$brandName;
     $ogDesc = $ogDescription ?? (setting('brand.tagline') ?: $brandName);
-    $ogImage = setting('brand.og_image') ? asset('storage/'.setting('brand.og_image')).'?v='.setting('brand.og_version', 1) : asset('brand/og.jpg').'?v=3';
+    $ogImage = setting('brand.og_image') ? asset('storage/'.setting('brand.og_image')).'?v='.setting('brand.og_version', 1) : asset('brand/og.jpg').'?v=4';
 @endphp
 <meta name="description" content="{{ $ogDesc }}">
 <meta property="og:type" content="website">

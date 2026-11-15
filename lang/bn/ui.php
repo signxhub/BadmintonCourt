@@ -307,6 +307,7 @@ return [
     'audit.notice.published' => 'নোটিশ প্রকাশ',
     'audit.notice.unpublished' => 'নোটিশ সরানো',
     'audit.day.started' => 'দিন শুরু',
+    'audit.match.serve_mode' => 'সার্ভের নিয়ম পরিবর্তন',
     'audit.day.ended' => 'দিন শেষ',
     'audit.day.pass_bought' => 'ডেইলী ফি',
     'audit.queue.joined' => 'কিউতে যোগ',

@@ -563,6 +563,18 @@ class MatchFlowTest extends TestCase
         $this->assertSame([$b, 1, 2], [$s->server, $s->servingTeam, $s->serviceHand]);
     }
 
+    public function test_live_match_can_switch_to_side_out_and_new_matches_pick_up_rule_changes(): void
+    {
+        $admin = $this->staff();
+        $m = $this->readyMatch();                                        // formed under rally scoring
+        app(Settings::class)->set('scoring.serve_mode', 'side_out');    // admin changes the rule before it starts
+        $this->svc()->start($m, $admin);
+        $this->assertTrue(ScoreState::for($m->fresh())->rules->isSideOut());
+
+        $this->svc()->setServeMode($m, 'rally', $admin);
+        $this->assertFalse(ScoreState::for($m->fresh())->rules->isSideOut());
+    }
+
     public function test_service_over_is_only_for_side_out_scoring(): void
     {
         $admin = $this->staff();

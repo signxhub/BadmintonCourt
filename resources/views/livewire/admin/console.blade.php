@@ -178,6 +178,12 @@
                         @endforeach
                     </div>
                     <p class="text-center text-xs text-white/50 mt-3">{{ $sideOut ? __('match.tap_scorer_side_out') : __('match.tap_scorer') }}</p>
+                    @can('score.edit')
+                        <p class="text-center text-xs text-white/50 mt-1">
+                            {{ __('match.serve_mode_now', ['mode' => __('match.serve_mode_'.$state->rules->serveMode)]) }} ·
+                            <button wire:click="serveMode({{ $live->id }}, '{{ $sideOut ? 'rally' : 'side_out' }}')" wire:confirm="{{ __('match.serve_mode_switch_confirm') }}" class="font-semibold text-brand underline underline-offset-2">{{ __('match.serve_mode_switch', ['mode' => __('match.serve_mode_'.($sideOut ? 'rally' : 'side_out'))]) }}</button>
+                        </p>
+                    @endcan
 
                     <div class="flex flex-wrap gap-2 mt-4">
                         <button wire:click="undo({{ $live->id }})" class="btn bg-white/10 text-paper hover:bg-white/20 flex-1"><x-lucide-undo-2 class="size-5" /> {{ __('match.undo') }}</button>

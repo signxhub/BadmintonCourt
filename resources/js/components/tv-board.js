@@ -23,6 +23,7 @@ export default ({ url, interval = 1000, labels = {} }) => ({
     slides: ['next', 'queue', 'leaderboard', 'notices'],
     qrSvg: '',
     swap: null,                  // { team, key } → the serving pair trades courts
+    canFullscreen: !!document.documentElement.requestFullscreen, // not on iPhone
 
     init() {
         this.tick();

@@ -41,7 +41,7 @@
                 @if ($position)
                     <p class="font-bold leading-tight mt-0.5">{{ __('match.your_position') }}: <span class="text-2xl num">{{ bn_digits($position) }}</span></p>
                 @elseif ($mine)
-                    <p class="font-bold leading-tight mt-0.5">{{ __('match.next_match') }} ✓</p>
+                    <p class="font-bold leading-tight mt-0.5">{{ __('match.next_match') }} <x-lucide-circle-check class="inline size-4 -mt-0.5" /></p>
                 @else
                     <p class="font-bold leading-tight mt-0.5">{{ __('ui.join_queue') }}</p>
                     <p class="text-xs opacity-70 num">{{ __('match.waiting_list') }}: {{ bn_digits($waiting) }}</p>
