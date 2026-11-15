@@ -53,6 +53,7 @@ class DemoClub
             $this->extras($admin);
         } finally {
             Auth::logout();
+            app(Settings::class)->flush(); // the website must see the demo's name at once
         }
 
         return sprintf('demo: %d members, %d finished matches, live match #%d, %d waiting', $members->count(), $played, $live?->id ?? 0, $waiting);
