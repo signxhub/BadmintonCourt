@@ -430,7 +430,7 @@ class MatchFlowTest extends TestCase
         $this->assertSame('manual: '.__('match.declare_by_points'), $m->end_reason);
     }
 
-    public function test_last_point_rule_cuts_the_side_that_reached_it_first(): void
+    public function test_last_point_rule_cuts_the_side_on_it_whenever_the_other_side_scores(): void
     {
         app(Settings::class)->set('scoring.points_per_game', 15);
         app(Settings::class)->set('scoring.deuce', false);
@@ -440,28 +440,27 @@ class MatchFlowTest extends TestCase
         $this->svc()->start($m, $admin);
         $a = $m->activePlayers()->where('team', 1)->value('user_id');
         $c = $m->activePlayers()->where('team', 2)->value('user_id');
-        $score = fn () => ScoreState::for($m->fresh())->current();
+        $score = fn () => [ScoreState::for($m->fresh())->current()['t1'], ScoreState::for($m->fresh())->current()['t2']];
 
         for ($i = 0; $i < 14; $i++) {
             $this->svc()->recordPoint($m, $a, $admin);
         }
-        for ($i = 0; $i < 13; $i++) {
-            $this->svc()->recordPoint($m, $c, $admin);
-        }
-        $this->assertSame([14, 13], [$score()['t1'], $score()['t2']]);
-        $this->svc()->recordPoint($m, $c, $admin);       // 14–14 → team 1 got to 14 first → 13–14
-        $this->assertSame([13, 14], [$score()['t1'], $score()['t2']]);
+        $this->assertSame([14, 0], $score());
+        $this->svc()->recordPoint($m, $c, $admin);       // 14–0, team 2 scores → team 1 drops to 13
+        $this->assertSame([13, 1], $score());
         $lines = Commentary::lines($m->fresh(), ScoreState::for($m->fresh()));
         $this->assertContains('cut', array_column($lines, 'kind'));
-        $this->svc()->recordPoint($m, $a, $admin);       // 14–14 again → now team 2 drops → 14–13
-        $this->assertSame([14, 13], [$score()['t1'], $score()['t2']]);
-        $this->svc()->undo($m, $admin);                  // undo restores 13–14
-        $this->assertSame([13, 14], [$score()['t1'], $score()['t2']]);
-        $this->svc()->recordPoint($m, $a, $admin);
-        $this->svc()->recordPoint($m, $a, $admin);       // 15–13 wins
+        $this->svc()->recordPoint($m, $c, $admin);       // team 1 isn't on 14 any more → no cut
+        $this->assertSame([13, 2], $score());
+        $this->svc()->recordPoint($m, $a, $admin);       // back on 14
+        $this->svc()->recordPoint($m, $c, $admin);       // cut again
+        $this->assertSame([13, 3], $score());
+        $this->svc()->undo($m, $admin);                  // undo restores 14–2
+        $this->assertSame([14, 2], $score());
+        $this->svc()->recordPoint($m, $a, $admin);       // 15–2 wins
         $s = ScoreState::for($m->fresh());
         $this->assertSame(1, $s->winner);
-        $this->assertSame(30, $s->totalPoints());        // every rally counted for player shares
+        $this->assertSame(18, $s->totalPoints());        // every rally counted for player shares
         $this->assertSame($s->totalPoints(), array_sum($s->playerPoints));
 
         $feed = json_decode(file_get_contents(LiveFeed::path($m->court)), true);

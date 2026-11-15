@@ -60,7 +60,7 @@ return [
     'serve_saved' => 'সার্ভ ঠিক করা হয়েছে',
     'serve_change' => 'সার্ভ পরিবর্তন',
     'serve_invalid' => 'সার্ভার ও রিসিভার দুই দলের হতে হবে।',
-    'last_point_rule' => 'লাস্ট পয়েন্ট :n (:n–:n হলে আগের দল :m)',
+    'last_point_rule' => 'লাস্ট পয়েন্ট :n (:n-এ থাকা দল অপর দলের পয়েন্টে :m)',
     'say_cut' => 'লাস্ট পয়েন্ট: :team-এর ১ পয়েন্ট কাটা গেল · :score',
     'shutout_rule' => ':n–০ হলে সরাসরি জয়',
     'contribution_note' => 'Individual Credit ক্লাবের অভ্যন্তরীণ Contribution Metric; এটি BWF-এর আনুষ্ঠানিক পরিসংখ্যান নয়।',
