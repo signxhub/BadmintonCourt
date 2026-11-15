@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="bn" class="scroll-smooth">
+<head>
+    @include('partials.head', ['title' => setting('site.tagline'), 'ogDescription' => __('site.hero_title_1').' '.__('site.hero_title_2').' '.__('site.hero_title_3')])
+</head>
+@php
+    $plans = (array) setting('site.plans', []);
+    $demo = (string) setting('site.demo_url', '/demo');
+    $demoUrl = str_starts_with($demo, 'http') ? $demo : url($demo);
+    $club = config('chapde.hq_club');
+    $wa = preg_replace('/\D/', '', (string) setting('site.whatsapp'));
+    $features = [
+        ['list-ordered', 'f1'], ['radio', 'f2'], ['tv', 'f3'], ['wallet', 'f4'],
+        ['trophy', 'f5'], ['swords', 'f6'], ['chart-column', 'f7'], ['shield-check', 'f8'],
+    ];
+@endphp
+<body class="site bg-paper text-ink antialiased overflow-x-hidden">
+    <x-toasts />
+
+    {{-- Nav --}}
+    <header x-data="{ open: false, scrolled: false }" @scroll.window="scrolled = window.scrollY > 10"
+            class="fixed inset-x-0 top-0 z-50 transition-all duration-300" :class="scrolled ? 'bg-paper/85 backdrop-blur-xl shadow-[0_1px_0_rgb(0_0_0/.06)]' : ''">
+        <nav class="mx-auto max-w-6xl px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+            <a href="#top"><x-site-logo /></a>
+            <div class="hidden md:flex items-center gap-1 text-sm font-semibold">
+                <a href="#features" class="px-3 py-2 rounded-xl hover:bg-ink-5">{{ __('site.nav_features') }}</a>
+                <a href="#demo" class="px-3 py-2 rounded-xl hover:bg-ink-5">{{ __('site.nav_demo') }}</a>
+                <a href="#pricing" class="px-3 py-2 rounded-xl hover:bg-ink-5">{{ __('site.nav_pricing') }}</a>
+                <a href="#faq" class="px-3 py-2 rounded-xl hover:bg-ink-5">{{ __('site.nav_faq') }}</a>
+            </div>
+            <div class="flex items-center gap-2">
+                <a href="#order" class="btn-primary btn-sm hidden sm:inline-flex">{{ __('site.nav_order') }} <x-lucide-arrow-right class="size-4" /></a>
+                <button @click="open = ! open" class="md:hidden btn-icon" aria-label="Menu"><x-lucide-menu class="size-6" /></button>
+            </div>
+        </nav>
+        <div x-show="open" x-collapse x-cloak @click="open = false" class="md:hidden bg-paper border-t border-ink-5 px-4 pb-4 pt-2 grid gap-1 font-semibold">
+            <a href="#features" class="px-3 py-3 rounded-xl hover:bg-ink-5">{{ __('site.nav_features') }}</a>
+            <a href="#demo" class="px-3 py-3 rounded-xl hover:bg-ink-5">{{ __('site.nav_demo') }}</a>
+            <a href="#pricing" class="px-3 py-3 rounded-xl hover:bg-ink-5">{{ __('site.nav_pricing') }}</a>
+            <a href="#faq" class="px-3 py-3 rounded-xl hover:bg-ink-5">{{ __('site.nav_faq') }}</a>
+            <a href="#order" class="btn-primary mt-2">{{ __('site.nav_order') }}</a>
+        </div>
+    </header>
+
+    <main id="top">
+        {{-- Hero --}}
+        <section class="relative pt-28 sm:pt-32 pb-16 sm:pb-24 overflow-hidden">
+            <div aria-hidden="true" class="absolute -top-40 -right-40 size-[38rem] rounded-full bg-brand/80 blur-3xl opacity-40 site-glow"></div>
+            <div aria-hidden="true" class="absolute top-80 -left-40 size-[26rem] rounded-full bg-brand/60 blur-3xl opacity-30 site-glow [animation-delay:-6s]"></div>
+            <div class="relative mx-auto max-w-6xl px-4 sm:px-6 grid lg:grid-cols-[1.05fr_.95fr] gap-12 lg:gap-6 items-center">
+                <div class="text-center lg:text-left">
+                    <span class="inline-flex items-center gap-2 rounded-full bg-ink text-paper px-3.5 py-1.5 text-xs sm:text-sm font-semibold animate-fade-up">
+                        <span class="relative flex size-2"><span class="absolute inset-0 rounded-full bg-brand animate-ping-slow"></span><span class="relative size-2 rounded-full bg-brand"></span></span>
+                        {{ __('site.hero_badge') }}
+                    </span>
+                    <h1 class="mt-6 text-[clamp(2.2rem,6vw,4.2rem)] font-extrabold leading-[1.12] tracking-tight">
+                        <span class="block animate-fade-up [animation-delay:80ms]">{{ __('site.hero_title_1') }}</span>
+                        <span class="block animate-fade-up [animation-delay:160ms]">{{ __('site.hero_title_2') }}</span>
+                        <span class="relative inline-block animate-fade-up [animation-delay:240ms]">
+                            <span class="relative z-10">{{ __('site.hero_title_3') }}</span>
+                            <span aria-hidden="true" class="absolute inset-x-0 bottom-[.08em] h-[.38em] bg-brand -z-0 site-underline"></span>
+                        </span>
+                    </h1>
+                    <p class="mt-6 text-lg text-ink-60 max-w-xl mx-auto lg:mx-0 animate-fade-up [animation-delay:320ms]">{{ __('site.hero_sub') }}</p>
+                    <div class="mt-8 flex flex-wrap justify-center lg:justify-start gap-3 animate-fade-up [animation-delay:400ms]">
+                        <a href="#demo" class="btn-dark"><x-lucide-play class="size-5" /> {{ __('site.hero_cta_demo') }}</a>
+                        <a href="#pricing" class="btn-outline">{{ __('site.hero_cta_pricing') }}</a>
+                    </div>
+                    <ul class="mt-8 flex flex-wrap justify-center lg:justify-start gap-x-6 gap-y-2 text-sm font-semibold text-ink-60 animate-fade-up [animation-delay:480ms]">
+                        @foreach (['hero_point_1', 'hero_point_2', 'hero_point_3'] as $pt)
+                            <li class="flex items-center gap-1.5"><x-lucide-circle-check class="size-4 text-ink" /> {{ __('site.'.$pt) }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+                {{-- Phones --}}
+                <div class="relative h-[470px] sm:h-[560px] max-w-md mx-auto w-full">
+                    <x-phone-mockup :src="asset('brand/screens/home.jpg')" alt="" class="absolute left-0 top-10 w-[54%] -rotate-6 site-float" />
+                    <x-phone-mockup :src="asset('brand/screens/console.jpg')" alt="" class="absolute right-0 top-0 w-[56%] rotate-[5deg] site-float [animation-delay:-3s]" />
+                    <div class="absolute -bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-2 rounded-2xl bg-ink text-paper px-4 py-2.5 shadow-2xl text-sm font-semibold whitespace-nowrap site-pop">
+                        <x-icon.shuttle class="size-5 text-brand" /> {{ __('match.say_now_serving', ['name' => 'রাফি']) }}
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        {{-- Live club strip --}}
+        <section class="bg-ink text-paper">
+            <div class="mx-auto max-w-6xl px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-3">
+                <p class="flex items-center gap-3 font-semibold text-center sm:text-left">
+                    <span class="badge-yellow"><span class="size-1.5 rounded-full bg-ink animate-pulse"></span> {{ __('site.live_badge') }}</span>
+                    {{ __('site.live_text') }}
+                </p>
+                <a href="{{ url('/'.$club) }}" class="btn-primary btn-sm">{{ __('site.live_cta') }} <x-lucide-arrow-up-right class="size-4" /></a>
+            </div>
+        </section>
+
+        {{-- Features --}}
+        <section id="features" class="py-20 sm:py-28 scroll-mt-16">
+            <div class="mx-auto max-w-6xl px-4 sm:px-6">
+                <div class="text-center max-w-2xl mx-auto" data-reveal>
+                    <p class="text-sm font-bold uppercase tracking-[.2em] text-ink-40">{{ __('site.features_kicker') }}</p>
+                    <h2 class="mt-3 text-[clamp(1.8rem,4vw,2.8rem)] font-extrabold tracking-tight">{{ __('site.features_title') }}</h2>
+                </div>
+                <div class="mt-12 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    @foreach ($features as $i => [$icon, $k])
+                        <div class="group rounded-3xl p-6 ring-1 ring-ink-10 bg-paper transition duration-300 hover:-translate-y-1 hover:shadow-[0_20px_50px_-20px_rgb(0_0_0/.25)] {{ $i === 1 ? 'bg-brand! ring-brand!' : '' }} {{ $i === 2 ? 'bg-ink! text-paper ring-ink!' : '' }}"
+                             data-reveal style="--d: {{ $i * 60 }}ms">
+                            <span class="grid place-items-center size-12 rounded-2xl transition group-hover:scale-110 group-hover:-rotate-6 {{ $i === 2 ? 'bg-brand text-ink' : 'bg-ink text-brand' }}">
+                                <x-dynamic-component :component="'lucide-'.$icon" class="size-6" />
+                            </span>
+                            <h3 class="mt-5 text-lg font-bold">{{ __('site.'.$k.'_t') }}</h3>
+                            <p class="mt-2 text-sm leading-relaxed {{ $i === 2 ? 'text-white/65' : 'text-ink-60' }}">{{ __('site.'.$k.'_d') }}</p>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        </section>
+
+        {{-- How it works --}}
+        <section class="py-20 bg-ink-3">
+            <div class="mx-auto max-w-6xl px-4 sm:px-6">
+                <div class="text-center max-w-2xl mx-auto" data-reveal>
+                    <p class="text-sm font-bold uppercase tracking-[.2em] text-ink-40">{{ __('site.how_kicker') }}</p>
+                    <h2 class="mt-3 text-[clamp(1.8rem,4vw,2.8rem)] font-extrabold tracking-tight">{{ __('site.how_title') }}</h2>
+                </div>
+                <ol class="mt-12 grid md:grid-cols-3 gap-4">
+                    @foreach ([['send', 'how_1'], ['link', 'how_2'], ['party-popper', 'how_3']] as $i => [$icon, $k])
+                        <li class="relative rounded-3xl bg-paper p-6 ring-1 ring-ink-10" data-reveal style="--d: {{ $i * 90 }}ms">
+                            <span class="absolute -top-4 left-6 grid place-items-center size-9 rounded-full bg-brand font-extrabold num ring-4 ring-ink-3">{{ bn_digits($i + 1) }}</span>
+                            <x-dynamic-component :component="'lucide-'.$icon" class="size-7 mt-2" />
+                            <h3 class="mt-4 text-lg font-bold">{{ __('site.'.$k.'_t') }}</h3>
+                            <p class="mt-1.5 text-sm text-ink-60">{{ __('site.'.$k.'_d') }}</p>
+                        </li>
+                    @endforeach
+                </ol>
+            </div>
+        </section>
+
+        {{-- Demo --}}
+        <section id="demo" class="py-20 sm:py-28 scroll-mt-16 overflow-hidden">
+            <div class="mx-auto max-w-6xl px-4 sm:px-6 grid lg:grid-cols-2 gap-12 items-center">
+                <div data-reveal>
+                    <p class="text-sm font-bold uppercase tracking-[.2em] text-ink-40">{{ __('site.demo_kicker') }}</p>
+                    <h2 class="mt-3 text-[clamp(1.8rem,4vw,2.8rem)] font-extrabold tracking-tight">{{ __('site.demo_title') }}</h2>
+                    <p class="mt-4 text-ink-60 text-lg">{{ __('site.demo_sub') }}</p>
+                    @if (setting('site.demo_phone'))
+                        <div class="mt-6 inline-flex items-center gap-4 rounded-2xl bg-ink-3 ring-1 ring-ink-10 px-5 py-3">
+                            <x-lucide-key-round class="size-5" />
+                            <span class="text-sm"><span class="text-ink-60">{{ __('site.demo_login') }}:</span>
+                                <span class="font-bold num">{{ setting('site.demo_phone') }}</span> · <span class="font-bold num tracking-widest">{{ setting('site.demo_pin') }}</span></span>
+                        </div>
+                    @endif
+                    <div class="mt-6 flex flex-wrap gap-3">
+                        <a href="{{ $demoUrl }}" target="_blank" class="btn-primary"><x-lucide-external-link class="size-5" /> {{ __('site.demo_open') }}</a>
+                        <a href="{{ rtrim($demoUrl, '/') }}/tv" target="_blank" class="btn-outline"><x-lucide-tv class="size-5" /> {{ __('site.demo_tv') }}</a>
+                    </div>
+                </div>
+                {{-- TV in a frame --}}
+                <div class="relative" data-reveal style="--d: 120ms">
+                    <div class="rounded-[1.6rem] bg-[#121212] p-2.5 shadow-[0_40px_90px_-30px_rgb(0_0_0/.6)] rotate-[1.5deg]">
+                        <img src="{{ asset('brand/screens/tv.jpg') }}" alt="" loading="lazy" class="rounded-[1.1rem] w-full">
+                    </div>
+                    <div class="mx-auto w-28 h-3 bg-[#121212] rounded-b-2xl"></div>
+                </div>
+            </div>
+        </section>
+
+        {{-- Pricing --}}
+        <section id="pricing" class="py-20 sm:py-28 bg-ink text-paper scroll-mt-16 relative overflow-hidden">
+            <div aria-hidden="true" class="absolute -top-40 left-1/2 -translate-x-1/2 size-[40rem] rounded-full bg-brand/20 blur-3xl"></div>
+            <div class="relative mx-auto max-w-6xl px-4 sm:px-6">
+                <div class="text-center max-w-2xl mx-auto" data-reveal>
+                    <p class="text-sm font-bold uppercase tracking-[.2em] text-brand">{{ __('site.pricing_kicker') }}</p>
+                    <h2 class="mt-3 text-[clamp(1.8rem,4vw,2.8rem)] font-extrabold tracking-tight">{{ __('site.pricing_title') }}</h2>
+                    <p class="mt-3 text-white/60">{{ __('site.pricing_sub') }}</p>
+                </div>
+                <div class="mt-12 grid md:grid-cols-3 gap-4 items-stretch">
+                    @foreach ($plans as $i => $p)
+                        <div class="relative rounded-3xl p-7 flex flex-col {{ ! empty($p['popular']) ? 'bg-brand text-ink md:-my-3 shadow-[0_30px_70px_-25px_rgb(255_211_0/.6)]' : 'bg-white/[.06] ring-1 ring-white/10' }}"
+                             data-reveal style="--d: {{ $i * 90 }}ms">
+                            @if (! empty($p['popular']))<span class="absolute -top-3 left-1/2 -translate-x-1/2 badge-black whitespace-nowrap">{{ __('site.popular') }}</span>@endif
+                            <p class="text-lg font-bold">{{ $p['name'] }}</p>
+                            <p class="mt-3"><span class="text-5xl font-extrabold num">{{ taka($p['price']) }}</span> <span class="{{ ! empty($p['popular']) ? 'text-ink-60' : 'text-white/50' }}">{{ __('site.per', ['per' => $p['per']]) }}</span></p>
+                            @if (! empty($p['note']))<p class="mt-2 text-sm font-semibold {{ ! empty($p['popular']) ? '' : 'text-brand' }}">{{ $p['note'] }}</p>@endif
+                            <ul class="mt-6 space-y-2.5 text-sm flex-1">
+                                @foreach (['inc_1', 'inc_2', 'inc_3', 'inc_4', 'inc_5'] as $inc)
+                                    <li class="flex gap-2"><x-lucide-check class="size-4 shrink-0 mt-0.5 {{ ! empty($p['popular']) ? '' : 'text-brand' }}" /> {{ __('site.'.$inc) }}</li>
+                                @endforeach
+                            </ul>
+                            <a href="#order" @click="Livewire.dispatch('choose-plan', { key: @js($p['key']) })" class="mt-7 {{ ! empty($p['popular']) ? 'btn-dark' : 'btn bg-paper text-ink hover:bg-white/90' }} w-full">{{ __('site.choose_plan') }}</a>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        </section>
+
+        {{-- FAQ --}}
+        <section id="faq" class="py-20 sm:py-28 scroll-mt-16">
+            <div class="mx-auto max-w-3xl px-4 sm:px-6">
+                <div class="text-center" data-reveal>
+                    <p class="text-sm font-bold uppercase tracking-[.2em] text-ink-40">{{ __('site.faq_kicker') }}</p>
+                    <h2 class="mt-3 text-[clamp(1.8rem,4vw,2.8rem)] font-extrabold tracking-tight">{{ __('site.faq_title') }}</h2>
+                </div>
+                <div class="mt-10 space-y-3" x-data="{ open: 1 }">
+                    @foreach ([1, 2, 3, 4, 5] as $n)
+                        <div class="rounded-2xl ring-1 ring-ink-10 overflow-hidden transition" :class="open === {{ $n }} && 'ring-ink! bg-ink-3'" data-reveal style="--d: {{ $n * 50 }}ms">
+                            <button @click="open = open === {{ $n }} ? 0 : {{ $n }}" class="w-full flex items-center justify-between gap-4 px-5 py-4 text-left font-bold">
+                                {{ __('site.q'.$n) }}
+                                <x-lucide-plus class="size-5 shrink-0 transition" ::class="open === {{ $n }} && 'rotate-45'" />
+                            </button>
+                            <div x-show="open === {{ $n }}" x-collapse><p class="px-5 pb-5 text-ink-60">{{ __('site.a'.$n) }}</p></div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        </section>
+
+        {{-- Order --}}
+        <section id="order" class="py-20 sm:py-28 bg-brand scroll-mt-16 relative overflow-hidden">
+            <div aria-hidden="true" class="absolute -right-16 -bottom-16 opacity-10"><x-icon.shuttle class="size-96 rotate-12" /></div>
+            <div class="relative mx-auto max-w-6xl px-4 sm:px-6 grid lg:grid-cols-[.9fr_1.1fr] gap-10 items-start">
+                <div data-reveal>
+                    <p class="text-sm font-bold uppercase tracking-[.2em] text-ink-60">{{ __('site.order_kicker') }}</p>
+                    <h2 class="mt-3 text-[clamp(1.8rem,4vw,2.8rem)] font-extrabold tracking-tight">{{ __('site.order_title') }}</h2>
+                    <p class="mt-4 text-lg text-ink-80">{{ __('site.order_sub') }}</p>
+                    @if ($wa)
+                        <a href="https://wa.me/{{ str_starts_with($wa, '880') ? $wa : '88'.$wa }}" target="_blank" class="mt-6 btn-dark"><x-lucide-message-circle class="size-5" /> WhatsApp</a>
+                    @endif
+                </div>
+                <div class="rounded-[2rem] bg-paper p-5 sm:p-8 shadow-[0_30px_80px_-30px_rgb(0_0_0/.45)]" data-reveal style="--d: 100ms">
+                    <livewire:site.order-form />
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="bg-ink text-paper">
+        <div class="mx-auto max-w-6xl px-4 sm:px-6 py-12 flex flex-col md:flex-row gap-8 justify-between">
+            <div>
+                <x-site-logo dark />
+                <p class="mt-4 text-sm text-white/50 max-w-xs">{{ __('site.footer_tag') }}</p>
+            </div>
+            <div class="text-sm space-y-2">
+                <p class="font-bold">{{ __('site.footer_contact') }}</p>
+                @if (setting('license.contact'))<p class="text-white/60 num">{{ setting('license.contact') }}</p>@endif
+                @if (setting('site.email'))<p class="text-white/60">{{ setting('site.email') }}</p>@endif
+                <a href="{{ route('login') }}" class="inline-flex items-center gap-1.5 text-white/40 hover:text-brand"><x-lucide-lock-keyhole class="size-3.5" /> {{ __('site.developer_login') }}</a>
+            </div>
+        </div>
+        <p class="text-center text-xs text-white/30 pb-8">© {{ date('Y') }} {{ brand_name() }}</p>
+    </footer>
+
+    <script>
+        // Reveal sections as they scroll into view.
+        (() => {
+            const els = document.querySelectorAll('[data-reveal]');
+            if (!('IntersectionObserver' in window)) { els.forEach((e) => e.classList.add('is-in')); return; }
+            const io = new IntersectionObserver((entries) => entries.forEach((e) => {
+                if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); }
+            }), { rootMargin: '0px 0px -8% 0px' });
+            els.forEach((e) => io.observe(e));
+        })();
+    </script>
+    @livewireScriptConfig
+</body>
+</html>

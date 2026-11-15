@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Rules\SecurePin;
 use App\Support\Audit;
 use App\Support\Phone;
+use App\Support\Tenancy;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
@@ -135,6 +136,11 @@ class Login extends Component
             $this->dispatch('pin-error');
 
             return;
+        }
+
+        // The HQ root only has the developer panel; everything else lives in a club folder.
+        if (Tenancy::hq() && ! Tenancy::current()) {
+            return $this->redirectIntended(route('developer'), navigate: false);
         }
 
         return $this->redirectIntended($user->isStaff() ? route('admin.dashboard') : route('home'), navigate: false);

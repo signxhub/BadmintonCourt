@@ -6,7 +6,6 @@ use App\Support\Settings;
 use App\Support\Tenancy;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Throwable;
 
@@ -29,11 +28,11 @@ class LicenseClient
             return null;
         }
         if ($this->row === null) {
-            $id = Tenancy::all()[Tenancy::current()] ?? 0;
-            $this->row = DB::connection()->withoutTablePrefix(fn ($db) => $db->table('licenses')->where('id', $id)->first()) ?: (object) ['status' => 'suspended', 'expires_at' => today()->subDay()->toDateString()];
+            $id = Tenancy::id(Tenancy::current()) ?? 0;
+            $this->row = Tenancy::landlord(fn ($db) => $db->table('licenses')->where('id', $id)->first()) ?: (object) ['status' => 'suspended', 'expires_at' => today()->subDay()->toDateString()];
             // "Last contact" on the developer dashboard, at most every 10 minutes.
             if (isset($this->row->id) && Cache::add('license.seen', 1, 600)) {
-                DB::connection()->withoutTablePrefix(fn ($db) => $db->table('licenses')->where('id', $this->row->id)->update(['last_seen_at' => now(), 'last_seen_ip' => request()->ip()]));
+                Tenancy::landlord(fn ($db) => $db->table('licenses')->where('id', $this->row->id)->update(['last_seen_at' => now(), 'last_seen_ip' => request()->ip()]));
             }
         }
 
@@ -80,7 +79,7 @@ class LicenseClient
     public function contact(): string
     {
         if (Tenancy::current()) {
-            $raw = DB::connection()->withoutTablePrefix(fn ($db) => $db->table('system_settings')->where('key', 'license.contact')->value('value'));
+            $raw = Tenancy::landlord(fn ($db) => $db->table('system_settings')->where('key', 'license.contact')->value('value'));
 
             return is_string($raw) ? (string) (json_decode($raw, true) ?? $raw) : '';
         }

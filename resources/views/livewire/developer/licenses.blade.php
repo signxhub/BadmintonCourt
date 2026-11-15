@@ -7,6 +7,85 @@
         <button x-data @click="$dispatch('open-modal', 'new-club')" class="btn-primary"><x-lucide-plus class="size-5" /> {{ __('developer.new_club') }}</button>
     </div>
 
+    {{-- Tabs --}}
+    <div class="flex flex-wrap gap-2">
+        @foreach (['clubs' => ['building-2', 'developer.tab_clubs'], 'orders' => ['inbox', 'developer.tab_orders'], 'site' => ['globe', 'developer.tab_site']] as $k => [$icon, $label])
+            <button wire:click="$set('tab', '{{ $k }}')" class="chip {{ $tab === $k ? 'chip-active' : '' }}">
+                <x-dynamic-component :component="'lucide-'.$icon" class="size-4" /> {{ __($label) }}
+                @if ($k === 'orders' && $newOrders)<span class="badge-yellow py-0! px-1.5!">{{ bn_digits($newOrders) }}</span>@endif
+            </button>
+        @endforeach
+    </div>
+
+    @if ($tab === 'orders')
+        <div class="card p-0! divide-y divide-ink-5 animate-fade-up">
+            @forelse ($orders as $o)
+                <div class="p-4 sm:p-5 flex flex-col sm:flex-row gap-3 sm:items-start" wire:key="o-{{ $o->id }}">
+                    <div class="flex-1 min-w-0">
+                        <p class="font-bold flex flex-wrap items-center gap-2">{{ $o->club_name }}
+                            <span class="{{ ['new' => 'badge-yellow', 'contacted' => 'badge-black', 'converted' => 'badge-muted', 'rejected' => 'badge-muted'][$o->status] }}">{{ __('developer.order_'.$o->status) }}</span>
+                            @if ($o->plan)<span class="badge-muted">{{ collect((array) setting('site.plans', []))->firstWhere('key', $o->plan)['name'] ?? $o->plan }}</span>@endif
+                        </p>
+                        <p class="text-sm text-ink-60 mt-1">{{ $o->contact_name }} · <a href="tel:{{ $o->phone }}" class="num font-semibold text-ink">{{ $o->phone }}</a>@if ($o->email) · {{ $o->email }}@endif</p>
+                        <p class="text-xs text-ink-40 mt-0.5">@if ($o->area){{ $o->area }} · @endif @if ($o->slug)/{{ $o->slug }} · @endif{{ ago($o->created_at) }}</p>
+                        @if ($o->message)<p class="text-sm mt-2 rounded-xl bg-ink-3 px-3 py-2">{{ $o->message }}</p>@endif
+                    </div>
+                    <div class="flex flex-wrap gap-2 sm:justify-end">
+                        <a href="https://wa.me/88{{ $o->phone }}" target="_blank" class="btn-outline btn-sm"><x-lucide-message-circle class="size-4" /> WhatsApp</a>
+                        @if ($o->status !== 'converted')
+                            <button wire:click="orderToClub({{ $o->id }})" class="btn-primary btn-sm"><x-lucide-rocket class="size-4" /> {{ __('developer.order_make_club') }}</button>
+                            @if ($o->status === 'new')<button wire:click="orderStatus({{ $o->id }}, 'contacted')" class="btn-dark btn-sm"><x-lucide-phone class="size-4" /> {{ __('developer.order_mark_contacted') }}</button>@endif
+                            @if ($o->status !== 'rejected')<button wire:click="orderStatus({{ $o->id }}, 'rejected')" class="btn-ghost btn-sm">{{ __('developer.order_reject') }}</button>@endif
+                        @elseif ($o->license)
+                            <span class="text-sm font-semibold flex items-center gap-1"><x-lucide-circle-check class="size-4" /> /{{ $o->license->slug }}</span>
+                        @endif
+                    </div>
+                </div>
+            @empty
+                <x-empty icon="inbox" :title="__('developer.no_orders')" />
+            @endforelse
+        </div>
+    @elseif ($tab === 'site')
+        <form wire:submit="saveSite" class="space-y-5 animate-fade-up">
+            <div class="card space-y-4">
+                <h2 class="font-bold flex items-center gap-2"><x-lucide-globe class="size-5" /> {{ __('developer.site_section') }}
+                    <a href="{{ url('/') }}" target="_blank" class="ml-auto btn-ghost btn-sm"><x-lucide-external-link class="size-4" /> {{ __('developer.site_open') }}</a></h2>
+                <div class="grid sm:grid-cols-2 gap-3">
+                    <div><label class="label">{{ __('developer.site_name') }}</label><input wire:model="site_name" class="input">@error('site_name') <p class="field-error">{{ $message }}</p> @enderror</div>
+                    <div><label class="label">{{ __('developer.site_tagline') }}</label><input wire:model="site_tagline" class="input"></div>
+                    <div><label class="label">{{ __('developer.site_whatsapp') }}</label><input wire:model="whatsapp" type="tel" inputmode="numeric" class="input num"></div>
+                    <div><label class="label">{{ __('developer.site_email') }}</label><input wire:model="site_email" type="email" class="input">@error('site_email') <p class="field-error">{{ $message }}</p> @enderror</div>
+                </div>
+            </div>
+            <div class="card space-y-4">
+                <h2 class="font-bold flex items-center gap-2"><x-lucide-play class="size-5" /> {{ __('developer.site_demo') }}</h2>
+                <div class="grid sm:grid-cols-3 gap-3">
+                    <div><label class="label">{{ __('developer.site_demo_url') }}</label><input wire:model="demo_url" class="input" placeholder="/demo"></div>
+                    <div><label class="label">{{ __('developer.site_demo_phone') }}</label><input wire:model="demo_phone" class="input num"></div>
+                    <div><label class="label">{{ __('developer.site_demo_pin') }}</label><input wire:model="demo_pin" class="input num"></div>
+                </div>
+                <p class="text-xs text-ink-60">{{ __('developer.site_demo_help') }}</p>
+            </div>
+            <div class="card space-y-3">
+                <h2 class="font-bold flex items-center gap-2"><x-lucide-tags class="size-5" /> {{ __('developer.site_plans') }}</h2>
+                @foreach ($plans as $i => $p)
+                    <div class="rounded-2xl bg-ink-3 p-3 grid grid-cols-2 sm:grid-cols-[1fr_7rem_6rem_1fr_auto_auto] gap-2 items-center" wire:key="plan-{{ $i }}">
+                        <input wire:model="plans.{{ $i }}.name" class="input bg-paper! col-span-2 sm:col-span-1" placeholder="{{ __('developer.plan_name') }}">
+                        <input wire:model="plans.{{ $i }}.price" type="number" class="input bg-paper! num" placeholder="৳">
+                        <input wire:model="plans.{{ $i }}.per" class="input bg-paper!" placeholder="{{ __('developer.plan_per') }}">
+                        <input wire:model="plans.{{ $i }}.note" class="input bg-paper! col-span-2 sm:col-span-1" placeholder="{{ __('developer.plan_note') }}">
+                        <label class="flex items-center gap-1.5 text-sm font-semibold"><input type="checkbox" wire:model="plans.{{ $i }}.popular" class="size-4 accent-black"> {{ __('site.popular') }}</label>
+                        <button type="button" wire:click="removePlan({{ $i }})" class="btn-icon justify-self-end"><x-lucide-trash-2 class="size-4" /></button>
+                        @error('plans.'.$i.'.name') <p class="field-error col-span-full">{{ $message }}</p> @enderror
+                        @error('plans.'.$i.'.price') <p class="field-error col-span-full">{{ $message }}</p> @enderror
+                    </div>
+                @endforeach
+                <button type="button" wire:click="addPlan" class="btn-outline btn-sm"><x-lucide-plus class="size-4" /> {{ __('developer.plan_add') }}</button>
+            </div>
+            <button class="btn-primary"><x-lucide-save class="size-5" /> {{ __('ui.save') }}</button>
+        </form>
+    @else
+
     <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 stagger">
         <div class="card-dark"><p class="text-sm text-white/60">{{ __('developer.clubs') }}</p><p class="text-3xl font-bold num">{{ bn_digits($stats['clubs']) }}</p></div>
         <div class="card-yellow"><p class="text-sm opacity-70">{{ __('developer.active') }}</p><p class="text-3xl font-bold num">{{ bn_digits($stats['active']) }}</p></div>
@@ -51,6 +130,8 @@
         <button wire:click="saveContact" class="btn-dark">{{ __('ui.save') }}</button>
         <p class="w-full text-xs text-ink-60">{{ __('developer.contact_help') }}</p>
     </div>
+
+    @endif
 
     <x-modal name="new-club" :title="__('developer.new_club')">
         <form wire:submit="create" class="space-y-3">

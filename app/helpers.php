@@ -2,6 +2,7 @@
 
 use App\Support\Money;
 use App\Support\Settings;
+use App\Support\Tenancy;
 use Illuminate\Support\Carbon;
 
 if (! function_exists('setting')) {
@@ -36,6 +37,11 @@ if (! function_exists('taka')) {
 if (! function_exists('brand_name')) {
     function brand_name(): string
     {
+        // HQ root: the product's own name; clubs: their own name.
+        if (Tenancy::hq() && ! Tenancy::current()) {
+            return (string) setting('site.name', 'CourtPilot');
+        }
+
         return (string) setting('brand.name', 'ChapDe');
     }
 }
