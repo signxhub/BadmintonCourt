@@ -127,7 +127,7 @@ class FinanceBook
         return Loan::query()->where('direction', $direction)->get()->sum(fn ($l) => $this->loanOutstanding($l));
     }
 
-    /** Fee income recognised from wallets (match + tournament fees, minus wallet refunds). */
+    /** Fee income recognised from wallets (match, daily and tournament fees, minus wallet refunds). */
     public function feeIncome(CarbonInterface $from, CarbonInterface $to): array
     {
         $sum = fn (WalletTxType $t, string $dir) => Money::sumToPaisa(WalletTransaction::query()
@@ -136,6 +136,7 @@ class FinanceBook
 
         return [
             'match_fees' => $sum(WalletTxType::MatchFee, 'debit'),
+            'day_fees' => $sum(WalletTxType::DayFee, 'debit'),
             'tournament_fees' => $sum(WalletTxType::TournamentFee, 'debit'),
             'refunds' => $sum(WalletTxType::Refund, 'credit'),
         ];
@@ -157,7 +158,7 @@ class FinanceBook
     {
         $fees = $this->feeIncome($from, $to);
         $otherIncome = $this->kindTotal('income', $from, $to);
-        $income = $fees['match_fees'] + $fees['tournament_fees'] - $fees['refunds'] + $otherIncome;
+        $income = $fees['match_fees'] + $fees['day_fees'] + $fees['tournament_fees'] - $fees['refunds'] + $otherIncome;
         $expense = $this->kindTotal('expense', $from, $to);
 
         $accounts = $this->accountBalances();

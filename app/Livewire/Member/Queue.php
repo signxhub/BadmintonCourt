@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Member;
 
+use App\Domain\Match\ClubDayService;
 use App\Domain\Match\QueueService;
 use App\Enums\MatchStatus;
 use App\Models\GameMatch;
@@ -22,6 +23,17 @@ class Queue extends Component
         }
     }
 
+    public function buyDayPass(ClubDayService $days): void
+    {
+        try {
+            $days->buyPass(auth()->user());
+            $this->dispatch('toast', message: __('match.day_pass_bought'));
+            $this->dispatch('celebrate', count: 60);
+        } catch (ValidationException $e) {
+            $this->dispatch('toast', message: $e->validator->errors()->first(), type: 'error');
+        }
+    }
+
     public function leave(QueueService $queue): void
     {
         try {
@@ -32,7 +44,7 @@ class Queue extends Component
         }
     }
 
-    public function render(QueueService $queue)
+    public function render(QueueService $queue, ClubDayService $days)
     {
         $user = auth()->user();
         $ordered = $queue->ordered();
@@ -51,6 +63,9 @@ class Queue extends Component
             'next' => $next,
             'live' => $live,
             'fee' => setting('club.match_fee'),
+            'day' => $days->current(),
+            'dayFee' => $days->dayFeeEnabled() ? $days->dayFee() : null,
+            'pass' => $days->passFor($user),
         ])->title(__('match.queue_title'));
     }
 }

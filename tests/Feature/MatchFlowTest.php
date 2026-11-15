@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Finance\FinanceBook;
+use App\Domain\Match\ClubDayService;
 use App\Domain\Match\LiveFeed;
 use App\Domain\Match\MatchService;
 use App\Domain\Match\QueueService;
@@ -68,7 +70,7 @@ class MatchFlowTest extends TestCase
         $this->assertSame('300.00', $players[0]->fresh()->wallet->balance);
     }
 
-    public function test_member_cannot_join_twice_or_without_balance(): void
+    public function test_member_cannot_join_twice_but_can_join_without_balance(): void
     {
         [$a] = $this->players(1);
         $this->queue()->join($a);
@@ -78,9 +80,10 @@ class MatchFlowTest extends TestCase
         } catch (ValidationException) {
         }
 
+        // An empty wallet no longer blocks play: the fee is charged into a negative balance.
         $broke = $this->makeUser();
-        $this->expectException(ValidationException::class);
         $this->queue()->join($broke);
+        $this->assertNotNull($this->queue()->activeEntry($broke));
     }
 
     public function test_free_play_grant_lets_member_join_and_play_for_free(): void
@@ -123,20 +126,87 @@ class MatchFlowTest extends TestCase
         $this->svc()->start($second, $admin);
     }
 
-    public function test_start_rolls_back_when_one_player_cannot_pay(): void
+    public function test_player_without_money_goes_negative_and_staff_settle_in_cash(): void
     {
         $admin = $this->staff();
         $m = $this->readyMatch($players);
-        // Drain one player's wallet after the match was formed.
         app(WalletService::class)->adjust($players[2], 'debit', '300', 'test', $admin, 'drain');
 
+        $this->svc()->start($m, $admin);
+        $this->assertSame(MatchStatus::InProgress, $m->fresh()->status);
+        $this->assertSame('-30.00', $players[2]->fresh()->wallet->balance);
+        $this->assertSame('270.00', $players[0]->fresh()->wallet->balance);
+
+        app(WalletService::class)->cashDeposit($players[2]->fresh(), '30', $admin, null, 'settle');
+        $this->assertSame('0.00', $players[2]->fresh()->wallet->balance);
+    }
+
+    public function test_zero_match_fee_never_touches_the_wallet(): void
+    {
+        app(Settings::class)->set('club.match_fee', '0.00');
+        $admin = $this->staff();
+        $m = $this->readyMatch($players);
+        $this->svc()->start($m, $admin);
+        foreach ($players as $p) {
+            $this->assertSame('300.00', $p->fresh()->wallet->balance);
+        }
+    }
+
+    public function test_daily_fee_covers_every_match_of_the_club_day(): void
+    {
+        $days = app(ClubDayService::class);
+        app(Settings::class)->set('club.day_fee', '100.00');
+        $admin = $this->staff();
+        [$a] = $this->players(1);
+
+        // No open day yet → cannot pay the daily fee.
         try {
-            $this->svc()->start($m, $admin);
-            $this->fail('should not start');
+            $days->buyPass($a);
+            $this->fail('day not open');
         } catch (ValidationException) {
         }
-        $this->assertSame(MatchStatus::Ready, $m->fresh()->status);
-        $this->assertSame('300.00', $players[0]->fresh()->wallet->balance); // nobody charged
+        $day = $days->start($admin);
+        $days->buyPass($a);
+        $this->assertSame('200.00', $a->fresh()->wallet->balance);
+        try {
+            $days->buyPass($a);
+            $this->fail('pass twice');
+        } catch (ValidationException) {
+        }
+
+        // A day-pass holder plays free; the others pay the match fee.
+        $others = $this->players(3);
+        foreach ([$a, ...$others] as $p) {
+            $this->queue()->join($p);
+        }
+        $m = GameMatch::query()->firstOrFail();
+        $this->svc()->start($m, $admin);
+        $this->assertSame('200.00', $a->fresh()->wallet->balance);
+        $this->assertSame('270.00', $others[0]->fresh()->wallet->balance);
+        $this->assertNotNull($m->players()->where('user_id', $a->id)->value('day_pass_id'));
+
+        $summary = $days->summary($day);
+        $this->assertSame(1, $summary['passes']);
+        $this->assertSame(10000, $summary['day_fees']);
+
+        // After the day ends the pass is gone and the daily fee shows in finance.
+        $days->end($admin);
+        $this->assertNull($days->passFor($a));
+        $this->assertSame(10000, app(FinanceBook::class)->feeIncome(today(), today())['day_fees']);
+    }
+
+    public function test_daily_fee_off_when_zero_and_day_controls_need_staff(): void
+    {
+        $days = app(ClubDayService::class);
+        [$a] = $this->players(1);
+        try {
+            $days->start($a);
+            $this->fail('member cannot open the day');
+        } catch (HttpException) {
+        }
+        $days->start($this->staff());
+        $this->expectException(ValidationException::class);
+        $days->buyPass($a); // day fee is 0 by default → option off
     }
 
     public function test_scoring_undo_complete_and_rating(): void

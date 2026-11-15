@@ -28,7 +28,7 @@
             <p class="mt-2 font-medium flex items-center gap-1.5"><x-lucide-clock class="size-4" /> {{ __('match.est_wait') }}: {{ __('match.minutes', ['n' => bn_digits($wait)]) }}</p>
             <button wire:click="leave" wire:confirm="{{ __('match.leave_queue') }}?" class="btn-dark btn-sm mt-4"><x-lucide-log-out class="size-4" /> {{ __('match.leave_queue') }}</button>
         @else
-            <p class="text-white/60 text-sm">{{ __('match.fee_per_match', ['fee' => taka($fee)]) }}</p>
+            <p class="text-white/60 text-sm">@if ($pass){{ __('match.day_pass_active') }}@elseif ((float) $fee <= 0){{ __('match.fee_free') }}@else{{ __('match.fee_per_match', ['fee' => taka($fee)]) }}@endif</p>
             <p class="text-2xl font-bold mt-1">{{ __('ui.not_in_queue') }}</p>
             <button wire:click="join" class="btn-primary mt-5 w-full sm:w-auto">
                 <x-lucide-loader-circle wire:loading wire:target="join" class="size-5 animate-spin" />
@@ -36,6 +36,37 @@
             </button>
         @endif
     </div>
+
+    {{-- Fee choice: per match, or the daily fee for the whole club day --}}
+    @if ($pass)
+        <div class="card-yellow flex items-center gap-3 animate-pop">
+            <span class="grid place-items-center size-11 rounded-2xl bg-ink text-brand shrink-0"><x-lucide-calendar-check class="size-6" /></span>
+            <div><p class="font-bold">{{ __('match.day_pass') }} · {{ taka($pass->amount) }}</p><p class="text-sm opacity-75">{{ __('match.day_pass_active') }}</p></div>
+        </div>
+    @elseif ($dayFee && (float) $fee > 0)
+        <div class="card animate-fade-up">
+            <p class="font-bold mb-3 flex items-center gap-2"><x-lucide-wallet class="size-5" /> {{ __('match.fee_choose') }}</p>
+            <div class="grid grid-cols-2 gap-3">
+                <div class="rounded-2xl ring-1 ring-ink-10 p-3">
+                    <p class="text-xs font-semibold text-ink-60">{{ __('match.fee_option_match') }}</p>
+                    <p class="text-2xl font-bold num">{{ taka($fee) }}</p>
+                    <p class="text-xs text-ink-40 mt-1">{{ __('match.fee_option_match_help') }}</p>
+                </div>
+                <div class="rounded-2xl bg-ink text-paper p-3 flex flex-col">
+                    <p class="text-xs font-semibold text-brand">{{ __('match.fee_option_day') }}</p>
+                    <p class="text-2xl font-bold num">{{ taka($dayFee) }}</p>
+                    <p class="text-xs text-white/60 mt-1 flex-1">{{ __('match.fee_option_day_help') }}</p>
+                    @if ($day)
+                        <button wire:click="buyDayPass" wire:confirm="{{ __('match.day_pass_confirm', ['fee' => taka($dayFee)]) }}" class="btn-primary btn-sm mt-3 w-full">
+                            <x-lucide-loader-circle wire:loading wire:target="buyDayPass" class="size-4 animate-spin" /> {{ __('match.day_pass_buy') }}
+                        </button>
+                    @else
+                        <p class="text-[11px] text-white/50 mt-3">{{ __('match.day_closed') }}</p>
+                    @endif
+                </div>
+            </div>
+        </div>
+    @endif
 
     {{-- Next match --}}
     @if ($next)

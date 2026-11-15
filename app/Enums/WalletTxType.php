@@ -9,6 +9,7 @@ enum WalletTxType: string
     case Refund = 'refund';
     case Adjustment = 'adjustment';
     case TournamentFee = 'tournament_fee';
+    case DayFee = 'day_fee';
 
     public function label(): string
     {
@@ -23,6 +24,7 @@ enum WalletTxType: string
             self::Refund => 'undo-2',
             self::Adjustment => 'scale',
             self::TournamentFee => 'trophy',
+            self::DayFee => 'calendar-check',
         };
     }
 }

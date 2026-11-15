@@ -35,6 +35,7 @@ class ReportBuilder
                         ($e->direction === 'in' ? '' : '-').$e->amount]);
                 $s = $this->book->summary($from, $to);
                 $fees = [[$from->format('d/m/Y').'–'.$to->format('d/m/Y'), __('finance.match_fees'), '', __('wallet.title'), '', '', $t($s['fees']['match_fees'])],
+                    ['', __('finance.day_fees'), '', __('wallet.title'), '', '', $t($s['fees']['day_fees'])],
                     ['', __('finance.tournament_fees'), '', __('wallet.title'), '', '', $t($s['fees']['tournament_fees'])],
                     ['', __('finance.wallet_refunds'), '', __('wallet.title'), '', '', '-'.$t($s['fees']['refunds'])]];
 

@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Member;
 
+use App\Domain\Match\ClubDayService;
 use App\Domain\Match\QueueService;
 use App\Enums\MatchStatus;
 use App\Models\FreePlayGrant;
@@ -41,6 +42,7 @@ class Home extends Component
             'grant' => FreePlayGrant::query()->usable()->where('user_id', $user->id)->exists(),
             'tournament' => Tournament::query()->whereIn('status', ['registration', 'ongoing'])->latest()->first(),
             'fee' => setting('club.match_fee'),
+            'pass' => (bool) app(ClubDayService::class)->passFor($user),
         ])->title(__('ui.nav_home'));
     }
 }

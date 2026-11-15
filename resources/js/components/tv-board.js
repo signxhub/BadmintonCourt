@@ -146,13 +146,18 @@ export default ({ url, interval = 1000, labels = {} }) => ({
         return this.data?.live?.current?.[team === 1 ? 't1' : 't2'] ?? 0;
     },
 
-    /** Team players ordered by court: right first, then left. */
+    /**
+     * Team players ordered by where they stand, viewed from the side of the court:
+     * team 1 (left panel) faces right, so its right court is at the bottom; team 2
+     * faces left, so its right court is on top. Server and receiver are diagonal.
+     */
     players(team) {
         const live = this.data?.live;
         const ps = [...(live?.teams?.[team]?.players || [])];
         const pos = live?.serve?.positions?.[team];
         if (!pos || ps.length < 2) return ps;
-        return ps.sort((a, b) => (a.id === pos.right ? 0 : 1) - (b.id === pos.right ? 0 : 1));
+        const rank = (p) => ((p.id === pos.right) === (team === 1) ? 1 : 0);
+        return ps.sort((a, b) => rank(a) - rank(b));
     },
 
     courtOf(team, id) {

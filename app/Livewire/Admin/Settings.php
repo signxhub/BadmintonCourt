@@ -23,6 +23,8 @@ class Settings extends Component
 
     public string $match_fee = '30';
 
+    public string $day_fee = '0';
+
     public int $qualified_min = 5;
 
     public bool $registration_open = true;
@@ -55,6 +57,7 @@ class Settings extends Component
         $this->brand_name_bn = (string) setting('brand.name_bn');
         $this->brand_tagline = (string) setting('brand.tagline');
         $this->match_fee = (string) (float) setting('club.match_fee');
+        $this->day_fee = (string) (float) setting('club.day_fee', 0);
         $this->qualified_min = (int) setting('club.qualified_min_matches');
         $this->registration_open = (bool) setting('registration.open');
         $this->points_per_game = (int) setting('scoring.points_per_game');
@@ -129,6 +132,7 @@ class Settings extends Component
             'brand_name_bn' => ['nullable', 'string', 'max:40'],
             'brand_tagline' => ['nullable', 'string', 'max:120'],
             'match_fee' => ['required', 'numeric', 'min:0', 'max:100000'],
+            'day_fee' => ['required', 'numeric', 'min:0', 'max:100000'],
             'qualified_min' => ['required', 'integer', 'min:1', 'max:100'],
             'registration_open' => ['boolean'],
             'points_per_game' => ['required', 'integer', 'min:5', 'max:50'],
@@ -147,6 +151,7 @@ class Settings extends Component
             'brand.name_bn' => trim((string) $data['brand_name_bn']),
             'brand.tagline' => trim((string) $data['brand_tagline']),
             'club.match_fee' => number_format((float) $data['match_fee'], 2, '.', ''),
+            'club.day_fee' => number_format((float) $data['day_fee'], 2, '.', ''),
             'club.qualified_min_matches' => (int) $data['qualified_min'],
             'registration.open' => (bool) $data['registration_open'],
             'scoring.points_per_game' => (int) $data['points_per_game'],

@@ -27,7 +27,9 @@ if (! function_exists('bn_digits')) {
 if (! function_exists('taka')) {
     function taka(string|int|float|null $amount, int $decimals = 0): string
     {
-        return '৳'.bn_digits(number_format((float) $amount, $decimals));
+        $v = (float) $amount;
+
+        return ($v < 0 ? '-' : '').'৳'.bn_digits(number_format(abs($v), $decimals));
     }
 }
 

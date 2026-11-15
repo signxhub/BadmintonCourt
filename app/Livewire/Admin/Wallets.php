@@ -62,6 +62,17 @@ class Wallets extends Component
         $this->dispatch('open-modal', name: $modal);
     }
 
+    /** Cash form pre-filled with what the member owes (negative balance). */
+    public function settleDue(): void
+    {
+        $balance = (float) ($this->m()->wallet?->balance ?? 0);
+        $this->open('cash');
+        if ($balance < 0) {
+            $this->amount = number_format(abs($balance), 2, '.', '');
+            $this->note = __('wallet.settle_due_note');
+        }
+    }
+
     private function m(): User
     {
         return User::query()->findOrFail($this->member);

@@ -35,6 +35,7 @@ class QueueService
         private TeamBalancer $balancer,
         private LiveFeed $feed,
         private Notifier $notifier,
+        private ClubDayService $days,
     ) {}
 
     public function join(User $user, ?User $actor = null): QueueEntry
@@ -50,10 +51,6 @@ class QueueService
         }
         if (setting('maintenance.enabled')) {
             $fail('match.queue_maintenance');
-        }
-        $fee = (string) setting('club.match_fee');
-        if (! $this->wallets->grantFor($user, null) && ! $this->ledger->canAfford($user, $fee)) {
-            $fail('match.queue_low_balance', ['fee' => taka($fee)]);
         }
         $playing = MatchPlayer::query()->where('user_id', $user->id)->where('status', 'active')
             ->whereHas('match', fn ($q) => $q->whereIn('status', [...MatchStatus::pending(), MatchStatus::InProgress]))->exists();
@@ -137,7 +134,7 @@ class QueueService
     {
         $entries = QueueEntry::query()->with('user.wallet', 'user.rating')->waiting()->get();
         $played = PlayerMatchStat::query()->whereIn('user_id', $entries->pluck('user_id'))
-            ->where('played_at', '>=', today())->selectRaw('user_id, count(*) as c')->groupBy('user_id')->pluck('c', 'user_id');
+            ->where('played_at', '>=', $this->days->since())->selectRaw('user_id, count(*) as c')->groupBy('user_id')->pluck('c', 'user_id');
 
         // games_today is display/sort data only: mark it clean so it is never saved.
         return $entries->each(fn ($e) => $e->setAttribute('games_today', (int) ($played[$e->user_id] ?? 0))->syncOriginalAttribute('games_today'))
@@ -159,7 +156,8 @@ class QueueService
             }
 
             $fee = (string) setting('club.match_fee');
-            $chosen = $this->ordered()->filter(fn ($e) => $this->wallets->grantFor($e->user, null) || $this->ledger->canAfford($e->user, $fee))->take(4);
+            // No balance check: fees are charged even into a negative balance (staff collect dues).
+            $chosen = $this->ordered()->take(4);
             if ($chosen->count() < 4) {
                 return null;
             }

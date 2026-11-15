@@ -17,6 +17,31 @@
         <div class="card-dark flex items-center gap-3"><x-lucide-construction class="size-6 text-brand" /><p class="font-semibold">{{ __('match.maintenance_on') }}</p></div>
     @endif
 
+    {{-- Club day: opened and closed by staff, so a night session past 12 is still one day --}}
+    <div class="rounded-3xl p-4 flex flex-wrap items-center gap-x-4 gap-y-3 animate-fade-up {{ $day ? 'bg-brand-soft ring-1 ring-brand' : 'bg-ink-3 ring-1 ring-ink-10' }}">
+        <span class="grid place-items-center size-11 rounded-2xl shrink-0 {{ $day ? 'bg-brand text-ink' : 'bg-paper text-ink-40' }}">
+            @if ($day)<x-lucide-sun class="size-6 animate-spin-slow [animation-duration:12s]" />@else<x-lucide-moon class="size-6" />@endif
+        </span>
+        <div class="flex-1 min-w-[12rem]">
+            <p class="font-bold">{{ __('match.day_title') }}
+                @if ($dayFee)<span class="badge-black ml-1">{{ __('match.day_pass') }} {{ taka($dayFee) }}</span>@endif
+                <span class="badge-muted ml-1">{{ __('ui.match_fee') }}: {{ (float) setting('club.match_fee') > 0 ? taka(setting('club.match_fee')) : __('ui.free') }}</span>
+            </p>
+            <p class="text-sm text-ink-60">
+                @if ($day){{ __('match.day_open_since', ['time' => bn_digits($day->started_at->format('d/m h:i A'))]) }}
+                    · {{ bn_digits($daySummary['matches']) }} {{ __('match.day_matches') }} · {{ bn_digits($daySummary['passes']) }} {{ __('match.day_passes') }}
+                @else{{ __('match.day_closed_help') }}@endif
+            </p>
+        </div>
+        @can('match.start')
+            @if ($day)
+                <button x-on:click="$dispatch('open-modal', 'end-day')" class="btn-dark btn-sm"><x-lucide-moon class="size-4" /> {{ __('match.day_end') }}</button>
+            @else
+                <button wire:click="startDay" class="btn-primary btn-sm"><x-lucide-sun class="size-4" /> {{ __('match.day_start') }}</button>
+            @endif
+        @endcan
+    </div>
+
     <div class="grid xl:grid-cols-5 gap-6">
         <div class="xl:col-span-3 space-y-6">
             {{-- LIVE scoring pad --}}
@@ -80,12 +105,14 @@
                                     <span class="text-6xl sm:text-7xl font-bold num leading-none">{{ bn_digits($cur[$t === 1 ? 't1' : 't2']) }}</span>
                                 </div>
                                 @php
-                                    // Order by where they stand: right court first, then left (after a serve is set).
+                                    // Order by where they stand, as seen from the side of the court: team ক faces right
+                                    // (their right court is at the bottom), team খ faces left (their right court is on top),
+                                    // so server and receiver always appear diagonally opposite.
                                     $teamPlayers = $live->activePlayers->where('team', $t)->values();
                                     $pos = $state->positions[$t] ?? null;
                                     $courtOf = $pos ? [$pos['left'] => 'left', $pos['right'] => 'right'] : [];
                                     if ($pos && count($teamPlayers) > 1) {
-                                        $teamPlayers = $teamPlayers->sortBy(fn ($p) => ($courtOf[$p->user_id] ?? 'z') === 'right' ? 0 : 1)->values();
+                                        $teamPlayers = $teamPlayers->sortBy(fn ($p) => (($courtOf[$p->user_id] ?? 'left') === 'right') === ($t === 1) ? 1 : 0)->values();
                                     }
                                     $swapped = $pos && $state->lastSwap && $state->servingTeam === $t && count($teamPlayers) > 1;
                                 @endphp
@@ -221,8 +248,14 @@
                             <x-avatar :user="$e->user" size="size-8" />
                             <div class="flex-1 min-w-0">
                                 <p class="text-sm font-medium truncate">{{ $e->user->name }}</p>
-                                <p class="text-[11px] text-ink-40 num">{{ __('match.games_today', ['n' => bn_digits($e->games_today)]) }} · {{ taka($e->user->walletBalance()) }}</p>
+                                <p class="text-[11px] text-ink-40 num">{{ __('match.games_today', ['n' => bn_digits($e->games_today)]) }} · {{ taka($e->user->walletBalance()) }}
+                                    @if (isset($passHolders[$e->user_id]))<span class="badge-yellow ml-1 py-0! text-[10px]!"><x-lucide-calendar-check class="size-3" /> {{ __('match.day_pass') }}</span>@endif</p>
                             </div>
+                            @if ($day && $dayFee && ! isset($passHolders[$e->user_id]))
+                                @can('payment.collect')
+                                    <button wire:click="giveDayPass({{ $e->user_id }})" wire:confirm="{{ __('match.day_pass_confirm', ['fee' => taka($dayFee)]) }}" class="btn-icon size-8!" title="{{ __('match.day_pass_give') }}"><x-lucide-calendar-plus class="size-4" /></button>
+                                @endcan
+                            @endif
                             @can('queue.edit')
                                 <button wire:click="ask('move', null, null, {{ $e->id }})" class="btn-icon size-8!" title="{{ __('match.move_front') }}"><x-lucide-arrow-up-down class="size-4" /></button>
                                 <button wire:click="ask('remove', null, null, {{ $e->id }})" class="btn-icon size-8!" title="{{ __('match.remove') }}"><x-lucide-x class="size-4" /></button>
@@ -293,6 +326,23 @@
                 <button wire:click="createManual(true)" @disabled(! in_array(count($manualIds), [2, 4])) class="btn-primary"><x-lucide-play class="size-5" /> {{ __('match.manual_start') }}</button>
                 <button wire:click="createManual(false)" @disabled(! in_array(count($manualIds), [2, 4])) class="btn-outline">{{ __('match.manual_create') }}</button>
             </div>
+        </div>
+    </x-modal>
+
+    <x-modal name="end-day" :title="__('match.day_end')">
+        <div class="space-y-4">
+            <p class="text-sm text-ink-60">{{ __('match.day_end_confirm') }}</p>
+            @if ($daySummary)
+                <div class="grid grid-cols-2 gap-2">
+                    @foreach ([['swords', 'day_matches', bn_digits($daySummary['matches'])], ['users-round', 'day_players', bn_digits($daySummary['players'])], ['calendar-check', 'day_passes', bn_digits($daySummary['passes'])], ['banknote', 'day_income', taka(($daySummary['day_fees'] + $daySummary['match_fees']) / 100)]] as [$icon, $label, $value])
+                        <div class="rounded-2xl bg-ink-3 p-3">
+                            <p class="text-xs text-ink-60 flex items-center gap-1"><x-dynamic-component :component="'lucide-'.$icon" class="size-3.5" /> {{ __('match.'.$label) }}</p>
+                            <p class="text-xl font-bold num">{{ $value }}</p>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+            <button wire:click="endDay" class="btn-dark w-full"><x-lucide-moon class="size-5" /> {{ __('match.day_end') }}</button>
         </div>
     </x-modal>
 
