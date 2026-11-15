@@ -10,6 +10,7 @@ use App\Models\License;
 use App\Models\User;
 use App\Support\Settings;
 use App\Support\Tenancy;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
@@ -102,6 +103,18 @@ class ClubFoldersTest extends TestCase
         $this->assertSame('clubone', Tenancy::slugFromUri('/clubone', $t));
         $this->assertNull(Tenancy::slugFromUri('/clubonex/login', $t));
         $this->assertNull(Tenancy::slugFromUri('/login', $t));
+    }
+
+    public function test_club_folder_is_the_base_path_with_or_without_trailing_slash(): void
+    {
+        // As the web server hands it over (front controller in the document root),
+        // including the slash-less form Laravel uses when matching cached routes.
+        foreach (['/clubone' => '/', '/clubone/' => '/', '/clubone/login' => '/login', '/clubone/admin/console?x=1' => '/admin/console'] as $uri => $path) {
+            $server = Tenancy::mountServer(['SCRIPT_FILENAME' => '/home/u/site/index.php', 'SCRIPT_NAME' => '/index.php', 'REQUEST_URI' => $uri, 'HTTP_HOST' => 'example.com'], 'clubone', '/home/u/app');
+            $request = Request::create($uri, 'GET', [], [], [], $server);
+            $this->assertSame('/clubone', $request->getBaseUrl(), $uri);
+            $this->assertSame($path, $request->getPathInfo(), $uri);
+        }
     }
 
     public function test_club_is_locked_when_its_licence_lapses_or_is_suspended(): void
