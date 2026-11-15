@@ -119,8 +119,8 @@
                 {{-- Mark paid --}}
                 <form wire:submit="pay" class="card-yellow space-y-3">
                     <p class="font-bold flex items-center gap-2"><x-lucide-badge-check class="size-5" /> {{ __('developer.mark_paid') }}</p>
-                    <div class="grid grid-cols-3 gap-2">
-                        <input wire:model="amount" type="number" step="0.01" class="input bg-paper! num" placeholder="{{ __('wallet.amount') }}">
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                        <input wire:model="amount" type="number" step="0.01" class="input bg-paper! num col-span-2 sm:col-span-1" placeholder="{{ __('wallet.amount') }}">
                         <select wire:model="months" class="input bg-paper!">@foreach ([1, 2, 3, 6, 12] as $m)<option value="{{ $m }}">{{ __('developer.months', ['n' => bn_digits($m)]) }}</option>@endforeach</select>
                         <select wire:model="method" class="input bg-paper!">@foreach (['bkash', 'nagad', 'bangla_qr', 'bank', 'cash'] as $m)<option value="{{ $m }}">{{ __('wallet.method_'.$m) }}</option>@endforeach</select>
                     </div>
@@ -132,9 +132,9 @@
                     {{-- Club hosted in a folder of this site --}}
                     <div class="rounded-2xl bg-ink text-paper p-4 space-y-3">
                         <a href="{{ $selected->domain }}" target="_blank" class="flex items-center gap-2 font-semibold break-all"><x-lucide-globe class="size-4 text-brand shrink-0" /> {{ $selected->domain }}</a>
-                        <form wire:submit="resetAdminPin" class="flex gap-2">
-                            <input wire:model="admin_phone" type="tel" inputmode="numeric" class="input bg-white/10! text-paper! ring-white/10! num flex-1" placeholder="{{ __('developer.admin_phone') }}">
-                            <button class="btn-primary btn-sm shrink-0"><x-lucide-rotate-ccw-key class="size-4" /> {{ __('developer.new_admin_pin') }}</button>
+                        <form wire:submit="resetAdminPin" class="flex flex-col sm:flex-row gap-2">
+                            <input wire:model="admin_phone" type="tel" inputmode="numeric" class="input min-w-0 flex-1 bg-white/10! text-paper! ring-white/15! placeholder:text-white/45! focus:ring-brand! num" placeholder="{{ __('developer.admin_phone') }}">
+                            <button class="btn-primary sm:shrink-0"><x-lucide-rotate-ccw-key class="size-4" /> {{ __('developer.new_admin_pin') }}</button>
                         </form>
                         @error('admin_phone') <p class="text-sm text-brand">{{ $message }}</p> @enderror
                     </div>
@@ -162,7 +162,23 @@
                         <button wire:click="toggle" wire:confirm="{{ __('ui.confirm') }}?" class="{{ $selected->status === 'active' ? 'btn-dark' : 'btn-primary' }} btn-sm w-full">
                             {{ $selected->status === 'active' ? __('developer.suspend') : __('developer.resume') }}
                         </button>
-                        <button wire:click="rotate" wire:confirm="{{ __('developer.rotate_confirm') }}" class="btn-ghost btn-sm w-full"><x-lucide-key-round class="size-4" /> {{ __('developer.rotate') }}</button>
+                        @unless ($selected->slug)
+                            <button wire:click="rotate" wire:confirm="{{ __('developer.rotate_confirm') }}" class="btn-ghost btn-sm w-full"><x-lucide-key-round class="size-4" /> {{ __('developer.rotate') }}</button>
+                        @endunless
+                    </div>
+                </div>
+
+                {{-- Danger zone: permanent delete, confirmed by typing the folder/club name --}}
+                <div class="rounded-2xl ring-2 ring-ink p-4 space-y-2" x-data="{ open: false }">
+                    <button type="button" @click="open = ! open" class="w-full flex items-center justify-between font-bold">
+                        <span class="flex items-center gap-2"><x-lucide-trash-2 class="size-5" /> {{ __('developer.delete_club') }}</span>
+                        <x-lucide-chevron-down class="size-5 transition" ::class="open && 'rotate-180'" />
+                    </button>
+                    <div x-show="open" x-collapse x-cloak class="space-y-2">
+                        <p class="text-sm text-ink-60">{{ __('developer.delete_help') }}</p>
+                        <input wire:model="confirmDelete" class="input" autocomplete="off" placeholder="{{ $selected->slug ?: $selected->club_name }}">
+                        @error('confirmDelete') <p class="field-error">{{ $message }}</p> @enderror
+                        <button wire:click="deleteClub" class="btn-dark w-full"><x-lucide-trash-2 class="size-4" /> {{ __('developer.delete_forever') }}</button>
                     </div>
                 </div>
 

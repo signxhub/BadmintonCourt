@@ -320,6 +320,7 @@ return [
     'audit.notice.unpublished' => 'নোটিশ সরানো',
     'audit.day.started' => 'দিন শুরু',
     'audit.license.club_created' => 'নতুন ক্লাব তৈরি',
+    'audit.license.club_deleted' => 'ক্লাব মুছে ফেলা',
     'audit.member.added_by_phone' => 'নম্বর দিয়ে সদস্য যোগ',
     'audit.member.setup_done' => 'প্রথম লগইনে নাম ও পিন সেট',
     'audit.match.serve_mode' => 'সার্ভের নিয়ম পরিবর্তন',

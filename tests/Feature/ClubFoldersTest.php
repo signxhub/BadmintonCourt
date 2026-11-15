@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Support\Settings;
 use App\Support\Tenancy;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -114,6 +115,27 @@ class ClubFoldersTest extends TestCase
 
         $license->forceFill(['status' => 'active', 'expires_at' => today()->subDay()])->save();
         $this->assertFalse($check());
+    }
+
+    public function test_developer_deletes_a_club_completely_after_typing_its_folder(): void
+    {
+        [$license] = $this->newClub('clubone');
+        [$keep] = $this->newClub('clubtwo', '01799999993');
+        $prefix = Tenancy::prefix('clubone');
+        $this->assertTrue(Schema::hasTable('users'));
+
+        $this->actingAs($dev = $this->developer());
+        Livewire::test(Licenses::class)->call('open', $license->id)
+            ->set('confirmDelete', 'wrong')->call('deleteClub')->assertHasErrors('confirmDelete')
+            ->set('confirmDelete', 'clubone')->call('deleteClub')->assertHasNoErrors();
+
+        $this->assertNull(License::query()->find($license->id));
+        $this->assertSame(['clubtwo' => $keep->id], Tenancy::all());
+        $left = collect(Schema::getTables())->pluck('name')->filter(fn ($t) => str_starts_with($t, $prefix));
+        $this->assertCount(0, $left);
+        // The other club and the main site are untouched.
+        $this->assertSame(1, Tenancy::run('clubtwo', fn () => User::query()->count()));
+        $this->assertTrue(User::query()->whereKey($dev->id)->exists());
     }
 
     public function test_developer_panel_creates_the_club_in_one_step(): void
