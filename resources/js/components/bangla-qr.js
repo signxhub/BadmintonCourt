@@ -40,19 +40,73 @@ export function qrReader({ method = 'saveBanglaQr', errorText = '' } = {}) {
     };
 }
 
-/** Draws a QR for `text` (reactive) and offers it as a downloadable image. */
-export function qrImage({ fileName = 'bangla-qr.gif' } = {}) {
+/**
+ * Draws a QR for `text` (reactive) as a PNG the payer can keep:
+ * - long-press the image on iPhone → "Add to Photos";
+ * - the save button uses the share sheet where it can (iPhone/iPad, also the
+ *   home-screen app, where downloads do nothing) → "Save Image" puts it in Photos;
+ *   elsewhere (Android/desktop) it downloads the PNG, which shows up in the gallery.
+ */
+export function qrImage({ fileName = 'bangla-qr.png', caption = '', sub = '' } = {}) {
     return {
         svg: '',
-        href: '',
+        png: '',
+        file: null,
         fileName,
         draw(text) {
-            if (!text) { this.svg = ''; this.href = ''; return; }
+            this.svg = '';
+            this.png = '';
+            this.file = null;
+            if (!text) return;
             const qr = qrcode(0, 'M');
             qr.addData(text);
             qr.make();
             this.svg = qr.createSvgTag({ cellSize: 6, margin: 3, scalable: true });
-            this.href = qr.createDataURL(8, 16);
+
+            // A tidy card: white background, the QR, then the amount underneath.
+            const n = qr.getModuleCount();
+            const cell = Math.max(8, Math.floor(640 / n));
+            const pad = 48;
+            const size = n * cell + pad * 2;
+            const footer = caption ? 150 : 0;
+            const c = document.createElement('canvas');
+            c.width = size;
+            c.height = size + footer;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(0, 0, c.width, c.height);
+            ctx.fillStyle = '#000';
+            for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (qr.isDark(r, k)) ctx.fillRect(pad + k * cell, pad + r * cell, cell, cell);
+            if (caption) {
+                ctx.textAlign = 'center';
+                ctx.font = `700 64px "Hind Siliguri", system-ui, sans-serif`;
+                ctx.fillText(caption, size / 2, size + 60);
+                if (sub) {
+                    ctx.fillStyle = '#555';
+                    ctx.font = `500 30px "Hind Siliguri", system-ui, sans-serif`;
+                    ctx.fillText(sub, size / 2, size + 110);
+                }
+            }
+            this.png = c.toDataURL('image/png');
+            // Prepared ahead so the tap can open the share sheet straight away (iOS needs the user gesture).
+            c.toBlob((blob) => { if (blob) this.file = new File([blob], this.fileName, { type: 'image/png' }); }, 'image/png');
+        },
+        async save() {
+            const files = this.file ? [this.file] : [];
+            if (files.length && navigator.canShare?.({ files })) {
+                try {
+                    await navigator.share({ files });
+                    return;
+                } catch (e) {
+                    if (e?.name === 'AbortError') return;
+                }
+            }
+            const a = document.createElement('a');
+            a.href = this.png;
+            a.download = this.fileName;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
         },
     };
 }

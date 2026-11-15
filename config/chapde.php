@@ -24,6 +24,8 @@ return [
         'scoring.margin' => 2,
         'scoring.max_points' => 30,
         'scoring.shutout_points' => 15,
+        'scoring.serve_mode' => 'side_out', // side_out (service over) | rally (BWF)
+        'scoring.first_hand_single' => true,
         'queue.notice_minutes' => 0,
     ],
 

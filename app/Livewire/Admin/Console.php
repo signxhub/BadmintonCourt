@@ -3,6 +3,7 @@
 namespace App\Livewire\Admin;
 
 use App\Domain\Match\ClubDayService;
+use App\Domain\Match\Commentary;
 use App\Domain\Match\MatchService;
 use App\Domain\Match\QueueService;
 use App\Domain\Match\ScoreState;
@@ -80,6 +81,11 @@ class Console extends Component
     public function start(int $id, MatchService $svc): void
     {
         $this->attempt(fn () => $svc->start($this->match($id), auth()->user()), 'match.started');
+    }
+
+    public function serviceOver(int $matchId, string $key, MatchService $svc): void
+    {
+        $this->attempt(fn () => $svc->serviceOver($this->match($matchId), auth()->user(), $key));
     }
 
     public function point(int $matchId, int $playerId, string $key, MatchService $svc): void
@@ -253,7 +259,8 @@ class Console extends Component
 
         return view('livewire.admin.console', [
             'live' => $live,
-            'state' => $live ? ScoreState::for($live) : null,
+            'state' => $state = ($live ? ScoreState::for($live) : null),
+            'narration' => $live ? Commentary::lines($live, $state) : [],
             'pending' => $pending,
             'entries' => $queue->ordered(),
             'candidates' => strlen($this->search) >= 2 ? User::query()->where('status', 'active')->whereNotIn('id', $inQueue)

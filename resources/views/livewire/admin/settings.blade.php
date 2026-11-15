@@ -31,7 +31,7 @@
     <div class="card animate-fade-up">
         <h2 class="font-bold flex items-center gap-2 mb-1"><x-lucide-share-2 class="size-5" /> {{ __('ui.og_section') }}</h2>
         <p class="text-sm text-ink-60 mb-4">{{ __('ui.og_help') }}</p>
-        @php $og = setting('brand.og_image') ? asset('storage/'.setting('brand.og_image')).'?v='.setting('brand.og_version', 1) : asset('brand/og.jpg'); @endphp
+        @php $og = setting('brand.og_image') ? asset('storage/'.setting('brand.og_image')).'?v='.setting('brand.og_version', 1) : asset('brand/og.jpg').'?v=2'; @endphp
         <div class="relative rounded-2xl overflow-hidden ring-1 ring-ink-10 aspect-[1200/630] max-w-xl">
             <img src="{{ $og }}" alt="" class="size-full object-cover">
             <div wire:loading wire:target="ogImage" class="absolute inset-0 grid place-items-center bg-paper/80"><x-lucide-loader-circle class="size-6 animate-spin" /></div>
@@ -112,6 +112,23 @@
                 <div><label class="label">{{ __('ui.max_points') }}</label><input wire:model="max_points" type="number" class="input num">@error('max_points') <p class="field-error">{{ $message }}</p> @enderror</div>
                 <div><label class="label">{{ __('ui.shutout_points') }}</label><input wire:model="shutout_points" type="number" min="0" class="input num">
                     <p class="text-xs text-ink-40 mt-1.5">{{ __('ui.shutout_help') }}</p>@error('shutout_points') <p class="field-error">{{ $message }}</p> @enderror</div>
+            </div>
+            <div class="grid sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="label">{{ __('ui.serve_mode') }}</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        @foreach (['side_out', 'rally'] as $mode)
+                            <button type="button" wire:click="$set('serve_mode', '{{ $mode }}')" class="min-h-12 rounded-2xl px-3 py-2 text-sm font-semibold ring-1 {{ $serve_mode === $mode ? 'bg-ink text-paper ring-ink' : 'ring-ink-10' }}">{{ __('match.serve_mode_'.$mode) }}</button>
+                        @endforeach
+                    </div>
+                    <p class="text-xs text-ink-40 mt-1.5">{{ __('ui.serve_mode_help_'.$serve_mode) }}</p>
+                </div>
+                @if ($serve_mode === 'side_out')
+                    <div class="flex items-center justify-between gap-3 rounded-2xl bg-ink-3 p-4 self-start">
+                        <span><span class="block font-medium">{{ __('ui.first_hand_single') }}</span><span class="block text-xs text-ink-60">{{ __('ui.first_hand_single_help') }}</span></span>
+                        <button type="button" role="switch" class="switch shrink-0" x-data :aria-checked="$wire.first_hand_single ? 'true' : 'false'" @click="$wire.first_hand_single = ! $wire.first_hand_single"><span></span></button>
+                    </div>
+                @endif
             </div>
         </div>
 

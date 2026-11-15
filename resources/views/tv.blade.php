@@ -2,7 +2,7 @@
 <html lang="{{ app()->getLocale() }}">
 <head>@include('partials.head', ['title' => __('match.tv_mode')])</head>
 <body class="tv h-dvh bg-ink text-paper overflow-hidden select-none">
-<div x-data="tvBoard({ url: @js(asset('feed/court-'.$court->id.'.json')), labels: @js(['right' => __('match.court_right'), 'left' => __('match.court_left')]) })" class="relative h-dvh flex flex-col p-[clamp(1rem,2.5vh,2.5rem)]">
+<div x-data="tvBoard({ url: @js(asset('feed/court-'.$court->id.'.json')), labels: @js(['right' => __('match.court_right'), 'left' => __('match.court_left'), 'serviceOver' => __('match.service_over')]) })" class="relative h-dvh flex flex-col p-[clamp(1rem,2.5vh,2.5rem)]">
 
     {{-- Living background: drifting glow + floating shuttles --}}
     <div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden">
@@ -55,19 +55,28 @@
                     </template>
                 </div>
 
+                {{-- Commentary: what just happened and who serves now --}}
+                <div class="shrink-0 h-[clamp(2.25rem,5.5vh,3.25rem)] mb-[clamp(.4rem,1vh,.75rem)] flex items-center justify-center gap-4 overflow-hidden">
+                    <template x-for="c in sayings()" :key="c.key">
+                        <p class="tv-say truncate rounded-full px-5 py-1 font-bold"
+                           :class="c.latest ? 'text-[clamp(1.25rem,3.2vh,2rem)] bg-white/10 text-brand' : 'hidden xl:block text-[clamp(1rem,2.4vh,1.4rem)] text-white/45'"
+                           x-text="c.text"></p>
+                    </template>
+                </div>
+
                 <div class="relative flex-1 min-h-0 grid grid-cols-2 gap-6">
                     <template x-for="team in [1, 2]" :key="team">
                         <section class="tv-team relative min-h-0 rounded-[2.5rem] p-[clamp(1rem,3vh,3rem)] flex flex-col overflow-hidden"
-                                 :class="team === 1 ? 'bg-brand text-ink' : 'bg-white/[.06] text-paper ring-2 ring-white/10'">
+                                 :class="hi(team) ? 'bg-brand text-ink' : 'bg-white/[.06] text-paper ring-2 ring-white/10'" style="transition: background-color .6s, color .6s">
                             {{-- point burst --}}
                             <template x-for="k in [burst[team]]" :key="'b' + team + k">
-                                <span x-show="k > 0" class="tv-burst" :class="team === 1 ? 'bg-ink/15' : 'bg-brand/25'"></span>
+                                <span x-show="k > 0" class="tv-burst" :class="hi(team) ? 'bg-ink/15' : 'bg-brand/25'"></span>
                             </template>
                             <div class="relative flex items-center justify-between">
                                 <p class="text-3xl lg:text-4xl font-bold opacity-80 truncate" x-text="data.live.teams[team].name"></p>
                                 <div class="flex gap-2">
                                     <template x-for="g in data.live.games.filter(g => g.winner === team)" :key="g.no">
-                                        <span class="size-5 rounded-full" :class="team === 1 ? 'bg-ink' : 'bg-brand'"></span>
+                                        <span class="size-5 rounded-full" :class="hi(team) ? 'bg-ink' : 'bg-brand'"></span>
                                     </template>
                                 </div>
                             </div>
@@ -80,7 +89,7 @@
                                 </template>
                                 {{-- Scorer ribbon, inside the scoring team's panel --}}
                                 <template x-if="ribbon && ribbon.team === team">
-                                    <div :key="ribbon.key" class="tv-ribbon" :class="team === 1 ? 'bg-ink text-brand' : 'bg-brand text-ink'">
+                                    <div :key="ribbon.key" class="tv-ribbon" :class="hi(team) ? 'bg-ink text-brand' : 'bg-brand text-ink'">
                                         <x-icon.shuttle class="size-10" />
                                         <span x-text="ribbon.name"></span>
                                         <template x-if="ribbon.streak >= 3"><span class="text-2xl opacity-80" x-text="'🔥 ' + bn(ribbon.streak)"></span></template>
@@ -90,8 +99,8 @@
                             <ul class="relative shrink-0 space-y-[clamp(.4rem,1vh,.75rem)]">
                                 <template x-for="(p, i) in players(team)" :key="p.id">
                                     <li class="flex items-center gap-4 rounded-3xl px-4 py-[clamp(.4rem,1vh,.75rem)] transition-[background-color,transform] duration-500"
-                                        :class="[isServer(p.id) ? (team === 1 ? 'bg-ink text-paper scale-[1.03]' : 'bg-brand text-ink scale-[1.03]') : (team === 1 ? 'bg-ink/10' : 'bg-white/10'), swapClass(team, i)]">
-                                        <span class="relative grid place-items-center size-[clamp(2.75rem,6vh,3.5rem)] rounded-full font-bold text-xl shrink-0" :class="team === 1 ? 'bg-ink text-brand' : 'bg-brand text-ink'">
+                                        :class="[isServer(p.id) ? (hi(team) ? 'bg-ink text-paper scale-[1.03]' : 'bg-brand text-ink scale-[1.03]') : (hi(team) ? 'bg-ink/10' : 'bg-white/10'), swapClass(team, i)]">
+                                        <span class="relative grid place-items-center size-[clamp(2.75rem,6vh,3.5rem)] rounded-full font-bold text-xl shrink-0" :class="hi(team) ? 'bg-ink text-brand' : 'bg-brand text-ink'">
                                             <template x-if="p.avatar"><img :src="p.avatar" class="size-full rounded-full object-cover" alt=""></template>
                                             <template x-if="! p.avatar"><span x-text="p.initials"></span></template>
                                         </span>
@@ -102,9 +111,9 @@
                                             </template>
                                         </span>
                                         <template x-if="isServer(p.id)">
-                                            <span class="flex items-center gap-2 text-lg font-bold tv-serve"><x-icon.shuttle class="size-8" /></span>
+                                            <span class="flex items-center gap-2 text-lg font-bold tv-serve"><x-icon.shuttle class="size-8" /><span x-show="data.live.serve.hand_label" x-text="data.live.serve.hand_label"></span></span>
                                         </template>
-                                        <span class="text-2xl font-bold num rounded-2xl px-3 py-1" :class="team === 1 ? 'bg-ink/10' : 'bg-white/10'" x-text="bn(p.points)"></span>
+                                        <span class="text-2xl font-bold num rounded-2xl px-3 py-1" :class="hi(team) ? 'bg-ink/10' : 'bg-white/10'" x-text="bn(p.points)"></span>
                                     </li>
                                 </template>
                             </ul>

@@ -14,7 +14,20 @@ final class Rules
         // Shutout rule: reaching this many points while the opponent still has 0 wins
         // the game outright (e.g. 15–0). 0 = off. 15–1 or closer plays on normally.
         public int $shutout = 0,
+        // How the serve moves:
+        //  rally    – BWF: every rally scores, the serve follows the rally winner.
+        //  side_out – traditional: only the serving side scores; a lost rally is a
+        //             "service over" (সার্ভিস কাটা) – first to the partner, then to the
+        //             other side, who start from their right court.
+        public string $serveMode = 'rally',
+        // side_out: the side serving first in a game gets only one service.
+        public bool $firstHandSingle = true,
     ) {}
+
+    public function isSideOut(): bool
+    {
+        return $this->serveMode === 'side_out';
+    }
 
     public static function fromSettings(): self
     {
@@ -25,6 +38,8 @@ final class Rules
             (int) setting('scoring.margin'),
             (int) setting('scoring.max_points'),
             (int) setting('scoring.shutout_points'),
+            setting('scoring.serve_mode', 'side_out') === 'rally' ? 'rally' : 'side_out',
+            (bool) setting('scoring.first_hand_single', true),
         );
     }
 
@@ -36,6 +51,8 @@ final class Rules
             (int) ($a['points_per_game'] ?? 21), (int) ($a['best_of'] ?? 1), (bool) ($a['deuce'] ?? true),
             (int) ($a['margin'] ?? 2), (int) ($a['max_points'] ?? 30),
             (int) ($a['shutout'] ?? 0), // matches created before this rule existed keep it off
+            ($a['serve_mode'] ?? 'rally') === 'side_out' ? 'side_out' : 'rally', // older matches: rally scoring
+            (bool) ($a['first_hand_single'] ?? true),
         );
     }
 
@@ -44,6 +61,7 @@ final class Rules
         return [
             'points_per_game' => $this->pointsPerGame, 'best_of' => $this->bestOf, 'deuce' => $this->deuce,
             'margin' => $this->margin, 'max_points' => $this->maxPoints, 'shutout' => $this->shutout,
+            'serve_mode' => $this->serveMode, 'first_hand_single' => $this->firstHandSingle,
         ];
     }
 
@@ -82,6 +100,10 @@ final class Rules
             'deuce' => $this->deuce ? __('match.deuce_on', ['margin' => bn_digits($this->margin), 'max' => bn_digits($this->maxPoints)]) : __('match.deuce_off'),
         ]);
 
-        return $this->shutout > 0 ? $text.' · '.__('match.shutout_rule', ['n' => bn_digits($this->shutout)]) : $text;
+        if ($this->shutout > 0) {
+            $text .= ' · '.__('match.shutout_rule', ['n' => bn_digits($this->shutout)]);
+        }
+
+        return $text.' · '.__('match.serve_mode_'.$this->serveMode);
     }
 }

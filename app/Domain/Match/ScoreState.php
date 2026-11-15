@@ -42,6 +42,15 @@ final class ScoreState
     /** True when the last rally was won by the serving side (its players swapped courts). */
     public bool $lastSwap = false;
 
+    /** Side-out scoring: 1 = first service of this side, 2 = second (partner's). */
+    public int $serviceHand = 1;
+
+    /** Side-out: this side has a single service only (first side of the game). */
+    public bool $serviceOnly = false;
+
+    /** Latest effective point or service-over event (what undo takes back). */
+    public ?int $lastEventId = null;
+
     public function __construct(public Rules $rules) {}
 
     public static function for(GameMatch $match, ?Collection $events = null): self
@@ -50,7 +59,9 @@ final class ScoreState
         $state = new self(Rules::fromArray($match->rules_snapshot));
 
         $reversed = $events->where('type', 'reversal')->pluck('reverses_event_id')->filter()->flip();
-        $points = $events->where('type', 'point')->reject(fn ($e) => isset($reversed[$e->id]))->sortBy('sequence');
+        $effective = $events->whereIn('type', ['point', 'serve_over'])->reject(fn ($e) => isset($reversed[$e->id]))->sortBy('sequence');
+        $points = $effective->where('type', 'point');
+        $state->lastEventId = $effective->last()?->id;
 
         foreach ($points as $p) {
             $g = (int) $p->game_no;
@@ -86,7 +97,7 @@ final class ScoreState
             $state->currentGame = $lastNo + 1;
         }
 
-        $state->trackServe($match, $points->where('game_no', $state->currentGame));
+        $state->trackServe($match, $effective->where('game_no', $state->currentGame));
 
         return $state;
     }
@@ -94,11 +105,13 @@ final class ScoreState
     /**
      * Replays the current game's rallies from the first server/receiver:
      * - the serving side wins the rally → +1, the server switches courts and serves again;
-     * - the receiving side wins → +1 and the serve passes to them; nobody moves;
+     * - the receiving side wins (rally scoring) → +1 and the serve passes to them; nobody moves;
+     * - a "service over" (side-out scoring) → no point; the partner serves next, then the
+     *   other side from their right court (the first side of a game may get one service only);
      * - the server stands in the right court on an even score, left on odd;
      * - the receiver is the opponent standing diagonally (same court side).
      */
-    private function trackServe(GameMatch $match, Collection $gamePoints): void
+    private function trackServe(GameMatch $match, Collection $gameEvents): void
     {
         if ($this->winner) {
             return;
@@ -128,24 +141,56 @@ final class ScoreState
         ];
         $score = [1 => 0, 2 => 0];
         $serving = $teams[$server];
+        $sideOut = $this->rules->isSideOut();
+        $doubles = $partner($server) !== $server;
+        // Side-out: who is serving right now.
+        $current = $server;
+        $hand = $sideOut && $doubles && $this->rules->firstHandSingle ? 2 : 1;
+        $only = $hand === 2;
 
-        foreach ($gamePoints->sortBy('sequence') as $p) {
-            $won = (int) $p->team;
+        foreach ($gameEvents->sortBy('sequence') as $e) {
+            $won = (int) $e->team;
+            if ($e->type === 'serve_over') {
+                // The serving side lost the rally: no point, the service moves on.
+                $this->lastSwap = false;
+                if ($sideOut && $doubles && $hand === 1) {
+                    $hand = 2;
+                    $current = $partner($current);
+                } else {
+                    $serving = 3 - $serving;
+                    $hand = 1;
+                    $only = false;
+                    $current = $pos[$serving]['right']; // the new side starts from its right court
+                }
+
+                continue;
+            }
             $score[$won]++;
             $this->lastSwap = $won === $serving;
             if ($won === $serving) {
                 $pos[$won] = ['right' => $pos[$won]['left'], 'left' => $pos[$won]['right']];
             } else {
                 $serving = $won;
+                $hand = 1;
+                $only = false;
+                $current = $pos[$serving]['right'];
             }
         }
         ksort($pos);
         $this->positions = $pos;
-
-        $court = $score[$serving] % 2 === 0 ? 'right' : 'left';
         $this->servingTeam = $serving;
+        $this->serviceHand = $hand;
+        $this->serviceOnly = $only || ($sideOut && ! $doubles);
+
+        if ($sideOut) {
+            // The server keeps serving until the service is lost, moving court each point.
+            $this->server = $current;
+            $court = ! $doubles ? ($score[$serving] % 2 === 0 ? 'right' : 'left') : ($pos[$serving]['right'] === $this->server ? 'right' : 'left');
+        } else {
+            $court = $score[$serving] % 2 === 0 ? 'right' : 'left';
+            $this->server = $pos[$serving][$court];
+        }
         $this->serverCourt = $court;
-        $this->server = $pos[$serving][$court];
         $this->receiver = $pos[3 - $serving][$court];
     }
 

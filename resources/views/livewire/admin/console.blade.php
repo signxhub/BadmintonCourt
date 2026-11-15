@@ -46,7 +46,7 @@
         <div class="xl:col-span-3 space-y-6">
             {{-- LIVE scoring pad --}}
             @if ($live)
-                @php $cur = $state->current(); @endphp
+                @php $cur = $state->current(); $sideOut = $state->rules->isSideOut(); @endphp
                 <div class="rounded-[2rem] bg-ink text-paper p-4 sm:p-6 shadow-2xl animate-fade-up" wire:key="live-{{ $live->id }}">
                     <div class="flex items-center justify-between mb-4">
                         <p class="font-semibold flex items-center gap-2">
@@ -93,13 +93,42 @@
                                 <p class="text-lg font-bold truncate">{{ $names[$state->server] ?? '' }} <span class="text-brand text-sm font-semibold">{{ __('match.from_court', ['court' => __('match.court_'.$state->serverCourt)]) }}</span></p>
                                 <p class="text-xs text-white/60 truncate">{{ __('match.receiving') }}: {{ $names[$state->receiver] ?? '' }}</p>
                             </div>
+                            @if ($sideOut)
+                                <span class="badge bg-brand text-ink shrink-0">{{ __($state->serviceOnly ? 'match.service_hand_only' : 'match.service_hand_'.$state->serviceHand) }}</span>
+                            @endif
                             <button wire:click="changeServe" class="text-white/50 hover:text-brand shrink-0" title="{{ __('match.serve_change') }}"><x-lucide-pencil class="size-4" /></button>
                         </div>
+                        @if ($sideOut && ! $state->isDecided())
+                            {{-- Serving side lost the rally: no point, the service moves on --}}
+                            <button x-data @click="$wire.serviceOver({{ $live->id }}, crypto.randomUUID()); navigator.vibrate?.(30)"
+                                    class="btn w-full mb-4 bg-paper text-ink hover:bg-white/90 text-base">
+                                <x-lucide-hand class="size-5" /> {{ __('match.service_over') }}
+                                <span class="text-xs font-medium text-ink-60">· {{ __('match.service_over_hint') }}</span>
+                            </button>
+                        @endif
+                    @endif
+
+                    {{-- Running commentary for the scorer --}}
+                    @if ($narration)
+                        <ol class="mb-4 rounded-3xl bg-white/5 px-4 py-3 space-y-1.5 text-sm" aria-label="{{ __('match.commentary') }}" wire:key="say-{{ $state->lastEventId }}-{{ $state->server }}">
+                            @foreach ($narration as $i => $line)
+                                @php $last = $i === count($narration) - 1; @endphp
+                                <li class="flex items-center gap-2 {{ $last ? 'text-brand font-bold text-base animate-fade-up' : 'text-white/60' }}">
+                                    <x-dynamic-component :component="'lucide-'.$line['icon']" class="size-4 shrink-0" />
+                                    <span class="min-w-0">{{ $line['text'] }}</span>
+                                </li>
+                            @endforeach
+                        </ol>
                     @endif
 
                     <div class="grid grid-cols-2 gap-3">
                         @foreach ([1, 2] as $t)
-                            <div class="rounded-3xl p-3 sm:p-4 {{ $t === 1 ? 'bg-brand text-ink' : 'bg-white/10' }}">
+                            @php
+                                // The serving side is shown in yellow; it moves with the serve.
+                                $hi = ($state->servingTeam ?? 1) === $t;
+                                $locked = $state->isDecided() || ($sideOut && ($state->serveNeedsSetup || ($state->servingTeam && $state->servingTeam !== $t)));
+                            @endphp
+                            <div class="rounded-3xl p-3 sm:p-4 transition-colors duration-500 {{ $hi ? 'bg-brand text-ink' : 'bg-white/10' }}">
                                 <div class="flex items-baseline justify-between px-1">
                                     <span class="font-semibold text-sm truncate">{{ $live->teamName($t) }} @if ($state->gamesWon[$t])<span class="opacity-60">({{ bn_digits($state->gamesWon[$t]) }})</span>@endif</span>
                                     <span class="text-6xl sm:text-7xl font-bold num leading-none">{{ bn_digits($cur[$t === 1 ? 't1' : 't2']) }}</span>
@@ -121,39 +150,44 @@
                                         @php $court = count($teamPlayers) > 1 ? ($courtOf[$p->user_id] ?? null) : ($state->server ? $state->serverCourt : null); @endphp
                                         <button x-data data-plus1 wire:key="pad-{{ $p->user_id }}-{{ $state->totalPoints() }}"
                                                 @click="$wire.point({{ $live->id }}, {{ $p->user_id }}, crypto.randomUUID()); $el.classList.remove('animate-pop'); void $el.offsetWidth; $el.classList.add('animate-pop')"
-                                                @disabled($state->isDecided())
+                                                @disabled($locked)
                                                 class="pad-card relative w-full flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-1.5 rounded-2xl p-2.5 pr-3 text-left transition active:scale-95 disabled:opacity-40
-                                                       {{ $t === 1 ? 'bg-ink text-paper' : 'bg-paper text-ink' }}
-                                                       {{ $state->server === $p->user_id ? ($t === 1 ? 'ring-2 ring-paper' : 'ring-2 ring-brand') : '' }}
+                                                       {{ $hi ? 'bg-ink text-paper' : 'bg-paper text-ink' }}
+                                                       {{ $state->server === $p->user_id ? ($hi ? 'ring-2 ring-paper' : 'ring-2 ring-brand') : '' }}
                                                        {{ $swapped ? ($i === 0 ? 'animate-swap-up' : 'animate-swap-down') : '' }}">
                                             <span class="relative shrink-0">
                                                 <x-avatar :user="$p->user" size="size-11 sm:size-12" class="ring-0!" />
                                                 @if ($state->server === $p->user_id)
-                                                    <span class="absolute -bottom-1 -right-1 grid place-items-center size-6 rounded-full bg-brand text-ink ring-2 {{ $t === 1 ? 'ring-ink' : 'ring-paper' }} animate-pop"><x-icon.shuttle class="size-3.5" /></span>
+                                                    <span class="absolute -bottom-1 -right-1 grid place-items-center size-6 rounded-full bg-brand text-ink ring-2 {{ $hi ? 'ring-ink' : 'ring-paper' }} animate-pop"><x-icon.shuttle class="size-3.5" /></span>
                                                 @endif
                                             </span>
                                             <span class="order-2 basis-full sm:order-none sm:basis-0 sm:flex-1 min-w-0">
                                                 <span class="block font-semibold leading-tight truncate">{{ $p->user->name }}</span>
                                                 @if ($court)
-                                                    <span class="mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold {{ $t === 1 ? 'bg-white/10 text-white/80' : 'bg-ink-5 text-ink-60' }}">
+                                                    <span class="mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold {{ $hi ? 'bg-white/10 text-white/80' : 'bg-ink-5 text-ink-60' }}">
                                                         <x-lucide-map-pin class="size-3" /> {{ __('match.court_'.$court) }}
                                                     </span>
                                                 @endif
                                             </span>
-                                            <span class="order-1 sm:order-none ml-auto mr-3 sm:mr-2 text-3xl font-bold num leading-none {{ $t === 1 ? 'text-brand' : 'text-ink' }}">{{ bn_digits($state->playerPoints[$p->user_id] ?? 0) }}</span>
-                                            <span class="absolute top-1.5 right-1.5 grid place-items-center size-4 rounded-full {{ $t === 1 ? 'bg-brand text-ink' : 'bg-ink text-brand' }}"><x-lucide-plus class="size-3" stroke-width="3" /></span>
+                                            <span class="order-1 sm:order-none ml-auto mr-3 sm:mr-2 text-3xl font-bold num leading-none {{ $hi ? 'text-brand' : 'text-ink' }}">{{ bn_digits($state->playerPoints[$p->user_id] ?? 0) }}</span>
+                                            <span class="absolute top-1.5 right-1.5 grid place-items-center size-4 rounded-full {{ $hi ? 'bg-brand text-ink' : 'bg-ink text-brand' }}"><x-lucide-plus class="size-3" stroke-width="3" /></span>
                                         </button>
                                     @endforeach
                                 </div>
                             </div>
                         @endforeach
                     </div>
-                    <p class="text-center text-xs text-white/50 mt-3">{{ __('match.tap_scorer') }}</p>
+                    <p class="text-center text-xs text-white/50 mt-3">{{ $sideOut ? __('match.tap_scorer_side_out') : __('match.tap_scorer') }}</p>
 
                     <div class="flex flex-wrap gap-2 mt-4">
                         <button wire:click="undo({{ $live->id }})" class="btn bg-white/10 text-paper hover:bg-white/20 flex-1"><x-lucide-undo-2 class="size-5" /> {{ __('match.undo') }}</button>
                         @if ($state->isDecided())
                             <button wire:click="complete({{ $live->id }})" class="btn-primary flex-[2] animate-pop"><x-lucide-flag class="size-5" /> {{ __('match.complete_match') }}</button>
+                        @endif
+                        @if (! $live->isTournament() && ! $live->isSingles())
+                            @can('match.team_override')
+                                <button wire:click="ask('teams', {{ $live->id }})" class="btn bg-white/10 text-paper hover:bg-white/20 btn-sm"><x-lucide-shuffle class="size-4" /> {{ __('match.override_teams') }}</button>
+                            @endcan
                         @endif
                         @can('match.complete')
                             <button wire:click="ask('declare', {{ $live->id }})" class="btn bg-white/10 text-paper hover:bg-white/20 btn-sm"><x-lucide-gavel class="size-4" /> {{ __('match.declare_winner') }}</button>

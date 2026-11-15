@@ -40,6 +40,10 @@ class Settings extends Component
 
     public bool $deuce = true;
 
+    public string $serve_mode = 'side_out';
+
+    public bool $first_hand_single = true;
+
     public int $margin = 2;
 
     public int $max_points = 30;
@@ -62,6 +66,8 @@ class Settings extends Component
         $this->points_per_game = (int) setting('scoring.points_per_game');
         $this->best_of = (int) setting('scoring.best_of');
         $this->deuce = (bool) setting('scoring.deuce');
+        $this->serve_mode = setting('scoring.serve_mode', 'side_out') === 'rally' ? 'rally' : 'side_out';
+        $this->first_hand_single = (bool) setting('scoring.first_hand_single', true);
         $this->margin = (int) setting('scoring.margin');
         $this->max_points = (int) setting('scoring.max_points');
         $this->shutout_points = (int) setting('scoring.shutout_points');
@@ -157,6 +163,8 @@ class Settings extends Component
             'points_per_game' => ['required', 'integer', 'min:5', 'max:50'],
             'best_of' => ['required', 'in:1,3,5'],
             'deuce' => ['boolean'],
+            'serve_mode' => ['required', 'in:side_out,rally'],
+            'first_hand_single' => ['boolean'],
             'margin' => ['required', 'integer', 'min:1', 'max:5'],
             'max_points' => ['required', 'integer', 'gte:points_per_game', 'max:60'],
             'shutout_points' => ['required', 'integer', 'min:0', 'lte:points_per_game'],
@@ -175,6 +183,8 @@ class Settings extends Component
             'scoring.points_per_game' => (int) $data['points_per_game'],
             'scoring.best_of' => (int) $data['best_of'],
             'scoring.deuce' => (bool) $data['deuce'],
+            'scoring.serve_mode' => $data['serve_mode'],
+            'scoring.first_hand_single' => (bool) $data['first_hand_single'],
             'scoring.margin' => (int) $data['margin'],
             'scoring.max_points' => (int) $data['max_points'],
             'scoring.shutout_points' => (int) $data['shutout_points'],

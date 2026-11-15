@@ -16,7 +16,7 @@ abstract class TestCase extends BaseTestCase
     {
         parent::setUp();
         // Most scoring tests play long one-sided games; the 15–0 shutout rule has its own tests.
-        config(['chapde.defaults' => array_replace(config('chapde.defaults'), ['scoring.shutout_points' => 0])]);
+        config(['chapde.defaults' => array_replace(config('chapde.defaults'), ['scoring.shutout_points' => 0, 'scoring.serve_mode' => 'rally'])]);
         $this->seed(DatabaseSeeder::class);
         // Sensitive pages ask for the PIN again; tests start "recently confirmed".
         $this->withSession(['pin_confirmed_at' => time()]);
