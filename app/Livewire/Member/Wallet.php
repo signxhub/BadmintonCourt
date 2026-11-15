@@ -8,6 +8,7 @@ use App\Enums\PaymentMethod;
 use App\Models\FreePlayGrant;
 use App\Models\TopupRequest;
 use App\Models\WalletTransaction;
+use App\Support\EmvQr;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -61,6 +62,17 @@ class Wallet extends Component
         $this->dispatch('toast', message: __('wallet.request_sent'));
     }
 
+    /** Bangla QR with the typed amount filled in (null until there is a valid amount). */
+    private function qrPayload(): ?string
+    {
+        if ($this->method !== PaymentMethod::BanglaQr->value || ! is_numeric($this->amount) || (float) $this->amount < 10 || (float) $this->amount > 100000) {
+            return null;
+        }
+        $payload = setting('payment.bangla_qr');
+
+        return EmvQr::isValid($payload) ? EmvQr::parse($payload)->withAmount($this->amount) : null;
+    }
+
     public function render(WalletLedger $ledger)
     {
         $user = auth()->user();
@@ -70,7 +82,8 @@ class Wallet extends Component
             'transactions' => WalletTransaction::query()->where('user_id', $user->id)->latest('id')->paginate(15),
             'pending' => TopupRequest::query()->where('user_id', $user->id)->latest()->limit(5)->get(),
             'grants' => FreePlayGrant::query()->usable()->where('user_id', $user->id)->get(),
-            'methods' => PaymentMethod::cases(),
+            'methods' => PaymentMethod::forTopup(),
+            'qrPayload' => $this->qrPayload(),
         ])->title(__('wallet.title'));
     }
 }

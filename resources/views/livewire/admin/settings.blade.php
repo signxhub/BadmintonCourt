@@ -117,10 +117,40 @@
 
         <div class="card space-y-4 animate-fade-up">
             <h2 class="font-bold flex items-center gap-2"><x-lucide-smartphone class="size-5" /> {{ __('wallet.pay_numbers') }}</h2>
-            <div class="grid sm:grid-cols-3 gap-4">
+            <div class="grid sm:grid-cols-2 gap-4">
                 <div><label class="label">{{ __('wallet.method_bkash') }}</label><input wire:model="pay_bkash" class="input num"></div>
                 <div><label class="label">{{ __('wallet.method_nagad') }}</label><input wire:model="pay_nagad" class="input num"></div>
-                <div><label class="label">{{ __('wallet.method_bank') }}</label><input wire:model="pay_bank" class="input"></div>
+            </div>
+
+            {{-- Bangla QR: the browser reads the uploaded image; only the QR text is stored --}}
+            @php $qrPayload = setting('payment.bangla_qr'); $qr = \App\Support\EmvQr::isValid($qrPayload) ? \App\Support\EmvQr::parse($qrPayload) : null; @endphp
+            <div class="rounded-3xl ring-1 ring-ink-10 p-4" x-data="qrReader({ errorText: @js(__('wallet.bangla_qr_unreadable')) })">
+                <p class="font-semibold flex items-center gap-2"><x-lucide-qr-code class="size-5" /> {{ __('wallet.bangla_qr') }}</p>
+                <p class="text-xs text-ink-60 mt-1">{{ __('wallet.bangla_qr_help') }}</p>
+                @if ($qr)
+                    <div class="mt-3 flex items-center gap-4" wire:key="qr-{{ md5($qrPayload) }}">
+                        <div x-data="qrImage()" x-init="draw(@js($qrPayload))" class="size-28 shrink-0 rounded-2xl bg-paper ring-1 ring-ink-10 p-1 [&_svg]:size-full" x-html="svg"></div>
+                        <div class="min-w-0 text-sm">
+                            <p class="font-bold truncate">{{ $qr->merchantName() }}</p>
+                            @if ($qr->account())<p class="num text-ink-60">{{ __('wallet.bangla_qr_account') }}: {{ $qr->account() }}</p>@endif
+                            @if ($qr->city())<p class="text-ink-40">{{ $qr->city() }}</p>@endif
+                        </div>
+                    </div>
+                    @if ($qr->amount())
+                        <p class="mt-3 rounded-2xl bg-brand-soft p-3 text-xs">{{ __('wallet.bangla_qr_has_amount', ['amount' => bn_digits($qr->amount())]) }}</p>
+                    @endif
+                @endif
+                <div class="mt-3 flex flex-wrap gap-2">
+                    <label class="btn-dark btn-sm cursor-pointer">
+                        <x-lucide-loader-circle x-show="busy" class="size-4 animate-spin" />
+                        <x-lucide-upload x-show="! busy" class="size-4" /> {{ $qr ? __('wallet.bangla_qr_replace') : __('wallet.bangla_qr_upload') }}
+                        <input type="file" accept="image/*" class="sr-only" @change="read($event)">
+                    </label>
+                    @if ($qr)
+                        <button type="button" wire:click="removeBanglaQr" wire:confirm="{{ __('wallet.bangla_qr_remove') }}?" class="btn-ghost btn-sm"><x-lucide-trash-2 class="size-4" /> {{ __('wallet.bangla_qr_remove') }}</button>
+                    @endif
+                </div>
+                <p x-show="error" x-text="error" class="field-error" x-cloak></p>
             </div>
         </div>
 
