@@ -396,3 +396,29 @@ input[type='datetime-local']::-webkit-calendar-picker-indicator { margin-left: a
 @media (prefers-reduced-motion: reduce) { .site [data-reveal] { opacity: 1; transform: none; } .site-float, .site-glow { animation: none; } }
 .site-nudge { animation: site-nudge 3.5s ease-in-out infinite 2s; }
 @keyframes site-nudge { 0%, 86%, 100% { transform: none; } 90% { transform: translateY(-4px) scale(1.04); } 95% { transform: translateY(1px); } }
+
+@layer components {
+/* Phone mockup (product site): slim titanium frame, side buttons, deep shadow. */
+.phone-mock {
+    position: relative;
+    border-radius: 15.5% / 7.2%;
+    padding: 1.3%;
+    background: linear-gradient(145deg, #5b5b5f 0%, #1c1c1e 22%, #3a3a3c 50%, #111 78%, #48484a 100%);
+    box-shadow:
+        0 50px 80px -30px rgb(0 0 0 / .45),
+        0 24px 40px -24px rgb(0 0 0 / .5),
+        inset 0 0 0 1px rgb(255 255 255 / .12);
+}
+.phone-mock-body {
+    height: 100%;
+    border-radius: 14.5% / 6.7%;
+    padding: 2.6%;
+    background: #050505;
+}
+.phone-mock-btn {
+    position: absolute;
+    width: 1.3%;
+    border-radius: 2px;
+    background: linear-gradient(90deg, #2c2c2e, #6b6b70, #2c2c2e);
+}
+}

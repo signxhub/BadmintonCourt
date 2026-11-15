@@ -99,7 +99,7 @@ class HqSiteTest extends TestCase
             ->call('submit')->assertHasErrors('trx_id')                                   // payment is required
             ->set('trx_id', 'abc12345')->call('submit')->assertHasNoErrors()->assertSet('sent', true);
         $order = Order::query()->firstOrFail();
-        $this->assertSame(['pending', 'half', '8000.00', 6, 'bkash', 'ABC12345'],
+        $this->assertSame(['pending', 'quarter', '989.00', 3, 'bkash', 'ABC12345'],
             [$order->status, $order->plan, (string) $order->amount, $order->months, $order->method, $order->trx_id]);
 
         // The same transaction can't be used twice; bots filling the hidden field are ignored.
@@ -117,9 +117,9 @@ class HqSiteTest extends TestCase
         $order->refresh();
         $this->assertSame('converted', $order->status);
         $this->assertNotNull($order->verified_at);
-        // No trial: exactly the six paid months, with the payment on record.
-        $this->assertSame(today()->addMonthsNoOverflow(6)->toDateString(), $order->license->expires_at->toDateString());
-        $this->assertSame('8000.00', (string) $order->license->payments()->value('amount'));
+        // No trial: exactly the three paid months, with the payment on record.
+        $this->assertSame(today()->addMonthsNoOverflow(3)->toDateString(), $order->license->expires_at->toDateString());
+        $this->assertSame('989.00', (string) $order->license->payments()->value('amount'));
     }
 
     public function test_without_payment_options_the_order_waits_for_contact(): void

@@ -41,9 +41,9 @@ return [
         'site.pay_nagad' => '',
         'site.bangla_qr' => null,
         'site.plans' => [
-            ['key' => 'monthly', 'name' => 'মাসিক', 'price' => 1500, 'months' => 1, 'per' => 'মাস', 'note' => 'যেকোনো সময় বন্ধ করুন', 'popular' => false],
-            ['key' => 'half', 'name' => '৬ মাস', 'price' => 8000, 'months' => 6, 'per' => '৬ মাস', 'note' => '১,০০০ টাকা সাশ্রয়', 'popular' => true],
-            ['key' => 'yearly', 'name' => 'বার্ষিক', 'price' => 15000, 'months' => 12, 'per' => 'বছর', 'note' => '২ মাস ফ্রি', 'popular' => false],
+            ['key' => 'monthly', 'name' => '১ মাস', 'price' => 499, 'months' => 1, 'per' => 'মাস', 'note' => 'যেকোনো সময় বন্ধ করুন', 'popular' => false],
+            ['key' => 'quarter', 'name' => '৩ মাস', 'price' => 989, 'months' => 3, 'per' => '৩ মাস', 'note' => '৫০৮ টাকা সাশ্রয়', 'popular' => true],
+            ['key' => 'half', 'name' => '৬ মাস', 'price' => 1799, 'months' => 6, 'per' => '৬ মাস', 'note' => '১,১৯৫ টাকা সাশ্রয়', 'popular' => false],
         ],
     ],
 
