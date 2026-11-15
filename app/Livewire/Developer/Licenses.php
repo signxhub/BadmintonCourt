@@ -7,6 +7,8 @@ use App\Domain\Licensing\LicenseServer;
 use App\Models\License;
 use App\Models\LicensePayment;
 use App\Models\Order;
+use App\Support\Audit;
+use App\Support\EmvQr;
 use App\Support\Phone;
 use App\Support\Settings;
 use App\Support\Tenancy;
@@ -41,6 +43,10 @@ class Licenses extends Component
     public string $whatsapp = '';
 
     public string $site_email = '';
+
+    public string $pay_bkash = '';
+
+    public string $pay_nagad = '';
 
     /** @var array<int, array{key:string, name:string, price:int|string, per:string, note:string, popular:bool}> */
     public array $plans = [];
@@ -95,6 +101,8 @@ class Licenses extends Component
         $this->demo_pin = (string) setting('site.demo_pin');
         $this->whatsapp = (string) setting('site.whatsapp');
         $this->site_email = (string) setting('site.email');
+        $this->pay_bkash = (string) setting('site.pay_bkash');
+        $this->pay_nagad = (string) setting('site.pay_nagad');
         $this->plans = array_values((array) setting('site.plans', []));
     }
 
@@ -103,7 +111,10 @@ class Licenses extends Component
     public function orderStatus(int $id, string $status): void
     {
         abort_unless(in_array($status, Order::STATUSES, true), 422);
-        Order::query()->findOrFail($id)->update(['status' => $status]);
+        $o = Order::query()->findOrFail($id);
+        abort_if($o->status === 'converted', 422);
+        $o->update(['status' => $status, 'verified_at' => $status === 'paid' ? now() : $o->verified_at]);
+        Audit::log('order.'.$status, $o, ['amount' => $o->amount, 'trx' => $o->trx_id]);
     }
 
     /** Open "new club" filled in from an order. */
@@ -125,9 +136,27 @@ class Licenses extends Component
 
     // ── Product site ───────────────────────────────────────────────────────
 
+    /** Bangla QR for order payments (the browser reads the uploaded image). */
+    public function saveSiteQr(string $payload, Settings $settings): void
+    {
+        $payload = trim($payload);
+        if (strlen($payload) > 600 || ! EmvQr::isValid($payload)) {
+            $this->dispatch('toast', message: __('wallet.bangla_qr_invalid'), type: 'error');
+
+            return;
+        }
+        $settings->set('site.bangla_qr', $payload, auth()->id());
+        $this->dispatch('toast', message: __('wallet.bangla_qr_saved'));
+    }
+
+    public function removeSiteQr(Settings $settings): void
+    {
+        $settings->set('site.bangla_qr', null, auth()->id());
+    }
+
     public function addPlan(): void
     {
-        $this->plans[] = ['key' => 'plan'.(count($this->plans) + 1), 'name' => '', 'price' => '', 'per' => 'মাস', 'note' => '', 'popular' => false];
+        $this->plans[] = ['key' => 'plan'.(count($this->plans) + 1), 'name' => '', 'price' => '', 'months' => 1, 'per' => 'মাস', 'note' => '', 'popular' => false];
     }
 
     public function removePlan(int $i): void
@@ -142,18 +171,21 @@ class Licenses extends Component
             'site_name' => 'required|string|max:60', 'site_tagline' => 'nullable|string|max:120',
             'demo_url' => 'nullable|string|max:190', 'demo_phone' => 'nullable|string|max:20', 'demo_pin' => 'nullable|string|max:10',
             'whatsapp' => 'nullable|string|max:20', 'site_email' => 'nullable|email|max:190',
+            'pay_bkash' => 'nullable|string|max:20', 'pay_nagad' => 'nullable|string|max:20',
             'plans' => 'array|max:6', 'plans.*.name' => 'required|string|max:40', 'plans.*.price' => 'required|numeric|min:0',
+            'plans.*.months' => 'required|integer|min:1|max:36',
             'plans.*.per' => 'required|string|max:20', 'plans.*.note' => 'nullable|string|max:80',
         ]);
         $plans = collect($this->plans)->values()->map(fn ($p, $i) => [
             'key' => preg_replace('/[^a-z0-9_-]/', '', strtolower((string) ($p['key'] ?? ''))) ?: 'plan'.($i + 1),
-            'name' => trim($p['name']), 'price' => (int) round((float) $p['price']), 'per' => trim($p['per']),
+            'name' => trim($p['name']), 'price' => (int) round((float) $p['price']), 'months' => (int) ($p['months'] ?? 1), 'per' => trim($p['per']),
             'note' => trim((string) ($p['note'] ?? '')), 'popular' => (bool) ($p['popular'] ?? false),
         ])->all();
         foreach ([
             'site.name' => trim($this->site_name), 'site.tagline' => trim($this->site_tagline), 'site.demo_url' => trim($this->demo_url),
             'site.demo_phone' => trim($this->demo_phone), 'site.demo_pin' => trim($this->demo_pin), 'site.whatsapp' => trim($this->whatsapp),
             'site.email' => trim($this->site_email), 'site.plans' => $plans,
+            'site.pay_bkash' => trim($this->pay_bkash), 'site.pay_nagad' => trim($this->pay_nagad),
         ] as $k => $v) {
             $settings->set($k, $v, auth()->id());
         }
@@ -179,8 +211,15 @@ class Licenses extends Component
 
             return;
         }
-        if ($this->fromOrder) {
-            Order::query()->whereKey($this->fromOrder)->update(['status' => 'converted', 'license_id' => $license->id]);
+        if ($this->fromOrder && ($order = Order::query()->find($this->fromOrder))) {
+            // Paid order: the club runs exactly the months that were paid for (no trial).
+            if ($order->amount !== null && $order->status === 'paid') {
+                $license->forceFill(['expires_at' => today()])->save();
+                app(LicenseServer::class)->recordPayment($license, (string) $order->amount, max(1, (int) $order->months), $order->method,
+                    $order->trx_id, __('developer.order_payment_note', ['id' => $order->id]), auth()->user());
+                $license->refresh();
+            }
+            $order->update(['status' => 'converted', 'license_id' => $license->id]);
             $this->fromOrder = null;
         }
         $this->created = ['club' => $license->club_name, 'url' => $license->domain, 'phone' => $license->contact_phone ?: Phone::normalize($data['admin_phone']), 'admin_phone' => Phone::normalize($data['admin_phone']), 'pin' => $pin];
@@ -299,7 +338,7 @@ class Licenses extends Component
             ],
             'selected' => $this->selectedId ? License::query()->with('payments.creator')->find($this->selectedId) : null,
             'orders' => $this->tab === 'orders' ? Order::query()->latest()->limit(100)->get() : collect(),
-            'newOrders' => Order::query()->where('status', 'new')->count(),
+            'newOrders' => Order::query()->whereIn('status', ['new', 'pending'])->count(),
             'serverUrl' => url('/'),
         ])->title(__('developer.title'));
     }

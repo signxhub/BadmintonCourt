@@ -5,8 +5,55 @@
             <h3 class="mt-5 text-3xl font-bold">{{ __('site.sent_title') }}</h3>
             <p class="mt-2 text-ink-60">{{ __('site.sent_body') }}</p>
         </div>
+    @elseif ($step === 2 && $chosen)
+        {{-- Step 2: pay the plan price, then send the transaction ID --}}
+        <form wire:submit="submit" class="space-y-4 animate-fade-up">
+            <div class="flex items-center justify-between rounded-2xl bg-ink text-paper px-5 py-4">
+                <div><p class="text-xs text-white/60">{{ __('site.pay_for', ['plan' => $chosen['name']]) }}</p><p class="text-3xl font-extrabold num text-brand">{{ taka($chosen['price']) }}</p></div>
+                <button type="button" wire:click="back" class="text-sm text-white/60 hover:text-brand flex items-center gap-1"><x-lucide-pencil class="size-4" /> {{ __('site.edit_details') }}</button>
+            </div>
+            @if ($methods)
+                <div class="grid grid-cols-3 gap-2">
+                    @foreach ($methods as $m)
+                        <button type="button" wire:click="$set('method', '{{ $m }}')" class="h-12 rounded-2xl text-sm font-semibold ring-1 transition active:scale-95 {{ $method === $m ? 'bg-ink text-paper ring-ink' : 'ring-ink-10' }}">{{ __('wallet.method_'.$m) }}</button>
+                    @endforeach
+                </div>
+                @if ($method === 'bangla_qr' && $qr)
+                    <div class="rounded-3xl bg-ink-3 p-4 text-center" x-data="qrImage({ fileName: 'order-{{ (int) $chosen['price'] }}.png', caption: @js(taka($chosen['price'])), sub: @js(brand_name()) })" x-init="draw(@js($qr))" wire:key="qr-{{ md5($qr) }}">
+                        <img :src="png" x-show="png" alt="Bangla QR" class="mx-auto w-52 rounded-2xl bg-paper ring-1 ring-ink-10">
+                        <p class="text-xs text-ink-60 mt-2">{{ __('wallet.bangla_qr_scan') }}</p>
+                        <button type="button" @click="save()" class="btn-dark btn-sm mt-2"><x-lucide-image-down class="size-4" /> {{ __('wallet.bangla_qr_save_image') }}</button>
+                    </div>
+                @elseif ($method)
+                    <div class="rounded-2xl bg-brand-soft p-4 flex items-center justify-between gap-3" x-data>
+                        <div><p class="text-xs text-ink-60">{{ __('site.send_money_to', ['method' => __('wallet.method_'.$method), 'amount' => taka($chosen['price'])]) }}</p>
+                            <p class="font-bold num text-xl">{{ setting('site.pay_'.$method) }}</p></div>
+                        <button type="button" class="btn-icon" @click="navigator.clipboard.writeText(@js((string) setting('site.pay_'.$method))); toast(@js(__('ops.copied')))"><x-lucide-copy class="size-4" /></button>
+                    </div>
+                @endif
+                <div class="grid sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="label" for="o-trx">{{ __('wallet.trx_id') }}</label>
+                        <input id="o-trx" wire:model="trx_id" class="input font-mono uppercase" autocomplete="off">
+                        @error('trx_id') <p class="field-error">{{ $message }}</p> @enderror
+                    </div>
+                    <div>
+                        <label class="label" for="o-sender">{{ __('wallet.sender_number') }}</label>
+                        <input id="o-sender" wire:model="sender" type="tel" inputmode="numeric" class="input num">
+                    </div>
+                </div>
+                <p class="text-xs text-ink-60 flex gap-1.5"><x-lucide-shield-check class="size-4 shrink-0" /> {{ __('site.pay_note') }}</p>
+            @else
+                <p class="rounded-2xl bg-brand-soft p-4 text-sm">{{ __('site.pay_later') }}</p>
+            @endif
+            <input wire:model="website" type="text" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true">
+            <button class="btn-primary w-full text-base">
+                <x-lucide-loader-circle wire:loading wire:target="submit" class="size-5 animate-spin" />
+                <x-lucide-badge-check wire:loading.remove wire:target="submit" class="size-5" /> {{ __('site.f_submit') }}
+            </button>
+        </form>
     @else
-        <form wire:submit="submit" class="space-y-4">
+        <form wire:submit="next" class="space-y-4">
             {{-- Plan picker --}}
             @if ($plans)
                 <div>
@@ -20,6 +67,7 @@
                             </button>
                         @endforeach
                     </div>
+                    @error('plan') <p class="field-error">{{ $message }}</p> @enderror
                 </div>
             @endif
 
@@ -63,11 +111,9 @@
                 <textarea id="o-msg" wire:model="message" rows="3" class="input h-auto! py-3"></textarea>
                 @error('message') <p class="field-error">{{ $message }}</p> @enderror
             </div>
-            {{-- Honeypot --}}
-            <input wire:model="website" type="text" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true">
             <button class="btn-primary w-full text-base">
-                <x-lucide-loader-circle wire:loading wire:target="submit" class="size-5 animate-spin" />
-                <x-lucide-send wire:loading.remove wire:target="submit" class="size-5" /> {{ __('site.f_submit') }}
+                <x-lucide-loader-circle wire:loading wire:target="next" class="size-5 animate-spin" />
+                {{ __('site.f_next_pay') }} <x-lucide-arrow-right wire:loading.remove wire:target="next" class="size-5" />
             </button>
         </form>
     @endif

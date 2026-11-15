@@ -88,29 +88,46 @@ class HqSiteTest extends TestCase
         $this->get('/login')->assertOk();
     }
 
-    public function test_order_from_the_site_reaches_the_developer_and_becomes_a_club(): void
+    public function test_paid_order_is_verified_by_the_developer_and_becomes_a_club_for_the_paid_months(): void
     {
         $this->enterHq();
-        Livewire::test(OrderForm::class)
-            ->set('club_name', 'মিরপুর ক্লাব')->set('contact_name', 'করিম')->set('phone', '01912345678')->set('slug', 'mirpur')
-            ->call('submit')->assertHasNoErrors()->assertSet('sent', true);
-        $order = Order::query()->firstOrFail();
-        $this->assertSame('new', $order->status);
-        $this->assertSame('half', $order->plan); // the "popular" plan is pre-selected
+        app(Settings::class)->set('site.pay_bkash', '01700000000');
 
-        // Bots filling the hidden field are ignored.
-        Livewire::test(OrderForm::class)->set('club_name', 'x y')->set('contact_name', 'ab')->set('phone', '01912345679')->set('website', 'spam')->call('submit');
+        $form = fn () => Livewire::test(OrderForm::class)
+            ->set('club_name', 'মিরপুর ক্লাব')->set('contact_name', 'করিম')->set('phone', '01912345678')->set('slug', 'mirpur');
+        $form()->call('next')->assertSet('step', 2)->assertSet('method', 'bkash')
+            ->call('submit')->assertHasErrors('trx_id')                                   // payment is required
+            ->set('trx_id', 'abc12345')->call('submit')->assertHasNoErrors()->assertSet('sent', true);
+        $order = Order::query()->firstOrFail();
+        $this->assertSame(['pending', 'half', '8000.00', 6, 'bkash', 'ABC12345'],
+            [$order->status, $order->plan, (string) $order->amount, $order->months, $order->method, $order->trx_id]);
+
+        // The same transaction can't be used twice; bots filling the hidden field are ignored.
+        $form()->call('next')->set('trx_id', 'ABC12345')->call('submit')->assertHasErrors('trx_id');
+        $form()->call('next')->set('trx_id', 'ZZZ99999')->set('website', 'spam')->call('submit');
         $this->assertSame(1, Order::query()->count());
 
         $dev = $this->makeUser('admin');
         $dev->assignRole('developer');
         $this->actingAs($dev);
-        Livewire::test(Licenses::class)->set('tab', 'orders')->assertSee('মিরপুর ক্লাব')
+        Livewire::test(Licenses::class)->set('tab', 'orders')->assertSee('মিরপুর ক্লাব')->assertSee('ABC12345')
+            ->call('orderStatus', $order->id, 'paid')
             ->call('orderToClub', $order->id)->assertSet('slug', 'mirpur')->assertSet('admin_phone', '01912345678')
             ->call('create')->assertHasNoErrors();
         $order->refresh();
         $this->assertSame('converted', $order->status);
-        $this->assertSame('mirpur', $order->license->slug);
+        $this->assertNotNull($order->verified_at);
+        // No trial: exactly the six paid months, with the payment on record.
+        $this->assertSame(today()->addMonthsNoOverflow(6)->toDateString(), $order->license->expires_at->toDateString());
+        $this->assertSame('8000.00', (string) $order->license->payments()->value('amount'));
+    }
+
+    public function test_without_payment_options_the_order_waits_for_contact(): void
+    {
+        $this->enterHq();
+        Livewire::test(OrderForm::class)->set('club_name', 'বনানী')->set('contact_name', 'রহিম')->set('phone', '01912345670')
+            ->call('next')->call('submit')->assertHasNoErrors()->assertSet('sent', true);
+        $this->assertNull(Order::query()->value('trx_id'));
     }
 
     public function test_developer_edits_the_site_name_and_plans(): void

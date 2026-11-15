@@ -36,10 +36,14 @@ return [
         'site.demo_pin' => '',
         'site.whatsapp' => '',
         'site.email' => '',
+        // How buyers pay for an order (shown on the order form).
+        'site.pay_bkash' => '',
+        'site.pay_nagad' => '',
+        'site.bangla_qr' => null,
         'site.plans' => [
-            ['key' => 'monthly', 'name' => 'মাসিক', 'price' => 1500, 'per' => 'মাস', 'note' => 'যেকোনো সময় বন্ধ করুন', 'popular' => false],
-            ['key' => 'half', 'name' => '৬ মাস', 'price' => 8000, 'per' => '৬ মাস', 'note' => '১,০০০ টাকা সাশ্রয়', 'popular' => true],
-            ['key' => 'yearly', 'name' => 'বার্ষিক', 'price' => 15000, 'per' => 'বছর', 'note' => '২ মাস ফ্রি', 'popular' => false],
+            ['key' => 'monthly', 'name' => 'মাসিক', 'price' => 1500, 'months' => 1, 'per' => 'মাস', 'note' => 'যেকোনো সময় বন্ধ করুন', 'popular' => false],
+            ['key' => 'half', 'name' => '৬ মাস', 'price' => 8000, 'months' => 6, 'per' => '৬ মাস', 'note' => '১,০০০ টাকা সাশ্রয়', 'popular' => true],
+            ['key' => 'yearly', 'name' => 'বার্ষিক', 'price' => 15000, 'months' => 12, 'per' => 'বছর', 'note' => '২ মাস ফ্রি', 'popular' => false],
         ],
     ],
 

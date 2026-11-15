@@ -23,19 +23,33 @@
                 <div class="p-4 sm:p-5 flex flex-col sm:flex-row gap-3 sm:items-start" wire:key="o-{{ $o->id }}">
                     <div class="flex-1 min-w-0">
                         <p class="font-bold flex flex-wrap items-center gap-2">{{ $o->club_name }}
-                            <span class="{{ ['new' => 'badge-yellow', 'contacted' => 'badge-black', 'converted' => 'badge-muted', 'rejected' => 'badge-muted'][$o->status] }}">{{ __('developer.order_'.$o->status) }}</span>
+                            <span class="{{ ['new' => 'badge-yellow', 'pending' => 'badge-yellow', 'paid' => 'badge-black', 'contacted' => 'badge-black', 'converted' => 'badge-muted', 'rejected' => 'badge-muted'][$o->status] ?? 'badge-muted' }}">{{ __('developer.order_'.$o->status) }}</span>
                             @if ($o->plan)<span class="badge-muted">{{ collect((array) setting('site.plans', []))->firstWhere('key', $o->plan)['name'] ?? $o->plan }}</span>@endif
                         </p>
                         <p class="text-sm text-ink-60 mt-1">{{ $o->contact_name }} · <a href="tel:{{ $o->phone }}" class="num font-semibold text-ink">{{ $o->phone }}</a>@if ($o->email) · {{ $o->email }}@endif</p>
                         <p class="text-xs text-ink-40 mt-0.5">@if ($o->area){{ $o->area }} · @endif @if ($o->slug)/{{ $o->slug }} · @endif{{ ago($o->created_at) }}</p>
+                        @if ($o->amount !== null)
+                            {{-- Payment the buyer says they made: check it in your bKash/Nagad/bank app --}}
+                            <div class="mt-2 inline-flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-brand-soft px-3 py-2 text-sm">
+                                <span class="font-extrabold num">{{ taka($o->amount) }}</span>
+                                <span>{{ __('developer.months', ['n' => bn_digits($o->months)]) }}</span>
+                                @if ($o->method)<span>{{ __('wallet.method_'.$o->method) }}</span>@endif
+                                @if ($o->trx_id)<span class="font-mono font-semibold">{{ $o->trx_id }}</span>@endif
+                                @if ($o->sender)<span class="num text-ink-60">{{ __('wallet.sender_number') }}: {{ $o->sender }}</span>@endif
+                            </div>
+                        @endif
                         @if ($o->message)<p class="text-sm mt-2 rounded-xl bg-ink-3 px-3 py-2">{{ $o->message }}</p>@endif
                     </div>
                     <div class="flex flex-wrap gap-2 sm:justify-end">
                         <a href="https://wa.me/88{{ $o->phone }}" target="_blank" class="btn-outline btn-sm"><x-lucide-message-circle class="size-4" /> WhatsApp</a>
                         @if ($o->status !== 'converted')
-                            <button wire:click="orderToClub({{ $o->id }})" class="btn-primary btn-sm"><x-lucide-rocket class="size-4" /> {{ __('developer.order_make_club') }}</button>
-                            @if ($o->status === 'new')<button wire:click="orderStatus({{ $o->id }}, 'contacted')" class="btn-dark btn-sm"><x-lucide-phone class="size-4" /> {{ __('developer.order_mark_contacted') }}</button>@endif
-                            @if ($o->status !== 'rejected')<button wire:click="orderStatus({{ $o->id }}, 'rejected')" class="btn-ghost btn-sm">{{ __('developer.order_reject') }}</button>@endif
+                            @if (in_array($o->status, ['pending', 'new', 'contacted'], true))
+                                <button wire:click="orderStatus({{ $o->id }}, 'paid')" wire:confirm="{{ __('developer.order_verify_confirm', ['amount' => taka($o->amount ?? 0), 'trx' => $o->trx_id ?? '–']) }}" class="btn-dark btn-sm"><x-lucide-badge-check class="size-4" /> {{ __('developer.order_verify') }}</button>
+                            @endif
+                            @if ($o->status === 'paid')
+                                <button wire:click="orderToClub({{ $o->id }})" class="btn-primary btn-sm"><x-lucide-rocket class="size-4" /> {{ __('developer.order_make_club') }}</button>
+                            @endif
+                            @if ($o->status !== 'rejected')<button wire:click="orderStatus({{ $o->id }}, 'rejected')" wire:confirm="{{ __('developer.order_reject') }}?" class="btn-ghost btn-sm">{{ __('developer.order_reject') }}</button>@endif
                         @elseif ($o->license)
                             <span class="text-sm font-semibold flex items-center gap-1"><x-lucide-circle-check class="size-4" /> /{{ $o->license->slug }}</span>
                         @endif
@@ -66,18 +80,45 @@
                 </div>
                 <p class="text-xs text-ink-60">{{ __('developer.site_demo_help') }}</p>
             </div>
+            @php $siteQr = setting('site.bangla_qr'); $sq = \App\Support\EmvQr::isValid($siteQr) ? \App\Support\EmvQr::parse($siteQr) : null; @endphp
+            <div class="card space-y-4">
+                <h2 class="font-bold flex items-center gap-2"><x-lucide-wallet class="size-5" /> {{ __('developer.site_payment') }}</h2>
+                <div class="grid sm:grid-cols-2 gap-3">
+                    <div><label class="label">{{ __('wallet.method_bkash') }}</label><input wire:model="pay_bkash" class="input num" placeholder="01XXXXXXXXX"></div>
+                    <div><label class="label">{{ __('wallet.method_nagad') }}</label><input wire:model="pay_nagad" class="input num" placeholder="01XXXXXXXXX"></div>
+                </div>
+                <div class="rounded-2xl ring-1 ring-ink-10 p-4" x-data="qrReader({ method: 'saveSiteQr', errorText: @js(__('wallet.bangla_qr_unreadable')) })">
+                    <p class="font-semibold flex items-center gap-2"><x-lucide-qr-code class="size-5" /> {{ __('wallet.bangla_qr') }}</p>
+                    @if ($sq)
+                        <div class="mt-3 flex items-center gap-4" wire:key="sq-{{ md5($siteQr) }}">
+                            <div x-data="qrImage()" x-init="draw(@js($siteQr))" class="size-24 shrink-0 rounded-2xl bg-paper ring-1 ring-ink-10 p-1 [&_svg]:size-full" x-html="svg"></div>
+                            <div class="min-w-0 text-sm"><p class="font-bold truncate">{{ $sq->merchantName() }}</p>@if ($sq->account())<p class="num text-ink-60">{{ $sq->account() }}</p>@endif</div>
+                        </div>
+                    @endif
+                    <div class="mt-3 flex flex-wrap gap-2">
+                        <label class="btn-dark btn-sm cursor-pointer"><x-lucide-upload class="size-4" /> {{ $sq ? __('wallet.bangla_qr_replace') : __('wallet.bangla_qr_upload') }}
+                            <input type="file" accept="image/*" class="sr-only" @change="read($event)"></label>
+                        @if ($sq)<button type="button" wire:click="removeSiteQr" class="btn-ghost btn-sm"><x-lucide-trash-2 class="size-4" /> {{ __('wallet.bangla_qr_remove') }}</button>@endif
+                    </div>
+                    <p x-show="error" x-text="error" class="field-error" x-cloak></p>
+                </div>
+                <p class="text-xs text-ink-60">{{ __('developer.site_payment_help') }}</p>
+            </div>
+
             <div class="card space-y-3">
                 <h2 class="font-bold flex items-center gap-2"><x-lucide-tags class="size-5" /> {{ __('developer.site_plans') }}</h2>
                 @foreach ($plans as $i => $p)
-                    <div class="rounded-2xl bg-ink-3 p-3 grid grid-cols-2 sm:grid-cols-[1fr_7rem_6rem_1fr_auto_auto] gap-2 items-center" wire:key="plan-{{ $i }}">
-                        <input wire:model="plans.{{ $i }}.name" class="input bg-paper! col-span-2 sm:col-span-1" placeholder="{{ __('developer.plan_name') }}">
+                    <div class="rounded-2xl bg-ink-3 p-3 grid grid-cols-3 sm:grid-cols-[1fr_6.5rem_5rem_6rem_1fr_auto_auto] gap-2 items-center" wire:key="plan-{{ $i }}">
+                        <input wire:model="plans.{{ $i }}.name" class="input bg-paper! col-span-3 sm:col-span-1" placeholder="{{ __('developer.plan_name') }}">
                         <input wire:model="plans.{{ $i }}.price" type="number" class="input bg-paper! num" placeholder="৳">
+                        <input wire:model="plans.{{ $i }}.months" type="number" min="1" class="input bg-paper! num" placeholder="{{ __('developer.plan_months') }}" title="{{ __('developer.plan_months') }}">
                         <input wire:model="plans.{{ $i }}.per" class="input bg-paper!" placeholder="{{ __('developer.plan_per') }}">
-                        <input wire:model="plans.{{ $i }}.note" class="input bg-paper! col-span-2 sm:col-span-1" placeholder="{{ __('developer.plan_note') }}">
+                        <input wire:model="plans.{{ $i }}.note" class="input bg-paper! col-span-3 sm:col-span-1" placeholder="{{ __('developer.plan_note') }}">
                         <label class="flex items-center gap-1.5 text-sm font-semibold"><input type="checkbox" wire:model="plans.{{ $i }}.popular" class="size-4 accent-black"> {{ __('site.popular') }}</label>
                         <button type="button" wire:click="removePlan({{ $i }})" class="btn-icon justify-self-end"><x-lucide-trash-2 class="size-4" /></button>
                         @error('plans.'.$i.'.name') <p class="field-error col-span-full">{{ $message }}</p> @enderror
                         @error('plans.'.$i.'.price') <p class="field-error col-span-full">{{ $message }}</p> @enderror
+                        @error('plans.'.$i.'.months') <p class="field-error col-span-full">{{ $message }}</p> @enderror
                     </div>
                 @endforeach
                 <button type="button" wire:click="addPlan" class="btn-outline btn-sm"><x-lucide-plus class="size-4" /> {{ __('developer.plan_add') }}</button>

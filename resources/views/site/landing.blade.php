@@ -234,6 +234,16 @@
         </section>
     </main>
 
+    {{-- Sticky "order" button: reach the order form from anywhere (hidden while the form is on screen) --}}
+    <div x-data="{ show: true }"
+         x-init="const io = new IntersectionObserver(([e]) => show = ! e.isIntersecting, { threshold: .15 }); io.observe(document.getElementById('order'))"
+         x-show="show" x-transition.opacity.scale.90
+         class="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-40">
+        <a href="#order" class="btn-primary h-14! px-7! text-base shadow-[0_15px_40px_-10px_rgb(0_0_0/.45)] ring-4 ring-paper/80 site-nudge">
+            <x-lucide-shopping-bag class="size-5" /> {{ __('site.sticky_order') }}
+        </a>
+    </div>
+
     <footer class="bg-ink text-paper">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 py-12 flex flex-col md:flex-row gap-8 justify-between">
             <div>
