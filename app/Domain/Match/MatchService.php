@@ -33,6 +33,7 @@ class MatchService
         private QueueService $queue,
         private LiveFeed $feed,
         private Notifier $notifier,
+        private ClubDayService $days,
     ) {}
 
     private function fail(string $key, array $r = []): never
@@ -71,6 +72,18 @@ class MatchService
 
                 if (! $m->isTournament()) {
                     foreach ($players as $p) {
+                        // Paid the daily fee for today's club day → this match is free.
+                        if ($pass = $this->days->passFor($p->user)) {
+                            $p->forceFill(['fee_amount' => 0, 'day_pass_id' => $pass->id])->save();
+
+                            continue;
+                        }
+                        // Free matches never touch the wallet (nor use up a free-play grant).
+                        if ((float) $m->fee_snapshot <= 0) {
+                            $p->forceFill(['fee_amount' => 0])->save();
+
+                            continue;
+                        }
                         $grant = $this->wallets->grantFor($p->user, $m->id);
                         if ($grant) {
                             $grant->forceFill(['used_at' => now(), 'used_match_id' => $m->id])->save();
@@ -79,11 +92,8 @@ class MatchService
 
                             continue;
                         }
-                        if ((float) $m->fee_snapshot <= 0) {
-                            continue;
-                        }
                         $tx = $this->ledger->debit($p->user, WalletTxType::MatchFee, $m->fee_snapshot, "match:{$m->id}:user:{$p->user_id}", [
-                            'method' => 'wallet', 'source' => $m, 'actor_id' => $actor->id,
+                            'method' => 'wallet', 'source' => $m, 'actor_id' => $actor->id, 'allow_negative' => true,
                             'note' => __('wallet.match_fee_note', ['id' => bn_digits($m->id)]),
                         ]);
                         $p->forceFill(['fee_amount' => $m->fee_snapshot, 'wallet_transaction_id' => $tx->id])->save();
@@ -511,8 +521,7 @@ class MatchService
                 $this->queue->close($entry, QueueStatus::Removed, $actor, $reason);
             }
 
-            $fee = (string) $m->fee_snapshot;
-            $next = $this->queue->ordered()->first(fn ($e) => $this->wallets->grantFor($e->user, null) || $this->ledger->canAfford($e->user, $fee));
+            $next = $this->queue->ordered()->first();
             if (! $next) {
                 return true;
             }

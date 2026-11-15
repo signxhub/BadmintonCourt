@@ -7,6 +7,7 @@ return [
     'expense' => 'ব্যয়',
     'net' => 'নিট',
     'match_fees' => 'ম্যাচ ফি',
+    'day_fees' => 'ডেইলী ফি',
     'tournament_fees' => 'টুর্নামেন্ট ফি (ওয়ালেট)',
     'wallet_refunds' => 'ওয়ালেট রিফান্ড',
     'other_income' => 'অন্যান্য আয়',

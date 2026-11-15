@@ -13,6 +13,7 @@ return [
         'brand.logo' => null,
         'brand.logo_version' => 1,
         'club.match_fee' => '30.00',
+        'club.day_fee' => '0.00', // 0 = daily fee option off
         'club.qualified_min_matches' => 5,
         'registration.open' => true,
         'maintenance.enabled' => false,

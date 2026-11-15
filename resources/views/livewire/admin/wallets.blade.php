@@ -26,10 +26,16 @@
                         <div><p class="font-bold">{{ $selected->name }}</p><p class="text-xs text-white/60 num">{{ bn_digits($selected->phone) }}</p></div>
                     </div>
                     <p class="text-white/60 text-sm mt-5">{{ __('wallet.balance') }}</p>
-                    <p class="text-4xl font-bold num">{{ taka($wallet->balance, 2) }}</p>
+                    <p class="text-4xl font-bold num {{ (float) $wallet->balance < 0 ? 'text-brand' : '' }}">{{ taka($wallet->balance, 2) }}</p>
+                    @if ((float) $wallet->balance < 0)
+                        <p class="mt-2 inline-flex items-center gap-1.5 rounded-full bg-brand text-ink px-3 py-1 text-xs font-bold"><x-lucide-circle-alert class="size-3.5" /> {{ __('wallet.due', ['amount' => taka(abs((float) $wallet->balance))]) }}</p>
+                    @endif
                 </div>
                 <div class="grid grid-cols-2 gap-2 animate-fade-up">
                     @can('payment.collect')
+                        @if ((float) $wallet->balance < 0)
+                            <button wire:click="settleDue" class="btn-dark col-span-2"><x-lucide-hand-coins class="size-5" /> {{ __('wallet.settle_due', ['amount' => taka(abs((float) $wallet->balance))]) }}</button>
+                        @endif
                         <button wire:click="open('cash')" class="btn-primary col-span-2"><x-lucide-banknote class="size-5" /> {{ __('wallet.cash_deposit') }}</button>
                     @endcan
                     @if (auth()->user()->isAdmin())

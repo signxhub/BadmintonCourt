@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin;
 
+use App\Domain\Match\ClubDayService;
 use App\Domain\Match\MatchService;
 use App\Domain\Match\QueueService;
 use App\Domain\Match\ScoreState;
@@ -51,6 +52,22 @@ class Console extends Component
     private function match(int $id): GameMatch
     {
         return GameMatch::query()->findOrFail($id);
+    }
+
+    public function startDay(ClubDayService $days): void
+    {
+        $this->attempt(fn () => $days->start(auth()->user()), 'match.day_started');
+    }
+
+    public function endDay(ClubDayService $days): void
+    {
+        $this->attempt(fn () => $days->end(auth()->user()), 'match.day_ended') && $this->dispatch('close-modal', name: 'end-day');
+    }
+
+    /** Staff takes the daily fee from a member's wallet. */
+    public function giveDayPass(int $userId, ClubDayService $days): void
+    {
+        $this->attempt(fn () => $days->buyPass(User::query()->findOrFail($userId), auth()->user()), 'match.day_pass_bought');
     }
 
     public function formNext(QueueService $queue): void
@@ -226,8 +243,9 @@ class Console extends Component
         $this->reset('reason');
     }
 
-    public function render(QueueService $queue)
+    public function render(QueueService $queue, ClubDayService $days)
     {
+        $day = $days->current();
         $live = GameMatch::query()->with(['activePlayers.user', 'team1', 'team2', 'tournament'])->where('status', MatchStatus::InProgress)->first();
         $pending = GameMatch::query()->with(['activePlayers.user', 'team1', 'team2', 'tournament'])->where('status', MatchStatus::Ready)
             ->orderByRaw('case when tournament_id is null then 0 else 1 end')->orderBy('id')->limit(6)->get();
@@ -247,6 +265,10 @@ class Console extends Component
                 ->where(fn ($q) => $q->where('name', 'like', "%{$this->manualSearch}%")->orWhere('phone', 'like', '%'.Phone::asciiDigits($this->manualSearch).'%'))
                 ->with('wallet')->limit(8)->get() : collect(),
             'waitingUsers' => $queue->ordered()->take(8)->pluck('user'),
+            'day' => $day,
+            'daySummary' => $day ? $days->summary($day) : null,
+            'dayFee' => $days->dayFeeEnabled() ? $days->dayFee() : null,
+            'passHolders' => $day ? $day->passes()->pluck('user_id')->flip() : collect(),
         ])->title(__('match.console_title'));
     }
 }

@@ -77,6 +77,15 @@
                     @error('match_fee') <p class="field-error">{{ $message }}</p> @enderror
                 </div>
                 <div>
+                    <label class="label">{{ __('ui.day_fee') }}</label>
+                    <div class="relative">
+                        <span class="absolute left-4 top-1/2 -translate-y-1/2 font-bold">৳</span>
+                        <input wire:model="day_fee" type="number" step="0.01" min="0" inputmode="decimal" class="input pl-9 num">
+                    </div>
+                    <p class="text-xs text-ink-40 mt-1.5">{{ __('ui.day_fee_help') }}</p>
+                    @error('day_fee') <p class="field-error">{{ $message }}</p> @enderror
+                </div>
+                <div>
                     <label class="label">{{ __('ui.qualified_min') }}</label>
                     <input wire:model="qualified_min" type="number" min="1" class="input num">
                 </div>

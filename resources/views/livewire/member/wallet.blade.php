@@ -2,7 +2,8 @@
     <div class="card-dark relative overflow-hidden animate-fade-up">
         <div aria-hidden="true" class="absolute -right-10 -top-12 size-44 rounded-full bg-brand/15"></div>
         <p class="relative text-white/60 text-sm flex items-center gap-1.5"><x-lucide-wallet class="size-4" /> {{ __('wallet.available_balance') }}</p>
-        <p class="relative text-5xl font-bold mt-2 num">৳<span x-data x-countup="{{ (float) $wallet->balance }}">{{ bn_digits(number_format((float) $wallet->balance)) }}</span></p>
+        <p class="relative text-5xl font-bold mt-2 num {{ (float) $wallet->balance < 0 ? 'text-brand' : '' }}">{{ (float) $wallet->balance < 0 ? '-' : '' }}৳<span x-data x-countup="{{ abs((float) $wallet->balance) }}">{{ bn_digits(number_format(abs((float) $wallet->balance))) }}</span></p>
+        @if ((float) $wallet->balance < 0)<p class="relative mt-1 text-sm text-brand flex items-center gap-1"><x-lucide-circle-alert class="size-4" /> {{ __('wallet.due_member', ['amount' => taka(abs((float) $wallet->balance))]) }}</p>@endif
         <button class="relative btn-primary mt-5" x-data @click="$dispatch('open-modal', 'topup')"><x-lucide-plus class="size-5" /> {{ __('wallet.request_topup') }}</button>
     </div>
 

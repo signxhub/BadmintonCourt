@@ -33,7 +33,7 @@
         <div class="grid lg:grid-cols-2 gap-4">
             <div class="card animate-fade-up">
                 <p class="font-bold mb-3">{{ __('finance.income') }}</p>
-                @foreach ([['finance.match_fees', $summary['fees']['match_fees']], ['finance.tournament_fees', $summary['fees']['tournament_fees']], ['finance.other_income', $summary['other_income']], ['finance.wallet_refunds', -$summary['fees']['refunds']]] as [$l, $v])
+                @foreach ([['finance.match_fees', $summary['fees']['match_fees']], ['finance.day_fees', $summary['fees']['day_fees']], ['finance.tournament_fees', $summary['fees']['tournament_fees']], ['finance.other_income', $summary['other_income']], ['finance.wallet_refunds', -$summary['fees']['refunds']]] as [$l, $v])
                     <div class="flex justify-between py-2 border-t border-ink-5 first:border-0 text-sm"><span>{{ __($l) }}</span><span class="font-semibold num">{{ $p($v) }}</span></div>
                 @endforeach
             </div>

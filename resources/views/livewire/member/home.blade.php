@@ -1,6 +1,6 @@
 @php
     $balance = (float) ($user->wallet?->balance ?? 0);
-    $low = $balance < (float) $fee && ! $grant;
+    $low = $balance < 0;
 @endphp
 <div class="space-y-4 stagger" wire:poll.15s>
     <div class="pt-1">
@@ -21,9 +21,10 @@
         <div aria-hidden="true" class="absolute -right-2 -bottom-16 size-36 rounded-full bg-brand/10"></div>
         <div class="relative">
             <p class="text-white/60 text-sm flex items-center gap-1.5"><x-lucide-wallet class="size-4" /> {{ __('ui.wallet_balance') }}</p>
-            <p class="text-4xl font-bold mt-2 num">৳<span x-data x-countup="{{ $balance }}">{{ bn_digits(number_format($balance)) }}</span></p>
-            @if ($grant)<p class="mt-1 text-sm text-brand flex items-center gap-1"><x-lucide-gift class="size-4" /> {{ __('wallet.free_play_active') }}</p>
-            @elseif ($low)<p class="mt-1 text-sm text-brand">{{ __('wallet.low_balance_warning', ['fee' => taka($fee)]) }}</p>@endif
+            <p class="text-4xl font-bold mt-2 num {{ $balance < 0 ? 'text-brand' : '' }}">{{ $balance < 0 ? '-' : '' }}৳<span x-data x-countup="{{ abs($balance) }}">{{ bn_digits(number_format(abs($balance))) }}</span></p>
+            @if ($pass)<p class="mt-1 text-sm text-brand flex items-center gap-1"><x-lucide-calendar-check class="size-4" /> {{ __('match.day_pass_active') }}</p>
+            @elseif ($grant)<p class="mt-1 text-sm text-brand flex items-center gap-1"><x-lucide-gift class="size-4" /> {{ __('wallet.free_play_active') }}</p>
+            @elseif ($low)<p class="mt-1 text-sm text-brand flex items-center gap-1"><x-lucide-circle-alert class="size-4" /> {{ __('wallet.due_member', ['amount' => taka(abs($balance))]) }}</p>@endif
         </div>
         <div class="relative mt-5 flex gap-2">
             <a href="{{ route('wallet') }}" wire:navigate class="btn-primary btn-sm"><x-lucide-plus class="size-4" /> {{ __('ui.top_up') }}</a>
