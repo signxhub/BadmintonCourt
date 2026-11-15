@@ -39,7 +39,7 @@
     <aside class="fixed inset-y-0 left-0 z-50 w-72 bg-ink text-paper flex flex-col transition-transform duration-500 ease-[cubic-bezier(.16,1,.3,1)] lg:translate-x-0"
            :class="nav ? 'translate-x-0' : '-translate-x-full'">
         <div class="h-20 px-6 flex items-center justify-between">
-            <a href="{{ route('admin.dashboard') }}" wire:navigate><x-brand size="sm" dark /></a>
+            @persist('admin-brand')<a href="{{ route('admin.dashboard') }}" wire:navigate><x-brand size="sm" dark /></a>@endpersist
             <button class="lg:hidden text-white/60" @click="nav = false"><x-lucide-x class="size-5" /></button>
         </div>
         <nav class="flex-1 px-3 space-y-0.5 overflow-y-auto pb-4">
@@ -84,7 +84,7 @@
                 <span class="size-10"></span>
             </div>
         </header>
-        <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-10 py-6 lg:py-10">
+        <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-10 py-6 lg:py-10 animate-page">
             {{ $slot }}
         </main>
     </div>

@@ -11,6 +11,7 @@
     </div>
     @if ($tab === 'qualified')<p class="text-xs text-ink-60 -mt-2">{{ __('match.qualified_note', ['n' => bn_digits($min)]) }}</p>@endif
 
+    <div wire:key="lb-{{ $tab }}" class="animate-tab space-y-4">
     @php $top = $rows->take(3)->values(); @endphp
     @if ($top->count() >= 3)
         <div class="grid grid-cols-3 items-end gap-2 pt-4 animate-fade-up">
@@ -52,6 +53,7 @@
                 <li><x-empty icon="trophy" :title="__('match.no_ratings')" /></li>
             @endforelse
         </ol>
+    </div>
     </div>
     <p class="text-xs text-ink-40 flex gap-1.5"><x-lucide-info class="size-4 shrink-0" /> {{ __('match.rating_explain') }}</p>
 </div>

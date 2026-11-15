@@ -40,6 +40,7 @@
         @endforeach
     </div>
 
+    <div wire:key="ttab-{{ $tab }}" class="animate-tab space-y-4">
     @if ($tab === 'fixtures')
         <div class="space-y-4">
             @forelse ($matches->groupBy(fn ($m) => $m->stage.'|'.$m->group_label) as $key => $list)
@@ -105,6 +106,8 @@
             @endforeach
         </div>
     @endif
+
+    </div>
 
     <x-modal name="register" :title="__('tournament.register_team')">
         <form wire:submit="register" class="space-y-4">

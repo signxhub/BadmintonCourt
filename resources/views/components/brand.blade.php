@@ -16,5 +16,5 @@
 @elseif ($stacked)
     <img src="{{ asset('brand/logo-stacked.svg') }}" alt="{{ $brandName }}" {{ $attributes->class("$stackedH w-auto") }}>
 @else
-    <img src="{{ asset($dark ? 'brand/logo-on-dark.svg' : 'brand/logo.svg') }}" alt="{{ $brandName }}" {{ $attributes->class("$lockupH w-auto") }}>
+    <x-logo-animated :dark="$dark" :loop="$attributes->has('loop')" {{ $attributes->except('loop')->class($lockupH) }} />
 @endif

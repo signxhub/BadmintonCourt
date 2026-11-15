@@ -2,6 +2,7 @@ import { Livewire, Alpine } from '../../vendor/livewire/livewire/dist/livewire.e
 import pinPad from './components/pin-pad';
 import liveBoard from './components/live-board';
 import { registerPush } from './push';
+import { registerFx } from './fx';
 import { registerPwa } from './pwa';
 
 // Toasts: window.toast('…') or Livewire $this->dispatch('toast', message: '…')
@@ -45,4 +46,6 @@ Alpine.directive('countup', (el, { expression }, { evaluate }) => {
 });
 
 registerPwa(Alpine);
+registerFx();
+window.Livewire = Livewire;
 Livewire.start();

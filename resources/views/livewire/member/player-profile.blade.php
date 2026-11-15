@@ -72,7 +72,7 @@
         @endforeach
     </div>
 
-    <div class="card p-0! overflow-hidden animate-fade-up">
+    <div class="card p-0! overflow-hidden reveal">
         <p class="font-bold px-5 pt-5 pb-2 flex items-center gap-2"><x-lucide-history class="size-5" /> {{ __('match.history_title') }}</p>
         @forelse ($recent as $s)
             <a href="{{ route('matches.show', $s->match_id) }}" wire:navigate class="flex items-center gap-3 px-5 py-3 border-t border-ink-5 hover:bg-ink-3 transition">

@@ -86,6 +86,7 @@ class Register extends Component
         $action->handle($this->name, $this->phone, $this->pin);
         $this->reset('pin', 'pinConfirm');
         $this->step = 4;
+        $this->dispatch('celebrate');
     }
 
     public function back(): void
