@@ -55,7 +55,7 @@
                 </div>
             </template>
             <template x-if="data.live.winner">
-                <p class="text-center font-bold animate-pop {{ $big ? 'text-3xl' : '' }}" x-text="'🏆 ' + data.live.teams[data.live.winner].name"></p>
+                <p class="flex items-center justify-center gap-2 font-bold animate-pop {{ $big ? 'text-3xl' : '' }}"><x-lucide-trophy class="size-[1.1em] text-brand" /><span x-text="data.live.teams[data.live.winner].name"></span></p>
             </template>
             <p class="text-center opacity-50 {{ $big ? 'text-base' : 'text-xs' }}" x-text="data.live.rules"></p>
         </div>

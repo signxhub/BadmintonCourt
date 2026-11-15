@@ -101,6 +101,12 @@ class MatchService
                 }
 
                 $m->transitionTo(MatchStatus::InProgress);
+                // Club matches play by the scoring rules in force when they start (a match
+                // formed before an admin changed the rules picks up the change). Tournament
+                // matches keep the tournament's rules.
+                if (! $m->isTournament()) {
+                    $m->rules_snapshot = Rules::fromSettings()->toArray();
+                }
                 $m->forceFill(['live_lock' => $m->court_id, 'started_at' => now(), 'started_by' => $actor->id])->save();
                 MatchGame::query()->firstOrCreate(['match_id' => $m->id, 'game_no' => 1]);
             });
@@ -150,7 +156,7 @@ class MatchService
                 if ($state->serveNeedsSetup || ! $state->servingTeam) {
                     $this->fail('match.serve_first');
                 }
-                if ((int) $player->team !== $state->servingTeam) {
+                if ((int) $player->team !== $state->servingTeam || $playerId !== $state->server) {
                     $this->fail('match.only_serving_scores');
                 }
             }
@@ -169,6 +175,29 @@ class MatchService
             return $this->syncCaches($m);
         });
 
+        $this->feed->publish($match->court);
+
+        return $state;
+    }
+
+    /** Switch a live match between side-out (service over) and rally scoring. */
+    public function setServeMode(GameMatch $match, string $mode, User $actor): ScoreState
+    {
+        abort_unless($actor->can('score.edit'), 403);
+        if (! in_array($mode, ['side_out', 'rally'], true)) {
+            $this->fail('match.bad_request');
+        }
+        $state = DB::transaction(function () use ($match, $mode) {
+            $m = GameMatch::query()->lockForUpdate()->findOrFail($match->id);
+            if ($m->status !== MatchStatus::InProgress) {
+                $this->fail('match.not_live');
+            }
+            $m->rules_snapshot = ['serve_mode' => $mode] + ($m->rules_snapshot ?? []);
+            $m->save();
+
+            return ScoreState::for($m);
+        });
+        Audit::log('match.serve_mode', $match, ['mode' => $mode]);
         $this->feed->publish($match->court);
 
         return $state;
