@@ -36,6 +36,12 @@ final class ScoreState
 
     public bool $serveNeedsSetup = false;
 
+    /** Where each player stands right now: [team => ['right' => uid, 'left' => uid]]. */
+    public array $positions = [];
+
+    /** True when the last rally was won by the serving side (its players swapped courts). */
+    public bool $lastSwap = false;
+
     public function __construct(public Rules $rules) {}
 
     public static function for(GameMatch $match, ?Collection $events = null): self
@@ -126,12 +132,15 @@ final class ScoreState
         foreach ($gamePoints->sortBy('sequence') as $p) {
             $won = (int) $p->team;
             $score[$won]++;
+            $this->lastSwap = $won === $serving;
             if ($won === $serving) {
                 $pos[$won] = ['right' => $pos[$won]['left'], 'left' => $pos[$won]['right']];
             } else {
                 $serving = $won;
             }
         }
+        ksort($pos);
+        $this->positions = $pos;
 
         $court = $score[$serving] % 2 === 0 ? 'right' : 'left';
         $this->servingTeam = $serving;

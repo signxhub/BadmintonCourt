@@ -15,10 +15,10 @@
         @foreach (['overview' => 'overview', 'entries' => 'entries', 'accounts' => 'accounts', 'funds' => 'funds', 'loans' => 'loans'] as $k => $l)
             <button wire:click="$set('tab', '{{ $k }}')" class="chip {{ $tab === $k ? 'chip-active' : '' }}">{{ __('finance.'.$l) }}</button>
         @endforeach
-        <div class="flex items-center gap-2 ml-auto">
-            <input type="date" wire:model.live="from" class="input h-9! w-auto! text-sm">
+        <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2 w-full sm:w-auto sm:ml-auto">
+            <input type="date" wire:model.live="from" class="input h-10! text-sm sm:w-40!">
             <span class="text-ink-40">–</span>
-            <input type="date" wire:model.live="to" class="input h-9! w-auto! text-sm">
+            <input type="date" wire:model.live="to" class="input h-10! text-sm sm:w-40!">
         </div>
     </div>
 

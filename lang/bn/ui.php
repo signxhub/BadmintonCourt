@@ -120,6 +120,7 @@ return [
     'greeting_afternoon' => 'শুভ অপরাহ্ন',
     'greeting_evening' => 'শুভ সন্ধ্যা',
     'wallet_balance' => 'ওয়ালেট ব্যালেন্স',
+    'open_wallet' => 'ওয়ালেট দেখুন',
     'top_up' => 'টপ-আপ',
     'join_queue' => 'কিউতে যোগ দিন',
     'queue_status' => 'কিউ অবস্থা',

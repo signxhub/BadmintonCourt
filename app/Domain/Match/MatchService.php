@@ -311,17 +311,32 @@ class MatchService
      * still count toward ratings, and the decision is kept even if a point is
      * corrected later.
      */
-    public function declareWinner(GameMatch $match, int $team, User $actor, string $reason): GameMatch
+    /**
+     * Team ahead on the score: the decided winner, else more games won, else
+     * more points in the current game. Null when level.
+     */
+    public static function scoreLeader(ScoreState $state): ?int
+    {
+        if ($state->winner) {
+            return $state->winner;
+        }
+        if ($state->gamesWon[1] !== $state->gamesWon[2]) {
+            return $state->gamesWon[1] > $state->gamesWon[2] ? 1 : 2;
+        }
+        $cur = $state->current();
+
+        return $cur['t1'] === $cur['t2'] ? null : ($cur['t1'] > $cur['t2'] ? 1 : 2);
+    }
+
+    /** A reason is only needed when the declared team is not ahead on points. */
+    public function declareWinner(GameMatch $match, int $team, User $actor, string $reason = ''): GameMatch
     {
         abort_unless($actor->can('match.complete'), 403);
         if (! in_array($team, [1, 2], true)) {
             $this->fail('match.bad_request');
         }
-        if (trim($reason) === '') {
-            $this->fail('match.reason_required');
-        }
 
-        DB::transaction(function () use ($match, $team, $actor, $reason) {
+        DB::transaction(function () use ($match, $team, $actor, &$reason) {
             $m = GameMatch::query()->lockForUpdate()->findOrFail($match->id);
             if ($m->status !== MatchStatus::InProgress) {
                 $this->fail('match.not_live');
@@ -329,6 +344,12 @@ class MatchService
             $state = $this->syncCaches($m);
             if (array_sum($state->playerPoints) !== $state->totalPoints()) {
                 $this->fail('match.points_mismatch');
+            }
+            if (trim($reason) === '') {
+                if (self::scoreLeader($state) !== $team) {
+                    $this->fail('match.reason_required');
+                }
+                $reason = __('match.declare_by_points');
             }
             $m->transitionTo(MatchStatus::Completed);
             $m->forceFill([

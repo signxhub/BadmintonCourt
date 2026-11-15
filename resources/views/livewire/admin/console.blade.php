@@ -4,7 +4,7 @@
             <h1 class="text-3xl lg:text-4xl font-bold tracking-tight">{{ __('match.console_title') }}</h1>
             <p class="text-ink-60">{{ __('match.console_subtitle') }}</p>
         </div>
-        <div class="flex gap-2">
+        <div class="grid grid-cols-3 sm:flex gap-2 w-full sm:w-auto">
             <a href="{{ route('tv') }}" target="_blank" class="btn-outline btn-sm"><x-lucide-tv class="size-4" /> {{ __('match.tv_mode') }}</a>
             @can('match.start')
                 <button wire:click="openManual" class="btn-primary btn-sm"><x-lucide-user-round-plus class="size-4" /> {{ __('match.manual_title') }}</button>
@@ -79,16 +79,42 @@
                                     <span class="font-semibold text-sm truncate">{{ $live->teamName($t) }} @if ($state->gamesWon[$t])<span class="opacity-60">({{ bn_digits($state->gamesWon[$t]) }})</span>@endif</span>
                                     <span class="text-6xl sm:text-7xl font-bold num leading-none">{{ bn_digits($cur[$t === 1 ? 't1' : 't2']) }}</span>
                                 </div>
+                                @php
+                                    // Order by where they stand: right court first, then left (after a serve is set).
+                                    $teamPlayers = $live->activePlayers->where('team', $t)->values();
+                                    $pos = $state->positions[$t] ?? null;
+                                    $courtOf = $pos ? [$pos['left'] => 'left', $pos['right'] => 'right'] : [];
+                                    if ($pos && count($teamPlayers) > 1) {
+                                        $teamPlayers = $teamPlayers->sortBy(fn ($p) => ($courtOf[$p->user_id] ?? 'z') === 'right' ? 0 : 1)->values();
+                                    }
+                                    $swapped = $pos && $state->lastSwap && $state->servingTeam === $t && count($teamPlayers) > 1;
+                                @endphp
                                 <div class="mt-3 space-y-2">
-                                    @foreach ($live->activePlayers->where('team', $t) as $p)
-                                        <button x-data data-plus1 @click="$wire.point({{ $live->id }}, {{ $p->user_id }}, crypto.randomUUID()); $el.classList.remove('animate-pop'); void $el.offsetWidth; $el.classList.add('animate-pop')"
+                                    @foreach ($teamPlayers as $i => $p)
+                                        @php $court = count($teamPlayers) > 1 ? ($courtOf[$p->user_id] ?? null) : ($state->server ? $state->serverCourt : null); @endphp
+                                        <button x-data data-plus1 wire:key="pad-{{ $p->user_id }}-{{ $state->totalPoints() }}"
+                                                @click="$wire.point({{ $live->id }}, {{ $p->user_id }}, crypto.randomUUID()); $el.classList.remove('animate-pop'); void $el.offsetWidth; $el.classList.add('animate-pop')"
                                                 @disabled($state->isDecided())
-                                                class="w-full flex items-center gap-3 rounded-2xl px-3 py-4 text-left transition active:scale-95 disabled:opacity-40 {{ $t === 1 ? 'bg-ink text-paper' : 'bg-paper text-ink' }}">
-                                            <x-avatar :user="$p->user" size="size-10" class="ring-0!" />
-                                            <span class="flex-1 min-w-0 font-semibold truncate">{{ $p->user->name }}</span>
-                                            @if ($state->server === $p->user_id)<x-icon.shuttle class="size-5 shrink-0 {{ $t === 1 ? 'text-brand' : 'text-ink' }}" />@endif
-                                            <span class="grid place-items-center min-w-10 h-10 rounded-xl font-bold num {{ $t === 1 ? 'bg-brand text-ink' : 'bg-ink text-brand' }}">{{ bn_digits($state->playerPoints[$p->user_id] ?? 0) }}</span>
-                                            <x-lucide-plus class="size-5 opacity-60" />
+                                                class="pad-card relative w-full flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-1.5 rounded-2xl p-2.5 pr-3 text-left transition active:scale-95 disabled:opacity-40
+                                                       {{ $t === 1 ? 'bg-ink text-paper' : 'bg-paper text-ink' }}
+                                                       {{ $state->server === $p->user_id ? ($t === 1 ? 'ring-2 ring-paper' : 'ring-2 ring-brand') : '' }}
+                                                       {{ $swapped ? ($i === 0 ? 'animate-swap-up' : 'animate-swap-down') : '' }}">
+                                            <span class="relative shrink-0">
+                                                <x-avatar :user="$p->user" size="size-11 sm:size-12" class="ring-0!" />
+                                                @if ($state->server === $p->user_id)
+                                                    <span class="absolute -bottom-1 -right-1 grid place-items-center size-6 rounded-full bg-brand text-ink ring-2 {{ $t === 1 ? 'ring-ink' : 'ring-paper' }} animate-pop"><x-icon.shuttle class="size-3.5" /></span>
+                                                @endif
+                                            </span>
+                                            <span class="order-2 basis-full sm:order-none sm:basis-0 sm:flex-1 min-w-0">
+                                                <span class="block font-semibold leading-tight truncate">{{ $p->user->name }}</span>
+                                                @if ($court)
+                                                    <span class="mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold {{ $t === 1 ? 'bg-white/10 text-white/80' : 'bg-ink-5 text-ink-60' }}">
+                                                        <x-lucide-map-pin class="size-3" /> {{ __('match.court_'.$court) }}
+                                                    </span>
+                                                @endif
+                                            </span>
+                                            <span class="order-1 sm:order-none ml-auto mr-3 sm:mr-2 text-3xl font-bold num leading-none {{ $t === 1 ? 'text-brand' : 'text-ink' }}">{{ bn_digits($state->playerPoints[$p->user_id] ?? 0) }}</span>
+                                            <span class="absolute top-1.5 right-1.5 grid place-items-center size-4 rounded-full {{ $t === 1 ? 'bg-brand text-ink' : 'bg-ink text-brand' }}"><x-lucide-plus class="size-3" stroke-width="3" /></span>
                                         </button>
                                     @endforeach
                                 </div>
@@ -273,12 +299,14 @@
     <x-modal name="declare" :title="__('match.declare_winner')">
         <div class="space-y-3">
             <p class="text-sm text-ink-60">{{ __('match.declare_help') }}</p>
-            {!! $reasonField !!}
+            <input wire:model="reason" class="input" placeholder="{{ __('match.reason_optional') }}">
             @error('reason') <p class="field-error">{{ $message }}</p> @enderror
             @if ($actionMatchModel)
+                @php $leader = \App\Domain\Match\MatchService::scoreLeader(\App\Domain\Match\ScoreState::for($actionMatchModel)); @endphp
                 <div class="grid grid-cols-2 gap-2">
                     @foreach ([1, 2] as $t)
-                        <button wire:click="doDeclare({{ $t }})" class="{{ $t === 1 ? 'btn-primary' : 'btn-dark' }} h-auto! py-3 flex-col">
+                        <button wire:click="doDeclare({{ $t }})" class="{{ $t === 1 ? 'btn-primary' : 'btn-dark' }} relative py-3 flex-col">
+                            @if ($leader === $t)<span class="absolute -top-2 right-2 badge bg-paper text-ink ring-1 ring-ink-10"><x-lucide-trending-up class="size-3" /> {{ __('match.leading') }}</span>@endif
                             <span class="flex items-center gap-1.5"><x-lucide-trophy class="size-4" /> {{ $actionMatchModel->teamName($t) }}</span>
                             <span class="text-xs font-medium opacity-75 truncate max-w-full">{{ $actionMatchModel->activePlayers->where('team', $t)->map(fn ($p) => $p->user->name)->implode(' & ') }}</span>
                         </button>
@@ -309,14 +337,23 @@
     </x-modal>
     <x-modal name="teams" :title="__('match.override_teams')">
         <div class="space-y-3">
-            <p class="text-sm text-ink-60">{{ __('match.pick_team_a') }}</p>
+            <p class="text-sm text-ink-60 flex items-center gap-1.5"><x-lucide-move class="size-4 shrink-0" /> {{ __('match.drag_help') }}</p>
             @if ($actionMatchModel)
-                <div class="grid grid-cols-2 gap-2">
-                    @foreach ($actionMatchModel->activePlayers as $p)
-                        @php $inA = in_array($p->user_id, $teamA, true); @endphp
-                        <button type="button" wire:click="toggleTeamA({{ $p->user_id }})" class="h-12 rounded-2xl px-3 text-sm font-semibold ring-1 transition truncate {{ $inA ? 'bg-brand ring-brand' : 'ring-ink-10' }}">
-                            {{ $p->user->name }} <span class="opacity-60">· {{ $inA ? __('match.team_a') : __('match.team_b') }}</span>
-                        </button>
+                <div x-data="teamDrag()" class="grid grid-cols-2 gap-3" wire:key="drag-{{ $actionMatchModel->id }}-{{ implode('-', $teamA) }}">
+                    @foreach ([1, 2] as $t)
+                        @php $members = $actionMatchModel->activePlayers->filter(fn ($p) => in_array($p->user_id, $teamA, true) === ($t === 1)); @endphp
+                        <div class="rounded-3xl p-2.5 {{ $t === 1 ? 'bg-brand' : 'bg-ink text-paper' }}">
+                            <p class="px-1.5 pb-2 text-xs font-bold uppercase tracking-wide opacity-70">{{ $t === 1 ? __('match.team_a') : __('match.team_b') }}</p>
+                            <div data-team-list="{{ $t }}" class="space-y-2 min-h-28">
+                                @foreach ($members as $p)
+                                    <div data-player="{{ $p->user_id }}" class="flex items-center gap-2 rounded-2xl p-2 cursor-grab active:cursor-grabbing select-none touch-none {{ $t === 1 ? 'bg-paper text-ink' : 'bg-white/10' }}">
+                                        <x-avatar :user="$p->user" size="size-9" class="ring-0! pointer-events-none" />
+                                        <span class="flex-1 min-w-0 text-sm font-semibold truncate">{{ $p->user->name }}</span>
+                                        <button type="button" wire:click="toggleTeamA({{ $p->user_id }})" class="shrink-0 opacity-50 hover:opacity-100" title="{{ __('match.team_'.($t === 1 ? 'b' : 'a')) }}"><x-lucide-arrow-left-right class="size-4" /></button>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
                     @endforeach
                 </div>
                 @if (isset($actionMatchModel->team_proposal['team1']))
@@ -325,7 +362,7 @@
             @endif
             {!! $reasonField !!}
             @error('reason') <p class="field-error">{{ $message }}</p> @enderror
-            <button wire:click="doTeams" class="btn-dark w-full">{{ __('ui.save') }}</button>
+            <button wire:click="doTeams" @disabled(count($teamA) !== 2) class="btn-dark w-full">{{ __('ui.save') }}</button>
         </div>
     </x-modal>
 </div>

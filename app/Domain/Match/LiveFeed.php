@@ -99,6 +99,8 @@ class LiveFeed
                 'server' => $state->server, 'receiver' => $state->receiver,
                 'team' => $state->servingTeam, 'court' => $state->serverCourt,
                 'court_label' => __('match.court_'.$state->serverCourt),
+                'positions' => $state->positions,
+                'swap' => $state->lastSwap,
             ] : null,
             'rules' => Rules::fromArray($m->rules_snapshot)->summary(),
             'started_at' => $m->started_at?->toIso8601String(),

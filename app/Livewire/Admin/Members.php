@@ -129,7 +129,7 @@ class Members extends Component
     public function render()
     {
         $members = User::query()
-            ->with('roles')
+            ->with(['roles', 'wallet'])
             ->when($this->q, function ($q) {
                 $term = Phone::asciiDigits($this->q);
                 $q->where(fn ($w) => $w->where('name', 'like', "%{$term}%")->orWhere('phone', 'like', "%{$term}%"));
@@ -144,6 +144,7 @@ class Members extends Component
             'members' => $members,
             'selected' => $this->selectedId ? User::query()->with('roles', 'approver')->find($this->selectedId) : null,
             'statuses' => UserStatus::cases(),
+            'canWallet' => auth()->user()->can('payment.collect'),
         ])->title(__('ui.members_title'));
     }
 }

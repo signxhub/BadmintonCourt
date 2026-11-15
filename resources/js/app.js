@@ -2,6 +2,7 @@ import { Livewire, Alpine } from '../../vendor/livewire/livewire/dist/livewire.e
 import pinPad from './components/pin-pad';
 import liveBoard from './components/live-board';
 import tvBoard from './components/tv-board';
+import teamDrag from './components/team-drag';
 import { registerPush } from './push';
 import { registerFx, disableZoom } from './fx';
 import { registerPwa } from './pwa';
@@ -26,6 +27,7 @@ document.addEventListener('livewire:init', () => {
 Alpine.data('pinPad', pinPad);
 Alpine.data('liveBoard', liveBoard);
 Alpine.data('tvBoard', tvBoard);
+Alpine.data('teamDrag', teamDrag);
 registerPush(Alpine);
 
 // Count-up animation for numbers: <span x-data x-countup="1234">
