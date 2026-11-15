@@ -6,6 +6,7 @@ use App\Domain\Licensing\HqSplit;
 use App\Livewire\Developer\Licenses;
 use App\Livewire\Site\OrderForm;
 use App\Models\License;
+use App\Models\LicensePayment;
 use App\Models\Order;
 use App\Models\User;
 use App\Support\Settings;
@@ -50,6 +51,10 @@ class HqSiteTest extends TestCase
         $dev = $this->makeUser('admin', ['phone' => '01711111111']);
         $dev->assignRole('developer');
         $rented = License::query()->create(['club_name' => 'Uttara', 'slug' => 'uttara', 'key' => 'K1', 'secret' => 'S', 'monthly_fee' => 1000, 'status' => 'active', 'expires_at' => today()->addMonth()]);
+        // Payments entered by the developer and by someone who won't exist on HQ.
+        foreach ([$dev->id, $member->id] as $by) {
+            LicensePayment::query()->create(['license_id' => $rented->id, 'amount' => 1000, 'months' => 1, 'method' => 'bkash', 'period_from' => today(), 'period_to' => today()->addMonth(), 'created_by' => $by]);
+        }
 
         $this->enterHq();
         $this->assertSame('split: original club now at /chaapde, 1 developer account(s) copied', app(HqSplit::class)->run());
@@ -61,6 +66,7 @@ class HqSiteTest extends TestCase
         $this->assertTrue(Hash::check('739152', $hqDev->password));
         $this->assertNull(User::query()->where('phone', '01811111111')->first());
         $this->assertTrue(License::query()->whereKey($rented->id)->exists());
+        $this->assertSame([$hqDev->id, null], LicensePayment::query()->orderBy('id')->pluck('created_by')->all());
 
         // /chaapde is the original data, untouched and never expiring.
         $entry = Tenancy::entry('chaapde');

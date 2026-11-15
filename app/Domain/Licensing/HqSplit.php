@@ -39,18 +39,11 @@ class HqSplit
         // Reads must run while the prefix is off (a query builder only resolves its table when executed).
         $old = fn (string $table, ?\Closure $q = null) => DB::connection()->withoutTablePrefix(fn ($db) => ($q ? $q($db->table($table)) : $db->table($table))->get());
 
-        // 1. Licences + payments, same ids (club tables are named after the licence id).
+        // 1. Licences, same ids (club tables are named after the licence id).
         if ($legacy('licenses')) {
             foreach ($old('licenses') as $row) {
                 if (! DB::table('licenses')->where('id', $row->id)->exists()) {
                     DB::table('licenses')->insert((array) $row);
-                }
-            }
-            if ($legacy('license_payments')) {
-                foreach ($old('license_payments') as $row) {
-                    if (! DB::table('license_payments')->where('id', $row->id)->exists()) {
-                        DB::table('license_payments')->insert((array) $row);
-                    }
                 }
             }
         }
@@ -68,6 +61,7 @@ class HqSplit
                 $developers = $old('users', fn ($q) => $q->whereIn('id', $ids));
             }
         }
+        $map = []; // original user id → HQ user id
         foreach ($developers as $d) {
             $user = User::query()->where('phone', $d->phone)->first();
             if (! $user) {
@@ -80,6 +74,17 @@ class HqSplit
                 $user->save();
             }
             $user->assignRole(['developer', User::ROLE_ADMIN]);
+            $map[$d->id] = $user->id;
+        }
+
+        // Payment history; "entered by" points at the HQ copy of that developer (or nobody).
+        if ($legacy('license_payments')) {
+            foreach ($old('license_payments') as $row) {
+                if (! DB::table('license_payments')->where('id', $row->id)->exists()) {
+                    $row->created_by = $map[$row->created_by] ?? null;
+                    DB::table('license_payments')->insert((array) $row);
+                }
+            }
         }
 
         // 3. The original club as a folder club that never expires.
