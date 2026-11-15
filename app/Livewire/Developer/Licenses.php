@@ -6,6 +6,7 @@ use App\Domain\Licensing\ClubProvisioner;
 use App\Domain\Licensing\LicenseServer;
 use App\Models\License;
 use App\Models\LicensePayment;
+use App\Models\Order;
 use App\Support\Phone;
 use App\Support\Settings;
 use App\Support\Tenancy;
@@ -19,6 +20,30 @@ class Licenses extends Component
 {
     #[Url]
     public string $filter = 'all';
+
+    #[Url]
+    public string $tab = 'clubs'; // clubs | orders | site
+
+    /** Order being turned into a club (marked converted when the club is created). */
+    public ?int $fromOrder = null;
+
+    // Product site settings
+    public string $site_name = '';
+
+    public string $site_tagline = '';
+
+    public string $demo_url = '';
+
+    public string $demo_phone = '';
+
+    public string $demo_pin = '';
+
+    public string $whatsapp = '';
+
+    public string $site_email = '';
+
+    /** @var array<int, array{key:string, name:string, price:int|string, per:string, note:string, popular:bool}> */
+    public array $plans = [];
 
     public ?int $selectedId = null;
 
@@ -63,6 +88,77 @@ class Licenses extends Component
         abort_unless(auth()->user()->hasRole('developer'), 403);
         abort_if(Tenancy::current() !== null, 404); // only on the main site
         $this->contact = (string) setting('license.contact', '');
+        $this->site_name = (string) setting('site.name');
+        $this->site_tagline = (string) setting('site.tagline');
+        $this->demo_url = (string) setting('site.demo_url');
+        $this->demo_phone = (string) setting('site.demo_phone');
+        $this->demo_pin = (string) setting('site.demo_pin');
+        $this->whatsapp = (string) setting('site.whatsapp');
+        $this->site_email = (string) setting('site.email');
+        $this->plans = array_values((array) setting('site.plans', []));
+    }
+
+    // ── Orders ─────────────────────────────────────────────────────────────
+
+    public function orderStatus(int $id, string $status): void
+    {
+        abort_unless(in_array($status, Order::STATUSES, true), 422);
+        Order::query()->findOrFail($id)->update(['status' => $status]);
+    }
+
+    /** Open "new club" filled in from an order. */
+    public function orderToClub(int $id): void
+    {
+        $o = Order::query()->findOrFail($id);
+        $plans = collect((array) setting('site.plans', []));
+        $this->fromOrder = $o->id;
+        $this->club_name = $o->club_name;
+        $this->contact_name = $o->contact_name;
+        $this->contact_phone = $o->phone;
+        $this->admin_name = $o->contact_name;
+        $this->admin_phone = $o->phone;
+        $this->slug = (string) $o->slug;
+        $this->monthly_fee = (string) ($plans->firstWhere('key', 'monthly')['price'] ?? $plans->first()['price'] ?? '');
+        $this->resetErrorBag();
+        $this->dispatch('open-modal', name: 'new-club');
+    }
+
+    // ── Product site ───────────────────────────────────────────────────────
+
+    public function addPlan(): void
+    {
+        $this->plans[] = ['key' => 'plan'.(count($this->plans) + 1), 'name' => '', 'price' => '', 'per' => 'মাস', 'note' => '', 'popular' => false];
+    }
+
+    public function removePlan(int $i): void
+    {
+        unset($this->plans[$i]);
+        $this->plans = array_values($this->plans);
+    }
+
+    public function saveSite(Settings $settings): void
+    {
+        $this->validate([
+            'site_name' => 'required|string|max:60', 'site_tagline' => 'nullable|string|max:120',
+            'demo_url' => 'nullable|string|max:190', 'demo_phone' => 'nullable|string|max:20', 'demo_pin' => 'nullable|string|max:10',
+            'whatsapp' => 'nullable|string|max:20', 'site_email' => 'nullable|email|max:190',
+            'plans' => 'array|max:6', 'plans.*.name' => 'required|string|max:40', 'plans.*.price' => 'required|numeric|min:0',
+            'plans.*.per' => 'required|string|max:20', 'plans.*.note' => 'nullable|string|max:80',
+        ]);
+        $plans = collect($this->plans)->values()->map(fn ($p, $i) => [
+            'key' => preg_replace('/[^a-z0-9_-]/', '', strtolower((string) ($p['key'] ?? ''))) ?: 'plan'.($i + 1),
+            'name' => trim($p['name']), 'price' => (int) round((float) $p['price']), 'per' => trim($p['per']),
+            'note' => trim((string) ($p['note'] ?? '')), 'popular' => (bool) ($p['popular'] ?? false),
+        ])->all();
+        foreach ([
+            'site.name' => trim($this->site_name), 'site.tagline' => trim($this->site_tagline), 'site.demo_url' => trim($this->demo_url),
+            'site.demo_phone' => trim($this->demo_phone), 'site.demo_pin' => trim($this->demo_pin), 'site.whatsapp' => trim($this->whatsapp),
+            'site.email' => trim($this->site_email), 'site.plans' => $plans,
+        ] as $k => $v) {
+            $settings->set($k, $v, auth()->id());
+        }
+        $this->plans = $plans;
+        $this->dispatch('toast', message: __('ui.saved'));
     }
 
     public function create(ClubProvisioner $clubs): void
@@ -82,6 +178,10 @@ class Licenses extends Component
             }
 
             return;
+        }
+        if ($this->fromOrder) {
+            Order::query()->whereKey($this->fromOrder)->update(['status' => 'converted', 'license_id' => $license->id]);
+            $this->fromOrder = null;
         }
         $this->created = ['club' => $license->club_name, 'url' => $license->domain, 'phone' => $license->contact_phone ?: Phone::normalize($data['admin_phone']), 'admin_phone' => Phone::normalize($data['admin_phone']), 'pin' => $pin];
         $this->reset('club_name', 'contact_name', 'contact_phone', 'slug', 'monthly_fee', 'admin_name', 'admin_phone');
@@ -198,6 +298,8 @@ class Licenses extends Component
                 'month_income' => (float) LicensePayment::query()->where('created_at', '>=', now()->startOfMonth())->sum('amount'),
             ],
             'selected' => $this->selectedId ? License::query()->with('payments.creator')->find($this->selectedId) : null,
+            'orders' => $this->tab === 'orders' ? Order::query()->latest()->limit(100)->get() : collect(),
+            'newOrders' => Order::query()->where('status', 'new')->count(),
             'serverUrl' => url('/'),
         ])->title(__('developer.title'));
     }

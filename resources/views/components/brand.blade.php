@@ -6,7 +6,10 @@
     $lockupH = ['sm' => 'h-8', 'md' => 'h-10', 'lg' => 'h-14', 'xl' => 'h-20'][$size];
     $stackedH = ['sm' => 'h-16', 'md' => 'h-20', 'lg' => 'h-28', 'xl' => 'h-36'][$size];
 @endphp
-@if ($brandLogo)
+@if (\App\Support\Tenancy::hq() && ! \App\Support\Tenancy::current())
+    {{-- The product's own site (HQ root): its logo, not a club's --}}
+    <x-site-logo :dark="$dark" {{ $attributes->except('loop') }} />
+@elseif ($brandLogo)
     {{-- Admin uploaded a custom logo (Settings → Branding) --}}
     <span {{ $attributes->class('inline-flex items-center gap-2.5') }}>
         <img src="{{ $brandLogo }}" alt="{{ $brandName }}" class="{{ $box }} object-contain">

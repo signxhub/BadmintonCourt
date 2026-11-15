@@ -382,3 +382,15 @@ input[type='datetime-local']::-webkit-calendar-picker-indicator { margin-left: a
 .tvx-avatar > span { font-size: .62em; }
 .tvx-head-left { display: flex; align-items: center; gap: clamp(8px, 1.8vmin, 20px); height: 100%; min-width: 0; }
 .tvx-panel.is-serving .tvx-player.is-server .tv-serve { color: #FFD300; }
+
+/* ── Product site (HQ) ─────────────────────────────────────────────── */
+.site [data-reveal] { opacity: 0; transform: translateY(24px); transition: opacity .7s var(--ease-out-expo), transform .7s var(--ease-out-expo); transition-delay: var(--d, 0ms); }
+.site [data-reveal].is-in { opacity: 1; transform: none; }
+.site-glow { animation: site-glow 14s ease-in-out infinite alternate; }
+@keyframes site-glow { to { transform: translate(-6%, 8%) scale(1.12); } }
+.site-float { animation: site-float 6s ease-in-out infinite; }
+@keyframes site-float { 50% { translate: 0 -14px; } }
+.site-underline { transform-origin: left; animation: site-underline .9s .6s var(--ease-out-expo) both; }
+@keyframes site-underline { from { transform: scaleX(0); } }
+.site-pop { animation: pop .6s 1s var(--ease-spring) both; }
+@media (prefers-reduced-motion: reduce) { .site [data-reveal] { opacity: 1; transform: none; } .site-float, .site-glow { animation: none; } }

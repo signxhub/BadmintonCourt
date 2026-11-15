@@ -8,10 +8,18 @@ use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\ReportController;
 use App\Livewire;
 use App\Models\Court;
+use App\Support\Tenancy;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', fn () => redirect()->route(auth()->check() ? 'home' : 'login'));
+// HQ mode: the site root is the product's own site; inside a club it is the club's start page.
+Route::get('/', function () {
+    if (Tenancy::hq() && ! Tenancy::current()) {
+        return view('site.landing');
+    }
+
+    return redirect()->route(auth()->check() ? 'home' : 'login');
+})->name('root');
 Route::get('/manifest.webmanifest', ManifestController::class)->name('manifest');
 
 // Shown by rented copies whose subscription has ended.
@@ -32,7 +40,7 @@ Route::match(['get', 'post'], '/subscription', function (LicenseClient $license)
 Route::view('/offline', 'offline')->name('offline');
 
 // Public big-screen scoreboard for a TV/projector at the court.
-Route::get('/tv', function () {
+Route::middleware('club')->get('/tv', function () {
     $court = Court::main();
     if (! is_file(LiveFeed::path($court))) {
         app(LiveFeed::class)->publish($court);
@@ -43,14 +51,19 @@ Route::get('/tv', function () {
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', Livewire\Auth\Login::class)->name('login');
-    Route::get('/register', Livewire\Auth\Register::class)->name('register');
+    Route::get('/register', Livewire\Auth\Register::class)->middleware('club')->name('register');
 });
 
 Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/logout', LogoutController::class)->name('logout');
     Route::get('/pin/change', Livewire\Auth\ChangePin::class)->name('pin.change');
-    Route::post('/push/subscribe', PushSubscriptionController::class)->name('push.subscribe');
+    Route::post('/push/subscribe', PushSubscriptionController::class)->middleware('club')->name('push.subscribe');
+    Route::get('/pin/confirm', Livewire\Auth\ConfirmPin::class)->name('pin.confirm');
+    Route::get('/developer', Livewire\Developer\Licenses::class)->middleware(['hq', 'role:developer', 'pin.confirm'])->name('developer');
+});
 
+// Club pages. On the HQ root they forward to the original club's folder.
+Route::middleware(['club', 'auth', 'active'])->group(function () {
     Route::get('/home', Livewire\Member\Home::class)->name('home');
     Route::get('/profile', Livewire\Member\Profile::class)->name('profile');
     Route::get('/queue', Livewire\Member\Queue::class)->name('queue');
@@ -62,9 +75,6 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/tournaments', Livewire\Member\Tournaments::class)->name('tournaments');
     Route::get('/tournaments/{tournament}', Livewire\Member\TournamentShow::class)->name('tournaments.show');
     Route::get('/notifications', Livewire\Member\Notifications::class)->name('notifications');
-
-    Route::get('/pin/confirm', Livewire\Auth\ConfirmPin::class)->name('pin.confirm');
-    Route::get('/developer', Livewire\Developer\Licenses::class)->middleware(['role:developer', 'pin.confirm'])->name('developer');
 
     Route::prefix('admin')->name('admin.')->middleware('role:admin|manager')->group(function () {
         Route::get('/', Livewire\Admin\Dashboard::class)->name('dashboard');

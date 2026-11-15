@@ -97,6 +97,8 @@ class ClubProvisioner
         abort_unless($actor->hasRole('developer'), 403);
         abort_if(Tenancy::current() !== null, 404);
         $slug = $license->slug;
+        // The original install's own club (unprefixed tables) can't be deleted from here.
+        abort_if($slug && (Tenancy::entry($slug)['legacy'] ?? false), 403);
 
         if ($slug) {
             $prefix = Tenancy::prefix($slug);

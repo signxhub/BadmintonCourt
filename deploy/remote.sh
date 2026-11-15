@@ -86,6 +86,12 @@ if [ ! -f .env ]; then
   echo ".env created"
 fi
 [ -n "${APP_URL:-}" ] && set_env APP_URL "$APP_URL"
+# The main install runs in HQ mode: the site root is the product site, the
+# original club lives at /chaapde (see app/Domain/Licensing/HqSplit.php).
+if [ "$APP_DIR" = "$HOME/chapde" ]; then
+  set_env CHAPDE_HQ true
+  set_env CHAPDE_LANDLORD_PREFIX hq_
+fi
 # Hardened production settings are enforced on every deploy.
 set_env APP_ENV production
 set_env APP_DEBUG false
@@ -114,6 +120,7 @@ fi
 trap '"$PHP" artisan up' EXIT
 "$PHP" artisan migrate --force
 "$PHP" artisan db:seed --force
+"$PHP" artisan chapde:hq-split
 # Clubs hosted in folders (/clubone/): same code, their own tables – migrate them too.
 "$PHP" artisan chapde:clubs-run -- migrate --force
 "$PHP" artisan chapde:clubs-run -- db:seed --force

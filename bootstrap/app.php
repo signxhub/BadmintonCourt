@@ -1,10 +1,13 @@
 <?php
 
+use App\Http\Middleware\ClubSite;
 use App\Http\Middleware\EnsureActiveMember;
 use App\Http\Middleware\EnsureLicensed;
+use App\Http\Middleware\HqSite;
 use App\Http\Middleware\RequirePinConfirmation;
 use App\Http\Middleware\SecurityHeaders;
 use App\Support\Tenancy;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Bootstrap\LoadConfiguration;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -29,10 +32,14 @@ $app = Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'active' => EnsureActiveMember::class,
             'pin.confirm' => RequirePinConfirmation::class,
+            'club' => ClubSite::class,
+            'hq' => HqSite::class,
             'role' => RoleMiddleware::class,
             'permission' => PermissionMiddleware::class,
             'role_or_permission' => RoleOrPermissionMiddleware::class,
         ]);
+        // Forward old club links (/home → /chaapde/home) before asking anyone to sign in.
+        $middleware->prependToPriorityList(AuthenticatesRequests::class, ClubSite::class);
         $middleware->redirectGuestsTo(fn () => route('login'));
         $middleware->redirectUsersTo(fn () => route('home'));
     })

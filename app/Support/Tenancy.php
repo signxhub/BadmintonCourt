@@ -11,7 +11,8 @@ use Spatie\Permission\PermissionRegistrar;
 /**
  * Rented clubs live inside this one app, each under its own folder-like URL:
  *
- *   badminton.icardbangladesh.com/            → the main club (and the developer panel)
+ *   badminton.icardbangladesh.com/            → the main site (HQ: marketing, orders, developer panel)
+ *   badminton.icardbangladesh.com/chaapde/    → club "chaapde" (the original install's data, unprefixed tables)
  *   badminton.icardbangladesh.com/clubone/    → club "clubone"
  *
  * Each club gets its own copy of every table (same database, table prefix
@@ -57,12 +58,54 @@ final class Tenancy
         return self::$basePath ??= function_exists('base_path') && app()->bound('path.base') ? base_path() : dirname(__DIR__, 2);
     }
 
-    /** @return array<string, int> slug => licence id */
+    /** @return array<string, int|array{id:int, prefix?:string, legacy?:bool}> slug => licence id (or entry) */
     public static function all(?string $base = null): array
     {
         $file = self::registryPath($base);
 
         return is_file($file) ? (array) (require $file) : [];
+    }
+
+    /** @return array{id:int, prefix:?string, legacy:bool}|null */
+    public static function entry(?string $slug): ?array
+    {
+        $e = $slug ? (self::all()[$slug] ?? null) : null;
+        if ($e === null) {
+            return null;
+        }
+        $e = is_array($e) ? $e : ['id' => (int) $e];
+
+        return ['id' => (int) $e['id'], 'prefix' => $e['prefix'] ?? null, 'legacy' => (bool) ($e['legacy'] ?? false)];
+    }
+
+    public static function id(?string $slug): ?int
+    {
+        return self::entry($slug)['id'] ?? null;
+    }
+
+    /** HQ mode: the site root is the marketing site + developer panel, not a club. */
+    public static function hq(): bool
+    {
+        return (bool) config('chapde.hq');
+    }
+
+    /** Table prefix of the main site (HQ) itself, e.g. "hq_". */
+    public static function landlordPrefix(): string
+    {
+        return (string) config('chapde.landlord_prefix', '');
+    }
+
+    /** Run a query against the main site's (HQ) tables from inside a club. */
+    public static function landlord(Closure $callback): mixed
+    {
+        $db = DB::connection();
+        $before = $db->getTablePrefix();
+        $db->setTablePrefix(self::landlordPrefix());
+        try {
+            return $callback($db);
+        } finally {
+            $db->setTablePrefix($before);
+        }
     }
 
     public static function current(): ?string
@@ -74,9 +117,15 @@ final class Tenancy
     public static function prefix(?string $slug = null): string
     {
         $slug ??= self::$current;
-        $id = $slug ? (self::all()[$slug] ?? null) : null;
+        if (! $slug) {
+            return self::landlordPrefix();
+        }
+        $e = self::entry($slug);
+        if (! $e) {
+            return '';
+        }
 
-        return $id ? 'c'.$id.'_' : '';
+        return $e['prefix'] ?? 'c'.$e['id'].'_';
     }
 
     /**
@@ -113,12 +162,18 @@ final class Tenancy
     public static function apply(Application $app): void
     {
         $slug = self::$current;
+        $config = $app['config'];
+        $default = $config->get('database.default');
         if (! $slug) {
+            // HQ keeps its own tables (e.g. hq_users) apart from the original club's.
+            if ($p = (string) $config->get('chapde.landlord_prefix')) {
+                $config->set(["database.connections.{$default}.prefix" => $p, "database.connections.{$default}.prefix_indexes" => true]);
+            }
+
             return;
         }
-        $config = $app['config'];
         $root = rtrim((string) $config->get('app.url'), '/');
-        $default = $config->get('database.default');
+        $legacy = self::entry($slug)['legacy'] ?? false;
 
         $config->set([
             'chapde.tenant' => $slug,
@@ -130,12 +185,19 @@ final class Tenancy
             'session.cookie' => 'chapde_t_'.$slug.'_session',
             'session.path' => '/'.$slug,
             'session.files' => $app->storagePath('framework/sessions/t/'.$slug),
-            'filesystems.disks.public.root' => $app->storagePath('app/public/t/'.$slug),
-            'filesystems.disks.public.url' => $root.'/storage/t/'.$slug,
-            'filesystems.disks.local.root' => $app->storagePath('app/private/t/'.$slug),
-            'chapde.feed_dir' => $app->publicPath('feed/t/'.$slug),
-            'chapde.feed_url' => $root.'/feed/t/'.$slug,
         ]);
+        // The original install moved into a folder keeps its files where they always were.
+        if (! $legacy) {
+            $config->set([
+                'filesystems.disks.public.root' => $app->storagePath('app/public/t/'.$slug),
+                'filesystems.disks.public.url' => $root.'/storage/t/'.$slug,
+                'filesystems.disks.local.root' => $app->storagePath('app/private/t/'.$slug),
+                'chapde.feed_dir' => $app->publicPath('feed/t/'.$slug),
+                'chapde.feed_url' => $root.'/feed/t/'.$slug,
+            ]);
+        } else {
+            $config->set(['chapde.feed_url' => $root.'/feed']);
+        }
         foreach (['framework/sessions/t/'.$slug, 'app/public/t/'.$slug, 'app/private/t/'.$slug] as $dir) {
             @mkdir($app->storagePath($dir), 0775, true);
         }
@@ -173,7 +235,7 @@ final class Tenancy
         }
     }
 
-    /** @param  array<string, int>  $tenants */
+    /** @param  array<string, int|array>  $tenants */
     public static function write(array $tenants): void
     {
         ksort($tenants);

@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Licensing\HqSplit;
 use App\Domain\Licensing\LicenseClient;
 use App\Enums\UserStatus;
 use App\Models\User;
@@ -85,6 +86,10 @@ if (! Tenancy::current()) {
     Schedule::command('chapde:backup')->dailyAt('03:30');
     Schedule::call(fn () => app(LicenseClient::class)->refresh())->hourly()->name('license-refresh');
 }
+
+Artisan::command('chapde:hq-split', function () {
+    $this->info(app(HqSplit::class)->run());
+})->purpose('HQ mode: serve the original install as a club folder (idempotent)');
 
 Artisan::command('chapde:clubs', function () {
     foreach (array_keys(Tenancy::all()) as $slug) {

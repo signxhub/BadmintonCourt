@@ -28,10 +28,30 @@ return [
         'scoring.first_hand_single' => true,
         'scoring.last_point' => 0, // e.g. 14: at 14–14 the side that reached 14 first drops to 13
         'queue.notice_minutes' => 0,
+        // Product site (HQ mode). Editable in the developer panel → সাইট.
+        'site.name' => 'CourtPilot',
+        'site.tagline' => 'Badminton Court Manager',
+        'site.demo_url' => '/demo',
+        'site.demo_phone' => '',
+        'site.demo_pin' => '',
+        'site.whatsapp' => '',
+        'site.email' => '',
+        'site.plans' => [
+            ['key' => 'monthly', 'name' => 'মাসিক', 'price' => 1500, 'per' => 'মাস', 'note' => 'যেকোনো সময় বন্ধ করুন', 'popular' => false],
+            ['key' => 'half', 'name' => '৬ মাস', 'price' => 8000, 'per' => '৬ মাস', 'note' => '১,০০০ টাকা সাশ্রয়', 'popular' => true],
+            ['key' => 'yearly', 'name' => 'বার্ষিক', 'price' => 15000, 'per' => 'বছর', 'note' => '২ মাস ফ্রি', 'popular' => false],
+        ],
     ],
 
     // Where live score snapshots are written (served statically from public/feed).
     'feed_dir' => env('CHAPDE_FEED_DIR'),
+
+    // HQ mode: the site root becomes the product's own site (marketing, orders,
+    // developer panel) with its own tables (prefix below), and the original
+    // install's data is served as the club at /{hq_club}.
+    'hq' => (bool) env('CHAPDE_HQ', false),
+    'landlord_prefix' => env('CHAPDE_LANDLORD_PREFIX', ''),
+    'hq_club' => env('CHAPDE_HQ_CLUB', 'chaapde'),
 
     // Rented copies: set these three in .env. Leave empty on your own install (no limits).
     'license' => [
