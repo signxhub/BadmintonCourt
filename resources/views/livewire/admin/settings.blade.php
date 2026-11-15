@@ -110,6 +110,8 @@
                 </div>
                 <div><label class="label">{{ __('ui.winning_margin') }}</label><input wire:model="margin" type="number" class="input num"></div>
                 <div><label class="label">{{ __('ui.max_points') }}</label><input wire:model="max_points" type="number" class="input num">@error('max_points') <p class="field-error">{{ $message }}</p> @enderror</div>
+                <div><label class="label">{{ __('ui.last_point') }}</label><input wire:model="last_point" type="number" min="0" class="input num">
+                    <p class="text-xs text-ink-40 mt-1.5">{{ __('ui.last_point_help') }}</p>@error('last_point') <p class="field-error">{{ $message }}</p> @enderror</div>
                 <div><label class="label">{{ __('ui.shutout_points') }}</label><input wire:model="shutout_points" type="number" min="0" class="input num">
                     <p class="text-xs text-ink-40 mt-1.5">{{ __('ui.shutout_help') }}</p>@error('shutout_points') <p class="field-error">{{ $message }}</p> @enderror</div>
             </div>

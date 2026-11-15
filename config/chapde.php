@@ -26,6 +26,7 @@ return [
         'scoring.shutout_points' => 15,
         'scoring.serve_mode' => 'side_out', // side_out (service over) | rally (BWF)
         'scoring.first_hand_single' => true,
+        'scoring.last_point' => 0, // e.g. 14: at 14–14 the side that reached 14 first drops to 13
         'queue.notice_minutes' => 0,
     ],
 

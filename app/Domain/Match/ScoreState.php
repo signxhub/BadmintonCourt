@@ -48,6 +48,12 @@ final class ScoreState
     /** Side-out: this side has a single service only (first side of the game). */
     public bool $serviceOnly = false;
 
+    /** Rallies won (effective point events) – the basis for player shares and change detection. */
+    public int $rallies = 0;
+
+    /** Last-point rule cuts: [game_no => [team => count]]. */
+    public array $cuts = [];
+
     /** Latest effective point or service-over event (what undo takes back). */
     public ?int $lastEventId = null;
 
@@ -67,8 +73,15 @@ final class ScoreState
             $g = (int) $p->game_no;
             $state->games[$g] ??= ['no' => $g, 't1' => 0, 't2' => 0, 'winner' => null];
             $state->games[$g][$p->team === 1 ? 't1' : 't2']++;
+            // Last-point rule: catching up to N–N knocks the side that got to N first back to N-1.
+            $cut = $state->rules->lastPointCut($state->games[$g]['t1'], $state->games[$g]['t2'], (int) $p->team);
+            if ($cut) {
+                $state->games[$g][$cut === 1 ? 't1' : 't2']--;
+                $state->cuts[$g][$cut] = ($state->cuts[$g][$cut] ?? 0) + 1;
+            }
             $state->playerPoints[$p->credited_player_id] = ($state->playerPoints[$p->credited_player_id] ?? 0) + 1;
             $state->lastPointId = $p->id;
+            $state->rallies++;
         }
         ksort($state->games);
 
@@ -166,6 +179,9 @@ final class ScoreState
                 continue;
             }
             $score[$won]++;
+            if ($cut = $this->rules->lastPointCut($score[1], $score[2], $won)) {
+                $score[$cut]--;
+            }
             $this->lastSwap = $won === $serving;
             if ($won === $serving) {
                 $pos[$won] = ['right' => $pos[$won]['left'], 'left' => $pos[$won]['right']];
@@ -194,9 +210,10 @@ final class ScoreState
         $this->receiver = $pos[3 - $serving][$court];
     }
 
+    /** Points won in rallies (before any last-point cut), so it always grows by one per point. */
     public function totalPoints(): int
     {
-        return array_sum(array_map(fn ($g) => $g['t1'] + $g['t2'], $this->games));
+        return $this->rallies;
     }
 
     public function current(): array

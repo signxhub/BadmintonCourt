@@ -16,7 +16,7 @@ return [
     'decimal' => ':attribute সঠিক টাকার পরিমাণ হতে হবে।',
     'attributes' => [
         'name' => 'নাম', 'phone' => 'মোবাইল নম্বর', 'pin' => 'পিন', 'pin_confirmation' => 'পিন',
-        'reason' => 'কারণ', 'logo' => 'লোগো', 'avatar' => 'ছবি', 'match_fee' => 'ম্যাচ ফি', 'day_fee' => 'ডেইলী ফি',
+        'reason' => 'কারণ', 'logo' => 'লোগো', 'avatar' => 'ছবি', 'match_fee' => 'ম্যাচ ফি', 'day_fee' => 'ডেইলী ফি', 'last_point' => 'লাস্ট পয়েন্ট', 'points_per_game' => 'গেমের পয়েন্ট',
         'brand_name' => 'অ্যাপের নাম', 'brand_name_bn' => 'বাংলা নাম',
     ],
 ];

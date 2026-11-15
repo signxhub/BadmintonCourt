@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Domain\Finance\FinanceBook;
 use App\Domain\Match\ClubDayService;
+use App\Domain\Match\Commentary;
 use App\Domain\Match\LiveFeed;
 use App\Domain\Match\MatchService;
 use App\Domain\Match\QueueService;
@@ -427,6 +428,44 @@ class MatchFlowTest extends TestCase
         $m->refresh();
         $this->assertSame(1, $m->winner_team);
         $this->assertSame('manual: '.__('match.declare_by_points'), $m->end_reason);
+    }
+
+    public function test_last_point_rule_cuts_the_side_that_reached_it_first(): void
+    {
+        app(Settings::class)->set('scoring.points_per_game', 15);
+        app(Settings::class)->set('scoring.deuce', false);
+        app(Settings::class)->set('scoring.last_point', 14);
+        $admin = $this->staff();
+        $m = $this->readyMatch();
+        $this->svc()->start($m, $admin);
+        $a = $m->activePlayers()->where('team', 1)->value('user_id');
+        $c = $m->activePlayers()->where('team', 2)->value('user_id');
+        $score = fn () => ScoreState::for($m->fresh())->current();
+
+        for ($i = 0; $i < 14; $i++) {
+            $this->svc()->recordPoint($m, $a, $admin);
+        }
+        for ($i = 0; $i < 13; $i++) {
+            $this->svc()->recordPoint($m, $c, $admin);
+        }
+        $this->assertSame([14, 13], [$score()['t1'], $score()['t2']]);
+        $this->svc()->recordPoint($m, $c, $admin);       // 14–14 → team 1 got to 14 first → 13–14
+        $this->assertSame([13, 14], [$score()['t1'], $score()['t2']]);
+        $lines = Commentary::lines($m->fresh(), ScoreState::for($m->fresh()));
+        $this->assertContains('cut', array_column($lines, 'kind'));
+        $this->svc()->recordPoint($m, $a, $admin);       // 14–14 again → now team 2 drops → 14–13
+        $this->assertSame([14, 13], [$score()['t1'], $score()['t2']]);
+        $this->svc()->undo($m, $admin);                  // undo restores 13–14
+        $this->assertSame([13, 14], [$score()['t1'], $score()['t2']]);
+        $this->svc()->recordPoint($m, $a, $admin);
+        $this->svc()->recordPoint($m, $a, $admin);       // 15–13 wins
+        $s = ScoreState::for($m->fresh());
+        $this->assertSame(1, $s->winner);
+        $this->assertSame(30, $s->totalPoints());        // every rally counted for player shares
+        $this->assertSame($s->totalPoints(), array_sum($s->playerPoints));
+
+        $feed = json_decode(file_get_contents(LiveFeed::path($m->court)), true);
+        $this->assertNotEmpty($feed['live']['commentary'] ?? []);
     }
 
     public function test_shutout_15_0_ends_the_game_but_15_1_plays_on(): void
