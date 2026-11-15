@@ -60,6 +60,7 @@ return [
     'demo_open' => 'ডেমো ক্লাব খুলুন',
     'demo_tv' => 'টিভি মোড দেখুন',
     'demo_login' => 'ডেমো লগইন',
+    'demo_pin_label' => 'পিন',
 
     'pricing_kicker' => 'সহজ দাম',
     'pricing_title' => 'সব ফিচার, প্রতিটি প্ল্যানে',

@@ -32,8 +32,8 @@ return [
         'site.name' => 'CourtPilot',
         'site.tagline' => 'Badminton Court Manager',
         'site.demo_url' => '/demo',
-        'site.demo_phone' => '',
-        'site.demo_pin' => '',
+        'site.demo_phone' => '01901234567',
+        'site.demo_pin' => '334455',
         'site.whatsapp' => '',
         'site.email' => '',
         // How buyers pay for an order (shown on the order form).
