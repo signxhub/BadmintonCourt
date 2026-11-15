@@ -521,6 +521,11 @@ class MatchFlowTest extends TestCase
             }
         };
         $check($a, 'right', $c, 1, true);
+        try {
+            $this->svc()->recordPoint($m, $b, $admin);   // only the player serving now scores
+            $this->fail('partner cannot score');
+        } catch (ValidationException) {
+        }
         $this->svc()->recordPoint($m, $a, $admin);       // 1–0: A moves to the left court and serves again
         $check($a, 'left', $d, 1, true);
         try {

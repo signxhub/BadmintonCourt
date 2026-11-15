@@ -156,7 +156,7 @@ class MatchService
                 if ($state->serveNeedsSetup || ! $state->servingTeam) {
                     $this->fail('match.serve_first');
                 }
-                if ((int) $player->team !== $state->servingTeam) {
+                if ((int) $player->team !== $state->servingTeam || $playerId !== $state->server) {
                     $this->fail('match.only_serving_scores');
                 }
             }

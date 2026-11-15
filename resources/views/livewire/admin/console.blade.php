@@ -98,14 +98,6 @@
                             @endif
                             <button wire:click="changeServe" class="text-white/50 hover:text-brand shrink-0" title="{{ __('match.serve_change') }}"><x-lucide-pencil class="size-4" /></button>
                         </div>
-                        @if ($sideOut && ! $state->isDecided())
-                            {{-- Serving side lost the rally: no point, the service moves on --}}
-                            <button x-data @click="$wire.serviceOver({{ $live->id }}, crypto.randomUUID()); navigator.vibrate?.(30)"
-                                    class="btn w-full mb-4 bg-paper text-ink hover:bg-white/90 text-base">
-                                <x-lucide-hand class="size-5" /> {{ __('match.service_over') }}
-                                <span class="text-xs font-medium text-ink-60">· {{ __('match.service_over_hint') }}</span>
-                            </button>
-                        @endif
                     @endif
 
                     {{-- Running commentary for the scorer --}}
@@ -126,7 +118,7 @@
                             @php
                                 // The serving side is shown in yellow; it moves with the serve.
                                 $hi = ($state->servingTeam ?? 1) === $t;
-                                $locked = $state->isDecided() || ($sideOut && ($state->serveNeedsSetup || ($state->servingTeam && $state->servingTeam !== $t)));
+                                $locked = $state->isDecided() || ($sideOut && $state->serveNeedsSetup);
                             @endphp
                             <div class="rounded-3xl p-3 sm:p-4 transition-colors duration-500 {{ $hi ? 'bg-brand text-ink' : 'bg-white/10' }}">
                                 <div class="flex items-baseline justify-between px-1">
@@ -150,7 +142,8 @@
                                         @php $court = count($teamPlayers) > 1 ? ($courtOf[$p->user_id] ?? null) : ($state->server ? $state->serverCourt : null); @endphp
                                         <button x-data data-plus1 wire:key="pad-{{ $p->user_id }}-{{ $state->totalPoints() }}"
                                                 @click="$wire.point({{ $live->id }}, {{ $p->user_id }}, crypto.randomUUID()); $el.classList.remove('animate-pop'); void $el.offsetWidth; $el.classList.add('animate-pop')"
-                                                @disabled($locked)
+                                                {{-- Service-over scoring: only the player serving now can win the point --}}
+                                                @disabled($locked || ($sideOut && $state->server && $state->server !== $p->user_id))
                                                 class="pad-card relative w-full flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-1.5 rounded-2xl p-2.5 pr-3 text-left transition active:scale-95 disabled:opacity-40
                                                        {{ $hi ? 'bg-ink text-paper' : 'bg-paper text-ink' }}
                                                        {{ $state->server === $p->user_id ? ($hi ? 'ring-2 ring-paper' : 'ring-2 ring-brand') : '' }}
@@ -177,6 +170,14 @@
                             </div>
                         @endforeach
                     </div>
+                    @if ($sideOut && $state->server && ! $state->isDecided())
+                        {{-- Serving side lost the rally: no point, the service moves on --}}
+                        <button x-data @click="$wire.serviceOver({{ $live->id }}, crypto.randomUUID()); navigator.vibrate?.(30)"
+                                class="btn w-full mt-3 min-h-14! bg-paper text-ink hover:bg-white/90 text-lg">
+                            <x-lucide-hand class="size-6" /> {{ __('match.service_over') }}
+                            <span class="text-xs font-medium text-ink-60">· {{ __('match.service_over_hint') }}</span>
+                        </button>
+                    @endif
                     <p class="text-center text-xs text-white/50 mt-3">{{ $sideOut ? __('match.tap_scorer_side_out') : __('match.tap_scorer') }}</p>
                     @can('score.edit')
                         <p class="text-center text-xs text-white/50 mt-1">
