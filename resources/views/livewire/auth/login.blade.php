@@ -1,6 +1,6 @@
 <div class="animate-fade-up">
     <div class="mb-10">
-        <x-brand size="xl" :show-name="false" class="mb-6 animate-pop" />
+        <x-brand size="lg" class="mb-8 animate-pop" />
         <h1 class="text-4xl font-extrabold tracking-tight">{{ $step === 1 ? __('ui.welcome_title') : __('ui.enter_pin') }}</h1>
         <p class="text-ink-60 mt-2">{{ $step === 1 ? __('ui.login_subtitle') : bn_digits($phone) }}</p>
     </div>
