@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Licensing\LicenseClient;
 use App\Domain\Match\LiveFeed;
 use App\Http\Controllers\LogoutController;
 use App\Http\Controllers\ManifestController;
@@ -7,16 +8,33 @@ use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\ReportController;
 use App\Livewire;
 use App\Models\Court;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => redirect()->route(auth()->check() ? 'home' : 'login'));
 Route::get('/manifest.webmanifest', ManifestController::class)->name('manifest');
+
+// Shown by rented copies whose subscription has ended.
+Route::match(['get', 'post'], '/subscription', function (LicenseClient $license) {
+    if (! $license->enabled() || $license->allowed()) {
+        return redirect('/');
+    }
+    if (request()->isMethod('post')) {
+        RateLimiter::attempt('license-recheck', 6, fn () => $license->refresh(), 60);
+        if ($license->allowed()) {
+            return redirect('/');
+        }
+        session()->flash('toast', __('developer.still_locked'));
+    }
+
+    return view('license-locked', ['license' => $license]);
+})->name('license.locked');
 Route::view('/offline', 'offline')->name('offline');
 
 // Public big-screen scoreboard for a TV/projector at the court.
 Route::get('/tv', function () {
     $court = Court::main();
-    if (! is_file(\App\Domain\Match\LiveFeed::path($court))) {
+    if (! is_file(LiveFeed::path($court))) {
         app(LiveFeed::class)->publish($court);
     }
 
@@ -45,16 +63,21 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/tournaments/{tournament}', Livewire\Member\TournamentShow::class)->name('tournaments.show');
     Route::get('/notifications', Livewire\Member\Notifications::class)->name('notifications');
 
+    Route::get('/pin/confirm', Livewire\Auth\ConfirmPin::class)->name('pin.confirm');
+    Route::get('/developer', Livewire\Developer\Licenses::class)->middleware(['role:developer', 'pin.confirm'])->name('developer');
+
     Route::prefix('admin')->name('admin.')->middleware('role:admin|manager')->group(function () {
         Route::get('/', Livewire\Admin\Dashboard::class)->name('dashboard');
         Route::get('/console', Livewire\Admin\Console::class)->name('console');
         Route::get('/matches', Livewire\Admin\Matches::class)->name('matches');
         Route::get('/members', Livewire\Admin\Members::class)->name('members');
         Route::get('/topups', Livewire\Admin\Topups::class)->name('topups');
-        Route::get('/wallets', Livewire\Admin\Wallets::class)->name('wallets');
-        Route::get('/finance', Livewire\Admin\Finance::class)->name('finance');
-        Route::get('/reports', Livewire\Admin\Reports::class)->name('reports');
-        Route::get('/reports/download', ReportController::class)->name('reports.download');
+        Route::middleware('pin.confirm')->group(function () {
+            Route::get('/wallets', Livewire\Admin\Wallets::class)->name('wallets');
+            Route::get('/finance', Livewire\Admin\Finance::class)->name('finance');
+            Route::get('/reports', Livewire\Admin\Reports::class)->name('reports');
+            Route::get('/reports/download', ReportController::class)->name('reports.download');
+        });
         Route::get('/tournaments', Livewire\Admin\Tournaments::class)->name('tournaments');
         Route::get('/tournaments/{tournament}', Livewire\Admin\TournamentManage::class)->name('tournaments.show');
         Route::get('/inventory', Livewire\Admin\Inventory::class)->name('inventory');
@@ -62,8 +85,8 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::get('/notices', Livewire\Admin\Notices::class)->name('notices');
 
         Route::middleware('role:admin')->group(function () {
-            Route::get('/permissions', Livewire\Admin\Permissions::class)->name('permissions');
-            Route::get('/settings', Livewire\Admin\Settings::class)->name('settings');
+            Route::get('/permissions', Livewire\Admin\Permissions::class)->middleware('pin.confirm')->name('permissions');
+            Route::get('/settings', Livewire\Admin\Settings::class)->middleware('pin.confirm')->name('settings');
             Route::get('/texts', Livewire\Admin\Texts::class)->name('texts');
             Route::get('/audit', Livewire\Admin\AuditLog::class)->name('audit');
         });

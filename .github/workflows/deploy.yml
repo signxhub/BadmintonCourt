@@ -69,8 +69,7 @@ jobs:
           fi
           ssh -o BatchMode=yes server 'echo "SSH OK: $(whoami)@$(hostname)"'
 
-      - name: Upload app
-        # The server has no rsync: ship tarballs over SSH and swap the release in place.
+      - name: Package
         run: |
           tar czf /tmp/app.tgz \
             --exclude=./.git --exclude=./.github --exclude=./node_modules --exclude=./tests \
@@ -80,26 +79,26 @@ jobs:
           tar czf /tmp/public.tgz -C public --exclude=./index.php --exclude=./storage --exclude=./hot --exclude=./feed .
           ls -lh /tmp/app.tgz /tmp/public.tgz
 
-          ssh server "rm -rf '$APP_DIR.new' && mkdir -p '$APP_DIR.new' && tar xzf - -C '$APP_DIR.new'" < /tmp/app.tgz
-
-          # Keep .env, storage (uploads, logs, sessions) and the public-path pointer from the live release.
-          ssh server "A='$APP_DIR' bash -s" <<'SWAP'
-          set -e
-          mkdir -p "$A/storage"
-          [ -f "$A/.env" ] && cp -p "$A/.env" "$A.new/.env"
-          [ -f "$A/bootstrap/public_path.php" ] && cp -p "$A/bootstrap/public_path.php" "$A.new/bootstrap/public_path.php"
-          rm -rf "$A.new/storage" && mv "$A/storage" "$A.new/storage"
-          rm -rf "$A.old" && mv "$A" "$A.old" && mv "$A.new" "$A" && rm -rf "$A.old"
-          echo "Release swapped into $A"
-          SWAP
-
-          ssh server "mkdir -p '$PUBLIC_DIR' && rm -rf '$PUBLIC_DIR/build' && tar xzf - -C '$PUBLIC_DIR'" < /tmp/public.tgz
-
-      - name: Migrate & optimise
+      - name: Deploy main install (licence server)
         env:
           DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
         run: |
-          printf '%s' "$DB_PASSWORD" | ssh server "APP_DIR=$APP_DIR PUBLIC_DIR=$PUBLIC_DIR DB_NAME=$DB_NAME DB_USER=$DB_USER bash $APP_DIR/deploy/remote.sh"
+          printf 'DB_PASSWORD=%s\n' "$DB_PASSWORD" | APP_URL=https://badminton.icardbangladesh.com bash deploy/ship.sh "$APP_DIR" "$PUBLIC_DIR"
+
+      - name: Deploy rented copies
+        # One line per club in the CLIENT_TARGETS secret (see docs/RENTAL.md):
+        # app_dir|public_dir|db_name|db_user|db_password|license_key|license_secret|app_url
+        env:
+          CLIENT_TARGETS: ${{ secrets.CLIENT_TARGETS }}
+        run: |
+          [ -z "$CLIENT_TARGETS" ] && { echo "No rented copies configured"; exit 0; }
+          printf '%s\n' "$CLIENT_TARGETS" | tr -d '\r' | while IFS='|' read -r app pub db dbu dbp lkey lsec url; do
+            [ -z "$app" ] && continue
+            case "$app" in \#*) continue ;; esac
+            printf 'DB_PASSWORD=%s\nLICENSE_URL=%s\nLICENSE_KEY=%s\nLICENSE_SECRET=%s\n' "$dbp" "https://badminton.icardbangladesh.com" "$lkey" "$lsec" \
+              | DB_NAME="$db" DB_USER="$dbu" APP_URL="$url" bash deploy/ship.sh "$app" "$pub"
+            [ -n "$url" ] && curl -fsS -o /dev/null -w "$url/up: %{http_code}\n" "$url/up" || true
+          done
 
       - name: Smoke test
         run: |

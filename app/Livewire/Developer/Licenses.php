@@ -1,0 +1,144 @@
+<?php
+
+namespace App\Livewire\Developer;
+
+use App\Domain\Licensing\LicenseServer;
+use App\Models\License;
+use App\Models\LicensePayment;
+use App\Support\Settings;
+use Livewire\Attributes\Layout;
+use Livewire\Attributes\Url;
+use Livewire\Component;
+
+#[Layout('layouts.developer')]
+class Licenses extends Component
+{
+    #[Url]
+    public string $filter = 'all';
+
+    public ?int $selectedId = null;
+
+    // New club
+    public string $club_name = '';
+
+    public string $contact_name = '';
+
+    public string $contact_phone = '';
+
+    public string $domain = '';
+
+    public string $monthly_fee = '';
+
+    // Payment
+    public string $amount = '';
+
+    public int $months = 1;
+
+    public string $method = 'bkash';
+
+    public string $reference = '';
+
+    public string $note = '';
+
+    public string $expiry = '';
+
+    public string $contact = '';
+
+    public function mount(): void
+    {
+        abort_unless(auth()->user()->hasRole('developer'), 403);
+        $this->contact = (string) setting('license.contact', '');
+    }
+
+    public function create(LicenseServer $server): void
+    {
+        $data = $this->validate([
+            'club_name' => 'required|string|max:150', 'contact_name' => 'nullable|string|max:120',
+            'contact_phone' => 'nullable|string|max:20', 'domain' => 'nullable|string|max:190',
+            'monthly_fee' => 'required|numeric|min:0',
+        ]);
+        $l = $server->create($data, auth()->user());
+        $this->reset('club_name', 'contact_name', 'contact_phone', 'domain', 'monthly_fee');
+        $this->dispatch('close-modal', name: 'new-club');
+        $this->open($l->id);
+    }
+
+    public function open(int $id): void
+    {
+        $this->selectedId = $id;
+        $l = License::query()->findOrFail($id);
+        $this->amount = (string) (float) $l->monthly_fee;
+        $this->months = 1;
+        $this->reset('reference', 'note');
+        $this->expiry = $l->expires_at->toDateString();
+        $this->dispatch('open-modal', name: 'club');
+    }
+
+    public function pay(LicenseServer $server): void
+    {
+        $this->validate(['amount' => 'required|numeric|min:0', 'months' => 'required|integer|min:1|max:24', 'reference' => 'nullable|string|max:120', 'note' => 'nullable|string|max:300']);
+        $server->recordPayment($this->sel(), (string) $this->amount, $this->months, $this->method, $this->reference ?: null, $this->note ?: null, auth()->user());
+        $this->expiry = $this->sel()->expires_at->toDateString();
+        $this->reset('reference', 'note');
+        $this->dispatch('toast', message: __('developer.paid'));
+        $this->dispatch('celebrate');
+    }
+
+    public function toggle(LicenseServer $server): void
+    {
+        $l = $this->sel();
+        $server->setStatus($l, $l->status === 'active' ? 'suspended' : 'active', auth()->user());
+        $this->dispatch('toast', message: __('developer.saved'));
+    }
+
+    public function saveExpiry(LicenseServer $server): void
+    {
+        $this->validate(['expiry' => 'required|date', 'note' => 'required|string|max:300']);
+        $server->setExpiry($this->sel(), $this->expiry, auth()->user(), $this->note);
+        $this->reset('note');
+        $this->dispatch('toast', message: __('developer.saved'));
+    }
+
+    public function rotate(LicenseServer $server): void
+    {
+        $server->regenerateSecret($this->sel(), auth()->user());
+        $this->dispatch('toast', message: __('developer.secret_rotated'));
+    }
+
+    public function saveContact(Settings $settings): void
+    {
+        $this->validate(['contact' => 'nullable|string|max:150']);
+        $settings->set('license.contact', $this->contact, auth()->id());
+        $this->dispatch('toast', message: __('developer.saved'));
+    }
+
+    private function sel(): License
+    {
+        return License::query()->findOrFail($this->selectedId);
+    }
+
+    public function render()
+    {
+        $all = License::query()->orderBy('expires_at')->get();
+        $list = $all->filter(fn ($l) => match ($this->filter) {
+            'active' => $l->isActive(),
+            'expiring' => $l->isActive() && $l->daysLeft() <= 7,
+            'expired' => ! $l->isActive(),
+            default => true,
+        });
+        $active = $all->filter->isActive();
+
+        return view('livewire.developer.licenses', [
+            'licenses' => $list,
+            'stats' => [
+                'clubs' => $all->count(),
+                'active' => $active->count(),
+                'expired' => $all->count() - $active->count(),
+                'mrr' => $active->sum(fn ($l) => (float) $l->monthly_fee),
+                'month_income' => (float) LicensePayment::query()->where('created_at', '>=', now()->startOfMonth())->sum('amount'),
+            ],
+            'selected' => $this->selectedId ? License::query()->with('payments.creator')->find($this->selectedId) : null,
+            'serverUrl' => url('/'),
+        ])->title(__('developer.title'));
+    }
+}

@@ -84,6 +84,14 @@
                 <span class="size-10"></span>
             </div>
         </header>
+        @php $lic = app(\App\Domain\Licensing\LicenseClient::class); $left = $lic->enabled() ? $lic->daysLeft() : null; @endphp
+        @if ($left !== null && $left <= 7 && $user->isAdmin())
+            <div class="bg-brand text-ink px-6 py-3 text-sm font-semibold flex items-center gap-2 animate-slide-down">
+                <x-lucide-calendar-clock class="size-5 shrink-0" />
+                {{ __('developer.expiring_banner', ['days' => bn_digits(max(0, $left)), 'date' => bn_digits($lic->expiresAt()?->format('d/m/Y'))]) }}
+                @if ($lic->contact()) · {{ $lic->contact() }} @endif
+            </div>
+        @endif
         <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-10 py-6 lg:py-10 animate-page">
             {{ $slot }}
         </main>

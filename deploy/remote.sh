@@ -58,10 +58,25 @@ PHPEOF
 mkdir -p storage/app/public storage/app/backups storage/framework/{cache/data,sessions,views,testing} storage/logs bootstrap/cache "$PUBLIC_DIR/feed"
 chmod -R ug+rwX storage bootstrap/cache "$PUBLIC_DIR/feed"
 
+# --- Secrets arrive on stdin as KEY=value lines (never on the command line) ------
+SECRETS="$(cat || true)"
+secret() { printf '%s\n' "$SECRETS" | sed -n "s/^$1=//p" | head -n1; }
+DB_PASSWORD="$(secret DB_PASSWORD)"
+# Backwards compatible: a bare value on stdin is the DB password.
+[ -z "$DB_PASSWORD" ] && [ -n "$SECRETS" ] && ! printf '%s' "$SECRETS" | grep -q '=' && DB_PASSWORD="$SECRETS"
+
+set_env() { # set_env KEY VALUE  (adds or replaces a line in .env)
+  local k="$1" v="$2"
+  if grep -q "^$k=" .env; then
+    awk -v k="$k" -v v="$v" 'BEGIN{FS=OFS="="} $1==k {print k"="v; next} {print}' .env > .env.tmp && mv .env.tmp .env
+  else
+    printf '%s=%s\n' "$k" "$v" >> .env
+  fi
+}
+
 # --- .env (created once; missing keys are filled on any later run) ---------------
 if [ ! -f .env ]; then
-  DB_PASSWORD="$(cat || true)"
-  if [ -z "$DB_PASSWORD" ]; then echo "First deploy needs the DB_PASSWORD secret" >&2; exit 1; fi
+  if [ -z "$DB_PASSWORD" ]; then echo "First deploy needs the DB password" >&2; exit 1; fi
   cp .env.production.example .env
   sed -i "s#^DB_DATABASE=.*#DB_DATABASE=$DB_NAME#; s#^DB_USERNAME=.*#DB_USERNAME=$DB_USER#" .env
   # Quote the password so special characters survive.
@@ -69,6 +84,21 @@ if [ ! -f .env ]; then
   awk -v v="DB_PASSWORD=\"$ESCAPED\"" '/^DB_PASSWORD=/{print v; next} {print}' .env > .env.tmp && mv .env.tmp .env
   chmod 600 .env
   echo ".env created"
+fi
+[ -n "${APP_URL:-}" ] && set_env APP_URL "$APP_URL"
+# Hardened production settings are enforced on every deploy.
+set_env APP_ENV production
+set_env APP_DEBUG false
+set_env SESSION_SECURE_COOKIE true
+set_env SESSION_ENCRYPT true
+set_env SESSION_SAME_SITE lax
+chmod 600 .env
+# Rented copy: licence settings (your own install leaves these empty).
+LIC_KEY="$(secret LICENSE_KEY)"
+if [ -n "$LIC_KEY" ]; then
+  set_env CHAPDE_LICENSE_URL "$(secret LICENSE_URL)"
+  set_env CHAPDE_LICENSE_KEY "$LIC_KEY"
+  set_env CHAPDE_LICENSE_SECRET "$(secret LICENSE_SECRET)"
 fi
 if ! grep -q '^APP_KEY=base64:' .env; then
   "$PHP" artisan key:generate --force

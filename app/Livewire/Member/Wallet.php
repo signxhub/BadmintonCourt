@@ -8,6 +8,7 @@ use App\Enums\PaymentMethod;
 use App\Models\FreePlayGrant;
 use App\Models\TopupRequest;
 use App\Models\WalletTransaction;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
@@ -39,6 +40,14 @@ class Wallet extends Component
             'sender' => ['nullable', 'string', 'max:20'],
             'receipt' => ['nullable', 'image', 'max:8192'],
         ]);
+
+        $key = 'topup:'.auth()->id();
+        if (RateLimiter::tooManyAttempts($key, 10)) {
+            $this->addError('trxId', __('ui.too_many_requests'));
+
+            return;
+        }
+        RateLimiter::hit($key, 3600);
 
         try {
             $wallets->requestTopup(auth()->user(), (string) $this->amount, PaymentMethod::from($this->method), $this->trxId ?: null, $this->sender ?: null, $this->receipt);

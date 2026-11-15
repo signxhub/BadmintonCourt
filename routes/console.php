@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Licensing\LicenseClient;
 use App\Enums\UserStatus;
 use App\Models\User;
 use App\Rules\SecurePin;
@@ -30,6 +31,15 @@ Artisan::command('chapde:create-admin {phone} {name}', function (string $phone, 
 
     $this->info("Admin ready: {$user->name} ({$user->phone})");
 })->purpose('Create or promote an Admin account');
+
+Artisan::command('chapde:make-developer {phone}', function (string $phone) {
+    $user = User::query()->where('phone', Phone::normalize($phone))->first();
+    if (! $user || ! $user->isAdmin()) {
+        return $this->error('Create this person as an admin first (chapde:create-admin).');
+    }
+    $user->assignRole('developer');
+    $this->info("{$user->name} can now open /developer");
+})->purpose('Give an admin access to the /developer licence panel');
 
 Artisan::command('chapde:vapid', function () {
     $keys = VAPID::createVapidKeys();
@@ -69,3 +79,4 @@ Artisan::command('chapde:backup', function () {
 
 Schedule::command('queue:work --stop-when-empty --max-time=55 --tries=3')->everyMinute()->withoutOverlapping();
 Schedule::command('chapde:backup')->dailyAt('03:30');
+Schedule::call(fn () => app(LicenseClient::class)->refresh())->hourly()->name('license-refresh');

@@ -20,7 +20,7 @@ class DatabaseSeeder extends Seeder
             Permission::findOrCreate($name, 'web');
         }
 
-        foreach ([User::ROLE_ADMIN, User::ROLE_MANAGER, User::ROLE_MEMBER] as $role) {
+        foreach ([User::ROLE_ADMIN, User::ROLE_MANAGER, User::ROLE_MEMBER, 'developer'] as $role) {
             Role::findOrCreate($role, 'web');
         }
 

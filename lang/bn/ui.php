@@ -25,6 +25,13 @@ return [
     'edited' => 'পরিবর্তিত',
     'loading' => 'লোড হচ্ছে…',
     'something_wrong' => 'কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন।',
+    'error_403' => 'এই পাতায় আপনার অনুমতি নেই',
+    'error_404' => 'পাতাটি পাওয়া যায়নি',
+    'error_419' => 'সেশনের মেয়াদ শেষ — পাতাটি রিফ্রেশ করুন',
+    'error_429' => 'খুব বেশি চেষ্টা হয়েছে — একটু পরে আবার চেষ্টা করুন',
+    'error_500' => 'সার্ভারে সমস্যা হয়েছে — কিছুক্ষণ পর আবার চেষ্টা করুন',
+    'error_503' => 'আপডেট চলছে — এক মিনিট পর আবার আসুন',
+    'go_home' => 'হোমে যান',
 
     // Navigation
     'nav_home' => 'হোম',
@@ -96,6 +103,8 @@ return [
     'current_pin_wrong' => 'বর্তমান পিন ভুল।',
     'pin_changed' => 'পিন পরিবর্তন হয়েছে',
     'change_pin' => 'পিন পরিবর্তন',
+    'pin_confirm_title' => 'পিন দিয়ে নিশ্চিত করুন',
+    'pin_confirm_body' => 'টাকা-পয়সা, পারমিশন ও সেটিংসের মতো গুরুত্বপূর্ণ পাতায় ঢুকতে আবার পিন দিন। ৩০ মিনিট পর্যন্ত আর চাইবে না।',
 
     // Roles & status
     'role_admin' => 'অ্যাডমিন',
@@ -237,16 +246,25 @@ return [
 
     // Audit action labels
     'audit.auth.login' => 'লগইন',
+    'audit.auth.temp_locked' => 'ভুল পিনে সাময়িক লক',
+    'audit.auth.account_locked' => 'অ্যাকাউন্ট নিরাপত্তা-লক',
     'audit.member.registered' => 'রেজিস্ট্রেশন',
     'audit.member.approved' => 'সদস্য অনুমোদন',
     'audit.member.status_changed' => 'অবস্থা পরিবর্তন',
     'audit.member.pin_reset' => 'পিন রিসেট',
     'audit.member.pin_changed' => 'পিন পরিবর্তন',
     'audit.member.unlocked' => 'অ্যাকাউন্ট আনলক',
+    'audit.auth.pin_confirm_locked' => 'পিন নিশ্চিতকরণে বারবার ভুল',
     'audit.member.role_changed' => 'রোল পরিবর্তন',
     'audit.manager.permissions_changed' => 'পারমিশন পরিবর্তন',
     'audit.settings.updated' => 'সেটিংস পরিবর্তন',
     'audit.text.updated' => 'টেক্সট পরিবর্তন',
+    'audit.license.created' => 'লাইসেন্স তৈরি',
+    'audit.license.paid' => 'লাইসেন্স পেমেন্ট',
+    'audit.license.active' => 'লাইসেন্স চালু',
+    'audit.license.suspended' => 'লাইসেন্স বন্ধ',
+    'audit.license.expiry_changed' => 'লাইসেন্স মেয়াদ পরিবর্তন',
+    'audit.license.secret_rotated' => 'লাইসেন্স secret পরিবর্তন',
     'audit.finance.account_created' => 'অ্যাকাউন্ট তৈরি',
     'audit.finance.fund_created' => 'ফান্ড তৈরি',
     'audit.finance.recorded' => 'আর্থিক এন্ট্রি',
