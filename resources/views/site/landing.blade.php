@@ -44,7 +44,7 @@
 
     <main id="top">
         {{-- Hero --}}
-        <section class="relative pt-28 sm:pt-32 pb-16 sm:pb-24 overflow-hidden">
+        <section class="relative pt-28 sm:pt-32 pb-12 sm:pb-24 overflow-hidden">
             <div aria-hidden="true" class="absolute -top-40 -right-40 size-[38rem] rounded-full bg-brand/80 blur-3xl opacity-40 site-glow"></div>
             <div aria-hidden="true" class="absolute top-80 -left-40 size-[26rem] rounded-full bg-brand/60 blur-3xl opacity-30 site-glow [animation-delay:-6s]"></div>
             <div class="relative mx-auto max-w-6xl px-4 sm:px-6 grid lg:grid-cols-[1.05fr_.95fr] gap-12 lg:gap-6 items-center">
@@ -72,12 +72,30 @@
                         @endforeach
                     </ul>
                 </div>
-                {{-- Phones --}}
-                <div class="relative h-[470px] sm:h-[560px] max-w-md mx-auto w-full">
-                    <x-phone-mockup :src="asset('brand/screens/home.jpg')" alt="" class="absolute left-0 top-10 w-[54%] -rotate-6 site-float" />
-                    <x-phone-mockup :src="asset('brand/screens/console.jpg')" alt="" class="absolute right-0 top-0 w-[56%] rotate-[5deg] site-float [animation-delay:-3s]" />
-                    <div class="absolute -bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-2 rounded-2xl bg-ink text-paper px-4 py-2.5 shadow-2xl text-sm font-semibold whitespace-nowrap site-pop">
-                        <x-icon.shuttle class="size-5 text-brand" /> {{ __('match.say_now_serving', ['name' => 'রাফি']) }}
+                {{-- Phones on a yellow stage --}}
+                <div class="relative mx-auto w-full max-w-[30rem] aspect-[1/1.12] animate-fade-up [animation-delay:200ms]">
+                    <div aria-hidden="true" class="absolute inset-x-[3%] top-[14%] bottom-[4%] rounded-[2.5rem] bg-brand overflow-hidden">
+                        <div class="absolute inset-0 opacity-[.13] bg-[radial-gradient(circle,#000_1.2px,transparent_1.4px)] bg-[length:18px_18px]"></div>
+                        <div class="absolute -right-16 -bottom-16 size-64 rounded-full border-[28px] border-ink/10"></div>
+                        <div class="absolute -left-10 top-10 size-32 rounded-full bg-paper/30 blur-2xl"></div>
+                    </div>
+                    <x-phone-mockup :src="asset('brand/screens/console.jpg')" alt="" class="absolute right-[6%] top-[2%] w-[42%] site-float [animation-delay:-3s]" />
+                    <x-phone-mockup :src="asset('brand/screens/home.jpg')" alt="" class="absolute left-[12%] top-[5%] w-[47%] z-10 site-float" />
+
+                    {{-- Floating cards --}}
+                    <div class="absolute z-20 left-0 top-[56%] rounded-2xl bg-paper/90 backdrop-blur-xl ring-1 ring-ink/5 shadow-[0_18px_40px_-14px_rgb(0_0_0/.35)] px-3.5 py-2.5 site-pop">
+                        <p class="flex items-center gap-1.5 text-[clamp(9px,2.4vw,12px)] font-semibold text-ink-60"><span class="size-1.5 rounded-full bg-[#16a34a] animate-pulse"></span> {{ __('site.mock_live') }}</p>
+                        <p class="mt-1 flex items-baseline gap-2 font-extrabold num leading-none text-[clamp(18px,5vw,28px)]"><span>১৪</span><span class="text-ink-20 text-[.6em]">–</span><span class="text-ink-40">১২</span></p>
+                    </div>
+                    <div class="absolute z-20 right-0 bottom-[20%] w-[44%] flex items-center gap-[4%] rounded-2xl bg-ink text-paper shadow-[0_18px_40px_-14px_rgb(0_0_0/.5)] p-[3%] site-pop [animation-delay:1.2s]">
+                        <span class="grid place-items-center shrink-0 size-[clamp(28px,8vw,40px)] rounded-xl bg-brand text-ink"><x-lucide-qr-code class="size-1/2" /></span>
+                        <span class="min-w-0 leading-tight">
+                            <span class="block text-[clamp(9px,2.3vw,12px)] text-white/60 truncate">{{ __('site.mock_topup') }}</span>
+                            <span class="block font-bold num text-[clamp(13px,3.4vw,17px)]">৳৫০০</span>
+                        </span>
+                    </div>
+                    <div class="absolute z-20 left-1/2 -translate-x-1/2 bottom-0 flex items-center gap-2 rounded-full bg-paper text-ink pl-2 pr-4 py-1.5 shadow-[0_18px_40px_-14px_rgb(0_0_0/.4)] text-[clamp(11px,2.8vw,14px)] font-semibold whitespace-nowrap site-pop [animation-delay:1.4s]">
+                        <span class="grid place-items-center size-7 rounded-full bg-ink"><x-icon.shuttle class="size-4 text-brand" /></span> {{ __('match.say_now_serving', ['name' => 'রাফি']) }}
                     </div>
                 </div>
             </div>
@@ -157,10 +175,16 @@
                 </div>
                 {{-- TV in a frame --}}
                 <div class="relative" data-reveal style="--d: 120ms">
-                    <div class="rounded-[1.6rem] bg-[#121212] p-2.5 shadow-[0_40px_90px_-30px_rgb(0_0_0/.6)] rotate-[1.5deg]">
-                        <img src="{{ asset('brand/screens/tv.jpg') }}" alt="" loading="lazy" class="rounded-[1.1rem] w-full">
+                    <div aria-hidden="true" class="absolute inset-x-[8%] top-[12%] bottom-[18%] rounded-full bg-brand/50 blur-3xl"></div>
+                    <div class="relative rounded-[14px] p-[1.1%] bg-[linear-gradient(145deg,#4a4a4d,#141414_30%,#2a2a2c_70%,#3d3d40)] shadow-[0_50px_90px_-35px_rgb(0_0_0/.6),inset_0_0_0_1px_rgb(255_255_255/.1)]">
+                        <div class="relative overflow-hidden rounded-[8px] bg-black">
+                            <img src="{{ asset('brand/screens/tv.jpg') }}" alt="" loading="lazy" decoding="async" class="w-full block">
+                            <span aria-hidden="true" class="pointer-events-none absolute inset-0 bg-[linear-gradient(120deg,rgb(255_255_255/.12)_0%,transparent_35%)]"></span>
+                        </div>
                     </div>
-                    <div class="mx-auto w-28 h-3 bg-[#121212] rounded-b-2xl"></div>
+                    {{-- stand --}}
+                    <div aria-hidden="true" class="relative mx-auto w-[9%] h-5 sm:h-8 bg-[linear-gradient(90deg,#1c1c1e,#4a4a4d,#1c1c1e)]"></div>
+                    <div aria-hidden="true" class="relative mx-auto w-[34%] h-2 sm:h-2.5 rounded-full bg-[linear-gradient(90deg,#1c1c1e,#58585c,#1c1c1e)] shadow-[0_14px_24px_-8px_rgb(0_0_0/.5)]"></div>
                 </div>
             </div>
         </section>

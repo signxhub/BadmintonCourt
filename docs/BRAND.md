@@ -53,5 +53,5 @@ node scripts/brand/og-image.cjs
 ## পণ্যের ওয়েবসাইট (CourtPilot)
 - লোগো: শাটলের চিহ্ন (`public/brand/icon.svg`) + পণ্যের নাম + "BADMINTON COURT MANAGER" (`<x-site-logo>`)।
 - স্ক্রিনশট: `public/brand/screens/*.jpg` – নতুন UI হলে আবার তুলুন: `CLUB=/chaapde node scripts/brand/screens.cjs`
-- ওয়েবসাইটের ফোন মকআপ `<x-phone-mockup>` কম্পোনেন্ট – একই হাউস স্টাইল।
+- ওয়েবসাইটের ফোন মকআপ `<x-phone-mockup>` কম্পোনেন্ট – একই হাউস স্টাইল, পাতলা টাইটানিয়াম ফ্রেম ও সাইড বাটন; সবসময় সোজা (টিল্ট নয়), হলুদ স্টেজের উপর, পাশে ছোট ভাসমান কার্ড।
 - লিংক প্রিভিউ: `OG_SITE="CourtPilot" CLUB=/chaapde node scripts/brand/og-image.cjs` → `public/brand/og-site.jpg`
