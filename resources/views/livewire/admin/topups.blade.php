@@ -18,7 +18,7 @@
                 </div>
                 <dl class="grid grid-cols-2 gap-2 text-sm">
                     <div class="rounded-xl bg-ink-3 p-2.5"><dt class="text-xs text-ink-60">{{ __('wallet.method') }}</dt><dd class="font-semibold">{{ $r->method->label() }}</dd></div>
-                    <div class="rounded-xl bg-ink-3 p-2.5"><dt class="text-xs text-ink-60">{{ __('wallet.trx_id') }}</dt><dd class="font-mono font-semibold truncate">{{ $r->trx_id ?? '—' }}</dd></div>
+                    <div class="rounded-xl bg-ink-3 p-2.5"><dt class="text-xs text-ink-60">{{ __('wallet.trx_id') }}</dt><dd class="font-mono font-semibold truncate">{{ $r->trx_id ?? '–' }}</dd></div>
                     @if ($r->sender_number)<div class="rounded-xl bg-ink-3 p-2.5 col-span-2"><dt class="text-xs text-ink-60">{{ __('wallet.sender_number') }}</dt><dd class="font-semibold num">{{ $r->sender_number }}</dd></div>@endif
                 </dl>
                 @if ($r->receipt_path)

@@ -71,5 +71,5 @@ return [
     'unpublish' => 'সরিয়ে নিন',
     'no_notices' => 'কোনো নোটিশ নেই',
     'share' => 'শেয়ার',
-    'copied' => 'কপি হয়েছে — WhatsApp-এ পেস্ট করুন',
+    'copied' => 'কপি হয়েছে – WhatsApp-এ পেস্ট করুন',
 ];

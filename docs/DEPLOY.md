@@ -1,10 +1,10 @@
-# ChapDe — Deploy নির্দেশিকা (cPanel + GitHub Actions)
+# ChapDe – Deploy নির্দেশিকা (cPanel + GitHub Actions)
 
 `main` ব্রাঞ্চে push করলেই GitHub Actions নিজে থেকে:
 1. সব test চালাবে (fail করলে deploy হবে না)
 2. CSS/JS build করবে, production dependency তৈরি করবে
 3. SSH দিয়ে কোড server-এ পাঠাবে
-4. Migration, cache, cron — সব সেটআপ করবে
+4. Migration, cache, cron – সব সেটআপ করবে
 
 GitHub-এর **Actions → Deploy to cPanel → Run workflow** থেকে হাতেও চালানো যায়।
 
@@ -45,7 +45,7 @@ GitHub repo → **Settings → Secrets and variables → Actions → New reposit
 | `SSH_PASSPHRASE` | key তৈরির সময় দেওয়া Key Password |
 | `DB_PASSWORD` | ধাপ ১-এর database password |
 
-> এগুলো কখনো chat, ইমেইল বা কোডে লিখবেন না — শুধু GitHub Secrets-এ।
+> এগুলো কখনো chat, ইমেইল বা কোডে লিখবেন না – শুধু GitHub Secrets-এ।
 
 ### ৪. প্রথম Deploy
 কোড `main`-এ merge হলে deploy শুরু হবে। প্রথমবার server-এ `.env` তৈরি হবে, `APP_KEY` ও Web Push key নিজে থেকে তৈরি হবে, আর cron বসে যাবে।

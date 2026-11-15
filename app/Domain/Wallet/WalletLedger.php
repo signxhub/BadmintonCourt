@@ -47,7 +47,7 @@ class WalletLedger
 
         return DB::transaction(function () use ($user, $type, $direction, $paisa, $key, $meta) {
             if ($existing = WalletTransaction::query()->where('idempotency_key', $key)->first()) {
-                return $existing; // same request replayed — never post twice
+                return $existing; // same request replayed – never post twice
             }
 
             $this->walletFor($user);

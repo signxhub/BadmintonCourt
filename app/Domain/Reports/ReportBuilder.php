@@ -46,7 +46,7 @@ class ReportBuilder
             'matches' => (function () use ($range, $userId) {
                 $rows = GameMatch::query()->with(['activePlayers.user', 'games', 'tournament'])->whereBetween('created_at', $range)
                     ->when($userId, fn ($q) => $q->whereHas('players', fn ($p) => $p->where('user_id', $userId)))->orderBy('id')->get()
-                    ->map(fn ($m) => ['#'.$m->id, $m->created_at->format('d/m/Y H:i'), $m->tournament?->name ?? '—', $m->status->label(),
+                    ->map(fn ($m) => ['#'.$m->id, $m->created_at->format('d/m/Y H:i'), $m->tournament?->name ?? '–', $m->status->label(),
                         $m->activePlayers->where('team', 1)->map(fn ($p) => $p->user->name)->implode(', '),
                         $m->activePlayers->where('team', 2)->map(fn ($p) => $p->user->name)->implode(', '),
                         $m->games->map(fn ($g) => $g->team1_score.'-'.$g->team2_score)->implode(' '),

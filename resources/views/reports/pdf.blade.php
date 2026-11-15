@@ -10,7 +10,7 @@
     .totals td { font-weight: bold; background: #FFF6C2; }
 </style></head><body>
 <div class="head">
-    <h1>{{ brand_name() }} — {{ $report['title'] }}</h1>
+    <h1>{{ brand_name() }} – {{ $report['title'] }}</h1>
     <div class="muted">{{ $from }} → {{ $to }} · {{ __('finance.generated_at', ['date' => now()->format('d/m/Y h:i A')]) }}</div>
 </div>
 <table>
@@ -19,7 +19,7 @@
         @forelse ($report['rows'] as $row)
             <tr>@foreach ($row as $cell)<td>{{ $cell }}</td>@endforeach</tr>
         @empty
-            <tr><td colspan="{{ count($report['columns']) }}">—</td></tr>
+            <tr><td colspan="{{ count($report['columns']) }}">–</td></tr>
         @endforelse
     </tbody>
 </table>

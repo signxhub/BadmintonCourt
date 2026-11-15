@@ -8,7 +8,7 @@
         </div>
         <div class="text-right">
             <p class="text-xs font-semibold opacity-70">{{ __('match.rating') }}</p>
-            <p class="text-4xl font-bold num">{{ $r && $r->matches ? bn_digits(number_format($r->rating, 2)) : '—' }}</p>
+            <p class="text-4xl font-bold num">{{ $r && $r->matches ? bn_digits(number_format($r->rating, 2)) : '–' }}</p>
         </div>
     </div>
 
@@ -66,7 +66,7 @@
                         <span class="text-xs num text-ink-60">{{ bn_digits($row['won']) }}/{{ bn_digits($row['played']) }}</span>
                     </a>
                 @empty
-                    <p class="text-sm text-ink-40 py-2">—</p>
+                    <p class="text-sm text-ink-40 py-2">–</p>
                 @endforelse
             </div>
         @endforeach

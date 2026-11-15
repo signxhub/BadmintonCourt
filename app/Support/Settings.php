@@ -34,7 +34,7 @@ class Settings
                 return SystemSetting::query()->pluck('value', 'key')->all();
             });
         } catch (Throwable) {
-            // DB not reachable yet (fresh install) — fall back to defaults.
+            // DB not reachable yet (fresh install) – fall back to defaults.
         }
 
         return $this->loaded = array_replace(config('chapde.defaults', []), $stored);

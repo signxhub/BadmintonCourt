@@ -12,7 +12,7 @@ use Throwable;
  * Stores uploaded images as small as possible.
  *
  * The image is resized to fit $maxSize, then encoded as AVIF (when the server's
- * GD supports it), WebP and — for images without transparency — JPEG. The
+ * GD supports it), WebP and – for images without transparency – JPEG. The
  * smallest result wins, and the original file is kept whenever it is already
  * smaller, so an upload never grows (a 102 KB JPEG never becomes a 200 KB AVIF).
  * Non-images (e.g. PDF receipts) are stored unchanged.

@@ -14,7 +14,7 @@
 @source '../**/*.js';
 @source '../../app/**/*.php';
 
-/* ChapDe design tokens — Yellow #FFD300, Black #000000, White #FFFFFF */
+/* ChapDe design tokens – Yellow #FFD300, Black #000000, White #FFFFFF */
 @theme {
     --font-sans: 'Hind Siliguri', ui-sans-serif, system-ui, sans-serif;
     --color-brand: #FFD300;

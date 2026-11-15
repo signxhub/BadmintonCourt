@@ -16,7 +16,7 @@
                     <div class="flex flex-col gap-1">
                         <button wire:click="togglePin({{ $n->id }})" class="btn-icon {{ $n->is_pinned ? 'bg-brand' : '' }}" title="{{ __('ops.pin') }}"><x-lucide-pin class="size-4" /></button>
                         <button wire:click="togglePublish({{ $n->id }})" class="btn-icon" title="{{ $n->published_at ? __('ops.unpublish') : __('ops.publish_now') }}"><x-dynamic-component :component="$n->published_at ? 'lucide-eye-off' : 'lucide-send'" class="size-4" /></button>
-                        <button class="btn-icon" title="{{ __('ops.share') }}" @click="navigator.clipboard.writeText(@js('*'.$n->title."*\n\n".$n->body."\n\n— ".brand_name().' · '.url('/'))); toast(@js(__('ops.copied')))"><x-lucide-share-2 class="size-4" /></button>
+                        <button class="btn-icon" title="{{ __('ops.share') }}" @click="navigator.clipboard.writeText(@js('*'.$n->title."*\n\n".$n->body."\n\n– ".brand_name().' · '.url('/'))); toast(@js(__('ops.copied')))"><x-lucide-share-2 class="size-4" /></button>
                     </div>
                 </div>
             </div>
