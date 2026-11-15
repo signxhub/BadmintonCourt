@@ -186,6 +186,18 @@ final class Tenancy
             'session.path' => '/'.$slug,
             'session.files' => $app->storagePath('framework/sessions/t/'.$slug),
         ]);
+        // Demo club: requests are rolled back (DemoLock), so sessions and cache need
+        // their own connection to survive.
+        if ($slug === $config->get('chapde.demo_club')) {
+            // (SQLite locks the whole file during a transaction: use files there.)
+            $sqlite = $config->get("database.connections.{$default}.driver") === 'sqlite';
+            $config->set($sqlite ? ['session.driver' => 'file', 'cache.default' => 'file'] : [
+                'database.connections.demo_aux' => $config->get("database.connections.{$default}"),
+                'session.connection' => 'demo_aux',
+                'cache.stores.database.connection' => 'demo_aux',
+                'cache.stores.database.lock_connection' => 'demo_aux',
+            ]);
+        }
         // The original install moved into a folder keeps its files where they always were.
         if (! $legacy) {
             $config->set([

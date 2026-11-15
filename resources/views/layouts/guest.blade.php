@@ -3,6 +3,7 @@
 <head>@include('partials.head')</head>
 <body class="min-h-dvh bg-paper">
     <x-toasts />
+    <x-demo-banner />
     <div class="relative min-h-dvh flex flex-col overflow-hidden">
         {{-- Decorative yellow orb + floating shuttle --}}
         <div aria-hidden="true" class="pointer-events-none absolute -top-40 -right-32 size-[26rem] rounded-full bg-brand/90 blur-[2px] animate-pop"></div>

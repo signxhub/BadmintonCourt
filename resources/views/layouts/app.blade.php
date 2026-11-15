@@ -4,6 +4,7 @@
 <body class="min-h-dvh bg-paper">
     <x-splash />
     <x-toasts />
+    <x-demo-banner />
     @php $user = auth()->user(); @endphp
 
     <header class="sticky top-0 z-40 bg-paper/85 backdrop-blur-xl border-b border-ink-5 pt-[env(safe-area-inset-top)]">

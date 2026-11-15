@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Http\Middleware\RequirePinConfirmation;
 use App\Models\User;
+use App\Support\DemoGuard;
 use App\Support\Settings;
 use App\Support\Translation\OverridableLoader;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -38,6 +39,8 @@ class AppServiceProvider extends ServiceProvider
 
         // Sensitive pages keep asking for the PIN on every Livewire action too.
         Livewire::addPersistentMiddleware([RequirePinConfirmation::class]);
+        // Demo club: only the court console saves anything.
+        DemoGuard::register();
 
         View::composer('*', function ($view) {
             static $shared = null;
