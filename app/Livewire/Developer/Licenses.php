@@ -38,6 +38,9 @@ class Licenses extends Component
     /** Shown once after a club is created: where it lives and the admin's one-time PIN. */
     public ?array $created = null;
 
+    /** Typed folder (or club) name to confirm a permanent delete. */
+    public string $confirmDelete = '';
+
     public string $monthly_fee = '';
 
     // Payment
@@ -84,6 +87,22 @@ class Licenses extends Component
         $this->reset('club_name', 'contact_name', 'contact_phone', 'slug', 'monthly_fee', 'admin_name', 'admin_phone');
         $this->dispatch('close-modal', name: 'new-club');
         $this->dispatch('open-modal', name: 'club-created');
+    }
+
+    public function deleteClub(ClubProvisioner $clubs): void
+    {
+        $this->resetErrorBag('confirmDelete');
+        $l = $this->sel();
+        if (trim(mb_strtolower($this->confirmDelete)) !== mb_strtolower($l->slug ?: $l->club_name)) {
+            $this->addError('confirmDelete', __('developer.delete_mismatch', ['name' => $l->slug ?: $l->club_name]));
+
+            return;
+        }
+        $name = $l->club_name;
+        $clubs->delete($l, auth()->user());
+        $this->reset('confirmDelete', 'selectedId');
+        $this->dispatch('close-modal', name: 'club');
+        $this->dispatch('toast', message: __('developer.club_deleted', ['club' => $name]));
     }
 
     public function resetAdminPin(ClubProvisioner $clubs): void

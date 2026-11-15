@@ -12,6 +12,9 @@ use App\Support\Phone;
 use App\Support\Settings;
 use App\Support\Tenancy;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -83,6 +86,44 @@ class ClubProvisioner
         Audit::log('license.club_created', $license, ['slug' => $slug, 'admin' => $phone]);
 
         return [$license, $pin];
+    }
+
+    /**
+     * Permanently remove a club: its tables, uploads, sessions and live feed, the
+     * folder registration and the licence with its payment history.
+     */
+    public function delete(License $license, User $actor): void
+    {
+        abort_unless($actor->hasRole('developer'), 403);
+        abort_if(Tenancy::current() !== null, 404);
+        $slug = $license->slug;
+
+        if ($slug) {
+            $prefix = Tenancy::prefix($slug);
+            // Unregister first: from now on no request reaches the club.
+            $all = Tenancy::all();
+            unset($all[$slug]);
+            Tenancy::write($all);
+
+            if ($prefix !== '') {
+                // Only this app's database (the hosting account may hold other databases).
+                $db = DB::connection()->getDatabaseName();
+                $tables = collect(Schema::getTables())
+                    ->filter(fn ($t) => in_array($t['schema'] ?? null, [null, $db, 'main'], true))
+                    ->pluck('name')->filter(fn ($t) => str_starts_with($t, $prefix));
+                Schema::withoutForeignKeyConstraints(fn () => DB::connection()->withoutTablePrefix(function () use ($tables) {
+                    foreach ($tables as $t) {
+                        Schema::dropIfExists($t);
+                    }
+                }));
+            }
+            foreach ([storage_path('app/public/t/'.$slug), storage_path('app/private/t/'.$slug), storage_path('framework/sessions/t/'.$slug), public_path('feed/t/'.$slug)] as $dir) {
+                File::deleteDirectory($dir);
+            }
+        }
+
+        Audit::log('license.club_deleted', null, ['club' => $license->club_name, 'slug' => $slug, 'license_id' => $license->id]);
+        $license->delete();
     }
 
     /** Re-issue a one-time PIN for a club's admin (e.g. they forgot it before first login). */
