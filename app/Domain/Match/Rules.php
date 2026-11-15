@@ -22,7 +22,16 @@ final class Rules
         public string $serveMode = 'rally',
         // side_out: the side serving first in a game gets only one service.
         public bool $firstHandSingle = true,
+        // Last-point rule (local "লাস্ট পয়েন্ট"): when one side is on N and the other
+        // catches up to N–N, the side that reached N first drops back to N-1. 0 = off.
+        public int $lastPoint = 0,
     ) {}
+
+    /** The team that loses a point after `$scorer` made it ($a, $b), or null. */
+    public function lastPointCut(int $a, int $b, int $scorer): ?int
+    {
+        return $this->lastPoint > 0 && $a === $this->lastPoint && $b === $this->lastPoint ? 3 - $scorer : null;
+    }
 
     public function isSideOut(): bool
     {
@@ -40,6 +49,7 @@ final class Rules
             (int) setting('scoring.shutout_points'),
             setting('scoring.serve_mode', 'side_out') === 'rally' ? 'rally' : 'side_out',
             (bool) setting('scoring.first_hand_single', true),
+            (int) setting('scoring.last_point', 0),
         );
     }
 
@@ -53,6 +63,7 @@ final class Rules
             (int) ($a['shutout'] ?? 0), // matches created before this rule existed keep it off
             ($a['serve_mode'] ?? 'rally') === 'side_out' ? 'side_out' : 'rally', // older matches: rally scoring
             (bool) ($a['first_hand_single'] ?? true),
+            (int) ($a['last_point'] ?? 0),
         );
     }
 
@@ -62,6 +73,7 @@ final class Rules
             'points_per_game' => $this->pointsPerGame, 'best_of' => $this->bestOf, 'deuce' => $this->deuce,
             'margin' => $this->margin, 'max_points' => $this->maxPoints, 'shutout' => $this->shutout,
             'serve_mode' => $this->serveMode, 'first_hand_single' => $this->firstHandSingle,
+            'last_point' => $this->lastPoint,
         ];
     }
 
@@ -102,6 +114,10 @@ final class Rules
 
         if ($this->shutout > 0) {
             $text .= ' · '.__('match.shutout_rule', ['n' => bn_digits($this->shutout)]);
+        }
+
+        if ($this->lastPoint > 0) {
+            $text .= ' · '.__('match.last_point_rule', ['n' => bn_digits($this->lastPoint), 'm' => bn_digits($this->lastPoint - 1)]);
         }
 
         return $text.' · '.__('match.serve_mode_'.$this->serveMode);

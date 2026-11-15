@@ -18,7 +18,10 @@ final class Commentary
         $names = $live->activePlayers->mapWithKeys(fn ($p) => [$p->user_id => $p->user->name]);
         $name = fn (?int $id) => $names[$id] ?? '';
         $recent = $events->slice(-$limit)->values();
-        $prev = $recent->isEmpty() ? null : ScoreState::for($live, $events->where('sequence', '<', $recent->first()->sequence))->server;
+        $before = $recent->isEmpty() ? null : ScoreState::for($live, $events->where('sequence', '<', $recent->first()->sequence));
+        $prev = $before?->server;
+        $cutCount = fn (ScoreState $s) => array_sum(array_map('array_sum', $s->cuts));
+        $prevCuts = $before ? $cutCount($before) : 0;
         $lines = [];
         foreach ($recent as $e) {
             $after = ScoreState::for($live, $events->where('sequence', '<=', $e->sequence));
@@ -31,6 +34,13 @@ final class Commentary
                 'serve_over' => ['icon' => 'hand', 'kind' => 'over', 'text' => __('match.say_service_over', ['name' => $name($e->credited_player_id)])],
                 default => ['icon' => 'undo-2', 'kind' => 'undo', 'text' => __('match.say_undo')],
             };
+            if ($cutCount($after) > $prevCuts) {
+                $lostTeam = (int) ($e->team === 1 ? 2 : 1);
+                $lines[] = ['icon' => 'scissors', 'kind' => 'cut', 'text' => __('match.say_cut', [
+                    'team' => $live->teamName($lostTeam), 'score' => bn_digits($cur['t1']).'–'.bn_digits($cur['t2']),
+                ])];
+            }
+            $prevCuts = $cutCount($after);
             if ($after->server && $after->server !== $prev) {
                 $lines[] = ['icon' => 'arrow-right', 'kind' => 'serve', 'text' => __('match.say_now_serving', ['name' => $name($after->server)])];
             }
