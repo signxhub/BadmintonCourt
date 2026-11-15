@@ -95,21 +95,21 @@
         </section>
 
         {{-- Features --}}
-        <section id="features" class="py-20 sm:py-28 scroll-mt-16">
+        <section id="features" class="py-14 sm:py-28 scroll-mt-16">
             <div class="mx-auto max-w-6xl px-4 sm:px-6">
                 <div class="text-center max-w-2xl mx-auto" data-reveal>
                     <p class="text-sm font-bold uppercase tracking-[.2em] text-ink-40">{{ __('site.features_kicker') }}</p>
                     <h2 class="mt-3 text-[clamp(1.8rem,4vw,2.8rem)] font-extrabold tracking-tight">{{ __('site.features_title') }}</h2>
                 </div>
-                <div class="mt-12 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="mt-8 sm:mt-12 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                     @foreach ($features as $i => [$icon, $k])
-                        <div class="group rounded-3xl p-6 ring-1 ring-ink-10 bg-paper transition duration-300 hover:-translate-y-1 hover:shadow-[0_20px_50px_-20px_rgb(0_0_0/.25)] {{ $i === 1 ? 'bg-brand! ring-brand!' : '' }} {{ $i === 2 ? 'bg-ink! text-paper ring-ink!' : '' }}"
+                        <div class="group rounded-2xl sm:rounded-3xl p-4 sm:p-6 ring-1 ring-ink-10 bg-paper transition duration-300 hover:-translate-y-1 hover:shadow-[0_20px_50px_-20px_rgb(0_0_0/.25)] {{ $i === 1 ? 'bg-brand! ring-brand!' : '' }} {{ $i === 2 ? 'bg-ink! text-paper ring-ink!' : '' }}"
                              data-reveal style="--d: {{ $i * 60 }}ms">
-                            <span class="grid place-items-center size-12 rounded-2xl transition group-hover:scale-110 group-hover:-rotate-6 {{ $i === 2 ? 'bg-brand text-ink' : 'bg-ink text-brand' }}">
-                                <x-dynamic-component :component="'lucide-'.$icon" class="size-6" />
+                            <span class="grid place-items-center size-10 sm:size-12 rounded-xl sm:rounded-2xl transition group-hover:scale-110 group-hover:-rotate-6 {{ $i === 2 ? 'bg-brand text-ink' : 'bg-ink text-brand' }}">
+                                <x-dynamic-component :component="'lucide-'.$icon" class="size-5 sm:size-6" />
                             </span>
-                            <h3 class="mt-5 text-lg font-bold">{{ __('site.'.$k.'_t') }}</h3>
-                            <p class="mt-2 text-sm leading-relaxed {{ $i === 2 ? 'text-white/65' : 'text-ink-60' }}">{{ __('site.'.$k.'_d') }}</p>
+                            <h3 class="mt-3 sm:mt-5 text-[15px] sm:text-lg font-bold leading-snug">{{ __('site.'.$k.'_t') }}</h3>
+                            <p class="mt-1 sm:mt-2 text-xs sm:text-sm leading-relaxed {{ $i === 2 ? 'text-white/65' : 'text-ink-60' }}">{{ __('site.'.$k.'_d') }}</p>
                         </div>
                     @endforeach
                 </div>
