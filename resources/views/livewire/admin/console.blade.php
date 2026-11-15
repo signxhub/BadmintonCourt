@@ -78,7 +78,7 @@
                                 </div>
                                 <div class="mt-3 space-y-2">
                                     @foreach ($live->activePlayers->where('team', $t) as $p)
-                                        <button x-data @click="$wire.point({{ $live->id }}, {{ $p->user_id }}, crypto.randomUUID()); $el.classList.remove('animate-pop'); void $el.offsetWidth; $el.classList.add('animate-pop')"
+                                        <button x-data data-plus1 @click="$wire.point({{ $live->id }}, {{ $p->user_id }}, crypto.randomUUID()); $el.classList.remove('animate-pop'); void $el.offsetWidth; $el.classList.add('animate-pop')"
                                                 @disabled($state->isDecided())
                                                 class="w-full flex items-center gap-3 rounded-2xl px-3 py-4 text-left transition active:scale-95 disabled:opacity-40 {{ $t === 1 ? 'bg-ink text-paper' : 'bg-paper text-ink' }}">
                                             <x-avatar :user="$p->user" size="size-10" class="ring-0!" />

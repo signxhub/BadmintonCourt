@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Match\LiveFeed;
 use App\Domain\Match\MatchService;
 use App\Domain\Match\QueueService;
 use App\Domain\Match\ScoreState;
@@ -285,7 +286,7 @@ class MatchFlowTest extends TestCase
         $m = $this->readyMatch();
         $this->svc()->start($m, $admin);
         $this->play($m, [$m->activePlayers()->first()->user_id]);
-        $json = json_decode(file_get_contents(public_path('feed/court-'.$m->court_id.'.json')), true);
+        $json = json_decode(file_get_contents(LiveFeed::path($m->court)), true);
         $this->assertSame($m->id, $json['live']['id']);
         $this->assertSame(1, $json['live']['current']['t1'] + $json['live']['current']['t2']);
     }
@@ -398,7 +399,7 @@ class MatchFlowTest extends TestCase
         $this->svc()->undo($m, $admin);
         $check($d, 'right', $b);
 
-        $feed = json_decode(file_get_contents(public_path('feed/court-'.$m->court_id.'.json')), true);
+        $feed = json_decode(file_get_contents(LiveFeed::path($m->court)), true);
         $this->assertSame($d, $feed['live']['serve']['server']);
     }
 
