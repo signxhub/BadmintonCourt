@@ -94,7 +94,7 @@ Artisan::command('chapde:clubs', function () {
 
 Artisan::command('chapde:clubs-run {cmd*}', function (array $cmd) {
     // Runs an artisan command once per club, each in its own process (clean boot,
-    // the club's own tables, cache and files), e.g. `chapde:clubs-run migrate --force`.
+    // the club's own tables, cache and files), e.g. `chapde:clubs-run -- migrate --force`.
     $failed = 0;
     foreach (array_keys(Tenancy::all()) as $slug) {
         $p = new Process([PHP_BINARY, base_path('artisan'), ...$cmd], base_path(), ['CHAPDE_TENANT' => $slug], null, 600);
