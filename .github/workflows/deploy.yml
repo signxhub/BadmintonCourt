@@ -70,17 +70,30 @@ jobs:
           ssh -o BatchMode=yes server 'echo "SSH OK: $(whoami)@$(hostname)"'
 
       - name: Upload app
+        # The server has no rsync: ship tarballs over SSH and swap the release in place.
         run: |
-          ssh server "mkdir -p $APP_DIR $PUBLIC_DIR"
-          rsync -az --delete \
-            --exclude='.git/' --exclude='.github/' --exclude='node_modules/' --exclude='tests/' \
-            --exclude='/public/' --exclude='/.env' --exclude='/storage/' \
-            --exclude='/bootstrap/cache/*.php' --exclude='/bootstrap/public_path.php' \
-            --exclude='/database/database.sqlite' \
-            ./ server:$APP_DIR/
-          ssh server "mkdir -p $APP_DIR/storage"
-          rsync -az --exclude='index.php' --exclude='storage' --exclude='hot' --exclude='build/' public/ server:$PUBLIC_DIR/
-          rsync -az --delete public/build/ server:$PUBLIC_DIR/build/
+          tar czf /tmp/app.tgz \
+            --exclude=./.git --exclude=./.github --exclude=./node_modules --exclude=./tests \
+            --exclude=./public --exclude=./.env --exclude=./storage \
+            --exclude='./bootstrap/cache/*.php' --exclude=./bootstrap/public_path.php \
+            --exclude=./database/database.sqlite .
+          tar czf /tmp/public.tgz -C public --exclude=./index.php --exclude=./storage --exclude=./hot --exclude=./feed .
+          ls -lh /tmp/app.tgz /tmp/public.tgz
+
+          ssh server "rm -rf '$APP_DIR.new' && mkdir -p '$APP_DIR.new' && tar xzf - -C '$APP_DIR.new'" < /tmp/app.tgz
+
+          # Keep .env, storage (uploads, logs, sessions) and the public-path pointer from the live release.
+          ssh server "A='$APP_DIR' bash -s" <<'SWAP'
+          set -e
+          mkdir -p "$A/storage"
+          [ -f "$A/.env" ] && cp -p "$A/.env" "$A.new/.env"
+          [ -f "$A/bootstrap/public_path.php" ] && cp -p "$A/bootstrap/public_path.php" "$A.new/bootstrap/public_path.php"
+          rm -rf "$A.new/storage" && mv "$A/storage" "$A.new/storage"
+          rm -rf "$A.old" && mv "$A" "$A.old" && mv "$A.new" "$A" && rm -rf "$A.old"
+          echo "Release swapped into $A"
+          SWAP
+
+          ssh server "mkdir -p '$PUBLIC_DIR' && rm -rf '$PUBLIC_DIR/build' && tar xzf - -C '$PUBLIC_DIR'" < /tmp/public.tgz
 
       - name: Migrate & optimise
         env:
