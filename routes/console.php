@@ -1,10 +1,12 @@
 <?php
 
+use App\Domain\Demo\DemoClub;
 use App\Domain\Licensing\HqSplit;
 use App\Domain\Licensing\LicenseClient;
 use App\Enums\UserStatus;
 use App\Models\User;
 use App\Rules\SecurePin;
+use App\Support\Demo;
 use App\Support\Phone;
 use App\Support\Tenancy;
 use Illuminate\Support\Facades\Artisan;
@@ -85,6 +87,30 @@ Schedule::command('queue:work --stop-when-empty --max-time=55 --tries=3')->every
 if (! Tenancy::current()) {
     Schedule::command('chapde:backup')->dailyAt('03:30');
     Schedule::call(fn () => app(LicenseClient::class)->refresh())->hourly()->name('license-refresh');
+}
+
+Artisan::command('chapde:demo', function () {
+    // Inside the demo club: add whatever is missing. Elsewhere: hop into it.
+    if (Demo::active()) {
+        $this->info(app(DemoClub::class)->ensure());
+
+        return 0;
+    }
+    $slug = (string) config('chapde.demo_club');
+    if (! Tenancy::entry($slug)) {
+        $this->line("no demo club ({$slug}) – skipped");
+
+        return 0;
+    }
+    $p = new Process([PHP_BINARY, base_path('artisan'), 'chapde:demo'], base_path(), ['CHAPDE_TENANT' => $slug], null, 600);
+    $p->run(fn ($type, $out) => $this->getOutput()->write($out));
+
+    return $p->isSuccessful() ? 0 : 1;
+})->purpose('Fill the public demo club and keep a match playing (idempotent)');
+
+// The demo club always has a match on court.
+if (Demo::active()) {
+    Schedule::command('chapde:demo')->hourly();
 }
 
 Artisan::command('chapde:hq-split', function () {

@@ -8,7 +8,8 @@
              @click="$store.toasts.remove(t.id)">
             <span class="grid place-items-center size-7 rounded-full shrink-0" :class="t.type === 'error' ? 'bg-paper text-ink' : 'bg-brand text-ink'">
                 <template x-if="t.type === 'error'"><x-lucide-x class="size-4" stroke-width="3" /></template>
-                <template x-if="t.type !== 'error'"><x-lucide-check class="size-4" stroke-width="3" /></template>
+                <template x-if="t.type === 'demo'"><x-lucide-info class="size-4" stroke-width="3" /></template>
+                <template x-if="t.type !== 'error' && t.type !== 'demo'"><x-lucide-check class="size-4" stroke-width="3" /></template>
             </span>
             <span class="text-sm font-medium" x-text="t.message"></span>
         </div>

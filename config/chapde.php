@@ -47,6 +47,9 @@ return [
         ],
     ],
 
+    // The public demo club folder: browsable, but only the court console saves.
+    'demo_club' => env('CHAPDE_DEMO_CLUB', 'demo'),
+
     // Where live score snapshots are written (served statically from public/feed).
     'feed_dir' => env('CHAPDE_FEED_DIR'),
 

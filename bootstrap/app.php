@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\ClubSite;
+use App\Http\Middleware\DemoLock;
 use App\Http\Middleware\EnsureActiveMember;
 use App\Http\Middleware\EnsureLicensed;
 use App\Http\Middleware\HqSite;
@@ -28,6 +29,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(SecurityHeaders::class);
+        $middleware->append(DemoLock::class);
         $middleware->web(append: [EnsureLicensed::class]);
         $middleware->alias([
             'active' => EnsureActiveMember::class,

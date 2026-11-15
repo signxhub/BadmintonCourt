@@ -14,7 +14,7 @@ Alpine.store('toasts', {
     push(message, type = 'success') {
         const id = Date.now() + Math.random();
         this.items.push({ id, message, type });
-        setTimeout(() => this.remove(id), 3800);
+        setTimeout(() => this.remove(id), type === 'demo' ? 7000 : 3800);
     },
     remove(id) {
         this.items = this.items.filter((t) => t.id !== id);

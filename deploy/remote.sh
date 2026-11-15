@@ -124,6 +124,8 @@ trap '"$PHP" artisan up' EXIT
 # Clubs hosted in folders (/clubone/): same code, their own tables – migrate them too.
 "$PHP" artisan chapde:clubs-run -- migrate --force
 "$PHP" artisan chapde:clubs-run -- db:seed --force
+# The public demo club: members, wallets and a match being played.
+"$PHP" artisan chapde:demo || echo "demo data skipped"
 [ -L "$PUBLIC_DIR/storage" ] || "$PHP" artisan storage:link
 "$PHP" artisan optimize:clear
 "$PHP" artisan optimize
