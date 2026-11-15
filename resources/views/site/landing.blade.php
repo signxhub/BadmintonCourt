@@ -7,7 +7,6 @@
     $plans = (array) setting('site.plans', []);
     $demo = (string) setting('site.demo_url', '/demo');
     $demoUrl = str_starts_with($demo, 'http') ? $demo : url($demo);
-    $club = config('chapde.hq_club');
     $wa = preg_replace('/\D/', '', (string) setting('site.whatsapp'));
     $features = [
         ['list-ordered', 'f1'], ['radio', 'f2'], ['tv', 'f3'], ['wallet', 'f4'],
@@ -49,10 +48,11 @@
             <div aria-hidden="true" class="absolute top-80 -left-40 size-[26rem] rounded-full bg-brand/60 blur-3xl opacity-30 site-glow [animation-delay:-6s]"></div>
             <div class="relative mx-auto max-w-6xl px-4 sm:px-6 grid lg:grid-cols-[1.05fr_.95fr] gap-12 lg:gap-6 items-center">
                 <div class="text-center lg:text-left">
-                    <span class="inline-flex items-center gap-2 rounded-full bg-ink text-paper px-3.5 py-1.5 text-xs sm:text-sm font-semibold animate-fade-up">
-                        <span class="relative flex size-2"><span class="absolute inset-0 rounded-full bg-brand animate-ping-slow"></span><span class="relative size-2 rounded-full bg-brand"></span></span>
-                        {{ __('site.hero_badge') }}
-                    </span>
+                    <a href="#demo" class="group inline-flex items-center gap-2.5 rounded-full bg-paper/80 backdrop-blur ring-1 ring-ink-10 shadow-[0_8px_24px_-12px_rgb(0_0_0/.25)] pl-1 pr-3.5 py-1 text-sm font-semibold animate-fade-up hover:ring-ink transition">
+                        <span class="inline-flex items-center gap-1.5 rounded-full bg-ink text-brand px-2.5 py-1 text-xs font-bold"><x-lucide-sparkles class="size-3.5" /> {{ __('site.hero_badge_tag') }}</span>
+                        <span>{{ __('site.hero_badge') }}</span>
+                        <x-lucide-arrow-right class="size-4 text-ink-40 transition group-hover:translate-x-0.5 group-hover:text-ink" />
+                    </a>
                     <h1 class="mt-6 text-[clamp(2.2rem,6vw,4.2rem)] font-extrabold leading-[1.12] tracking-tight">
                         <span class="block animate-fade-up [animation-delay:80ms]">{{ __('site.hero_title_1') }}</span>
                         <span class="block animate-fade-up [animation-delay:160ms]">{{ __('site.hero_title_2') }}</span>
@@ -101,22 +101,11 @@
             </div>
         </section>
 
-        {{-- Live club strip --}}
-        <section class="bg-ink text-paper">
-            <div class="mx-auto max-w-6xl px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-3">
-                <p class="flex items-center gap-3 font-semibold text-center sm:text-left">
-                    <span class="badge-yellow"><span class="size-1.5 rounded-full bg-ink animate-pulse"></span> {{ __('site.live_badge') }}</span>
-                    {{ __('site.live_text') }}
-                </p>
-                <a href="{{ url('/'.$club) }}" class="btn-primary btn-sm">{{ __('site.live_cta') }} <x-lucide-arrow-up-right class="size-4" /></a>
-            </div>
-        </section>
-
         {{-- Features --}}
         <section id="features" class="py-14 sm:py-28 scroll-mt-16">
             <div class="mx-auto max-w-6xl px-4 sm:px-6">
                 <div class="text-center max-w-2xl mx-auto" data-reveal>
-                    <p class="text-sm font-bold uppercase tracking-[.2em] text-ink-40">{{ __('site.features_kicker') }}</p>
+                    <p class="site-kicker">{{ __('site.features_kicker') }}</p>
                     <h2 class="mt-3 text-[clamp(1.8rem,4vw,2.8rem)] font-extrabold tracking-tight">{{ __('site.features_title') }}</h2>
                 </div>
                 <div class="mt-8 sm:mt-12 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -135,22 +124,34 @@
         </section>
 
         {{-- How it works --}}
-        <section class="py-20 bg-ink-3">
-            <div class="mx-auto max-w-6xl px-4 sm:px-6">
+        <section class="relative py-20 sm:py-24 bg-ink text-paper overflow-hidden">
+            <div aria-hidden="true" class="absolute inset-0 opacity-[.07] bg-[radial-gradient(circle,#fff_1px,transparent_1.2px)] bg-[length:22px_22px]"></div>
+            <div aria-hidden="true" class="absolute -top-32 left-1/2 -translate-x-1/2 size-[34rem] rounded-full bg-brand/15 blur-3xl"></div>
+            <div class="relative mx-auto max-w-6xl px-4 sm:px-6">
                 <div class="text-center max-w-2xl mx-auto" data-reveal>
-                    <p class="text-sm font-bold uppercase tracking-[.2em] text-ink-40">{{ __('site.how_kicker') }}</p>
-                    <h2 class="mt-3 text-[clamp(1.8rem,4vw,2.8rem)] font-extrabold tracking-tight">{{ __('site.how_title') }}</h2>
+                    <p class="site-kicker site-kicker-dark">{{ __('site.how_kicker') }}</p>
+                    <h2 class="mt-4 text-[clamp(1.8rem,4vw,2.8rem)] font-extrabold tracking-tight">{{ __('site.how_title') }}</h2>
                 </div>
-                <ol class="mt-12 grid md:grid-cols-3 gap-4">
-                    @foreach ([['send', 'how_1'], ['link', 'how_2'], ['party-popper', 'how_3']] as $i => [$icon, $k])
-                        <li class="relative rounded-3xl bg-paper p-6 ring-1 ring-ink-10" data-reveal style="--d: {{ $i * 90 }}ms">
-                            <span class="absolute -top-4 left-6 grid place-items-center size-9 rounded-full bg-brand font-extrabold num ring-4 ring-ink-3">{{ bn_digits($i + 1) }}</span>
-                            <x-dynamic-component :component="'lucide-'.$icon" class="size-7 mt-2" />
-                            <h3 class="mt-4 text-lg font-bold">{{ __('site.'.$k.'_t') }}</h3>
-                            <p class="mt-1.5 text-sm text-ink-60">{{ __('site.'.$k.'_d') }}</p>
+                <ol class="relative mt-14 grid md:grid-cols-3 gap-8 md:gap-6">
+                    <span aria-hidden="true" class="hidden md:block absolute top-8 left-[17%] right-[17%] border-t-2 border-dashed border-white/15"></span>
+                    @foreach ([['credit-card', 'how_1'], ['link', 'how_2'], ['trophy', 'how_3']] as $i => [$icon, $k])
+                        <li class="relative flex md:flex-col md:items-center gap-5 md:text-center" data-reveal style="--d: {{ $i * 110 }}ms">
+                            @if ($i < 2)<span aria-hidden="true" class="md:hidden absolute left-8 top-16 -bottom-8 border-l-2 border-dashed border-white/15"></span>@endif
+                            <span class="relative shrink-0 grid place-items-center size-16 rounded-2xl bg-brand text-ink shadow-[0_0_0_8px_#000,0_0_40px_rgb(255_211_0/.35)]">
+                                <x-dynamic-component :component="'lucide-'.$icon" class="size-7" />
+                                <span class="absolute -top-2 -right-2 grid place-items-center size-7 rounded-full bg-paper text-ink text-sm font-extrabold num ring-4 ring-ink">{{ bn_digits($i + 1) }}</span>
+                            </span>
+                            <div class="pt-1 md:pt-0">
+                                <h3 class="text-xl font-bold md:mt-5">{{ __('site.'.$k.'_t') }}</h3>
+                                <p class="mt-1.5 text-white/60 leading-relaxed md:max-w-xs md:mx-auto">{{ __('site.'.$k.'_d') }}</p>
+                            </div>
                         </li>
                     @endforeach
                 </ol>
+                <div class="mt-14 flex flex-wrap justify-center gap-3" data-reveal>
+                    <a href="#order" class="btn-primary">{{ __('site.nav_order') }} <x-lucide-arrow-right class="size-5" /></a>
+                    <a href="#demo" class="btn bg-white/10 text-paper hover:bg-white/15"><x-lucide-play class="size-5" /> {{ __('site.hero_cta_demo') }}</a>
+                </div>
             </div>
         </section>
 
@@ -158,7 +159,7 @@
         <section id="demo" class="py-20 sm:py-28 scroll-mt-16 overflow-hidden">
             <div class="mx-auto max-w-6xl px-4 sm:px-6 grid lg:grid-cols-2 gap-12 items-center">
                 <div data-reveal>
-                    <p class="text-sm font-bold uppercase tracking-[.2em] text-ink-40">{{ __('site.demo_kicker') }}</p>
+                    <p class="site-kicker">{{ __('site.demo_kicker') }}</p>
                     <h2 class="mt-3 text-[clamp(1.8rem,4vw,2.8rem)] font-extrabold tracking-tight">{{ __('site.demo_title') }}</h2>
                     <p class="mt-4 text-ink-60 text-lg">{{ __('site.demo_sub') }}</p>
                     @if (setting('site.demo_phone'))
@@ -202,7 +203,7 @@
             <div aria-hidden="true" class="absolute -top-40 left-1/2 -translate-x-1/2 size-[40rem] rounded-full bg-brand/20 blur-3xl"></div>
             <div class="relative mx-auto max-w-6xl px-4 sm:px-6">
                 <div class="text-center max-w-2xl mx-auto" data-reveal>
-                    <p class="text-sm font-bold uppercase tracking-[.2em] text-brand">{{ __('site.pricing_kicker') }}</p>
+                    <p class="site-kicker site-kicker-dark">{{ __('site.pricing_kicker') }}</p>
                     <h2 class="mt-3 text-[clamp(1.8rem,4vw,2.8rem)] font-extrabold tracking-tight">{{ __('site.pricing_title') }}</h2>
                     <p class="mt-3 text-white/60">{{ __('site.pricing_sub') }}</p>
                 </div>
@@ -230,7 +231,7 @@
         <section id="faq" class="py-20 sm:py-28 scroll-mt-16">
             <div class="mx-auto max-w-3xl px-4 sm:px-6">
                 <div class="text-center" data-reveal>
-                    <p class="text-sm font-bold uppercase tracking-[.2em] text-ink-40">{{ __('site.faq_kicker') }}</p>
+                    <p class="site-kicker">{{ __('site.faq_kicker') }}</p>
                     <h2 class="mt-3 text-[clamp(1.8rem,4vw,2.8rem)] font-extrabold tracking-tight">{{ __('site.faq_title') }}</h2>
                 </div>
                 <div class="mt-10 space-y-3" x-data="{ open: 1 }">
@@ -252,7 +253,7 @@
             <div aria-hidden="true" class="absolute -right-16 -bottom-16 opacity-10"><x-icon.shuttle class="size-96 rotate-12" /></div>
             <div class="relative mx-auto max-w-6xl px-4 sm:px-6 grid lg:grid-cols-[.9fr_1.1fr] gap-10 items-start">
                 <div data-reveal>
-                    <p class="text-sm font-bold uppercase tracking-[.2em] text-ink-60">{{ __('site.order_kicker') }}</p>
+                    <p class="site-kicker site-kicker-yellow">{{ __('site.order_kicker') }}</p>
                     <h2 class="mt-3 text-[clamp(1.8rem,4vw,2.8rem)] font-extrabold tracking-tight">{{ __('site.order_title') }}</h2>
                     <p class="mt-4 text-lg text-ink-80">{{ __('site.order_sub') }}</p>
                     @if ($wa)

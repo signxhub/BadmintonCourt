@@ -105,7 +105,7 @@ class User extends Authenticatable
 
     public function avatarUrl(): ?string
     {
-        return $this->avatar_path ? asset('storage/'.$this->avatar_path) : null;
+        return $this->avatar_path ? public_url($this->avatar_path) : null;
     }
 
     public function roleLabel(): string

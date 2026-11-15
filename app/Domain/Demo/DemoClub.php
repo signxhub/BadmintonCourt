@@ -15,9 +15,11 @@ use App\Models\InventoryItem;
 use App\Models\Notice;
 use App\Models\Tournament;
 use App\Models\User;
+use App\Support\Settings;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Throwable;
 
 /**
@@ -31,6 +33,8 @@ class DemoClub
 
     public const ADMIN_PIN = '334455';
 
+    public const CLUB_NAME = 'শাটল সিটি';
+
     private const NAMES = ['তানভীর আহমেদ', 'সাকিব রহমান', 'নুসরাত জাহান', 'ফাহিম চৌধুরী', 'আরিফ হোসেন', 'মিতু আক্তার',
         'জুবায়ের ইসলাম', 'রুবেল মিয়া', 'সাদিয়া সুলতানা', 'ইমরান খান', 'রাফি হাসান', 'তাসনিম আরা'];
 
@@ -38,6 +42,7 @@ class DemoClub
 
     public function ensure(): string
     {
+        $this->brand();
         $admin = $this->admin();
         Auth::login($admin);
         try {
@@ -144,6 +149,24 @@ class DemoClub
         }
 
         return $this->queue->ordered()->count();
+    }
+
+    /** The demo has its own identity – not the ChapDe club's. */
+    private function brand(): void
+    {
+        $settings = app(Settings::class);
+        $logo = 'brand/demo-club-icon.svg';
+        if (! Storage::disk('public')->exists($logo)) {
+            Storage::disk('public')->put($logo, (string) file_get_contents(resource_path('demo/club-logo.svg')));
+        }
+        foreach (['brand.name' => self::CLUB_NAME, 'brand.name_bn' => self::CLUB_NAME, 'brand.tagline' => 'ব্যাডমিন্টন ক্লাব – ডেমো', 'brand.logo' => $logo] as $key => $value) {
+            if (setting($key) !== $value) {
+                $settings->set($key, $value);
+                if ($key === 'brand.logo') {
+                    $settings->set('brand.logo_version', (int) setting('brand.logo_version', 1) + 1);
+                }
+            }
+        }
     }
 
     private function extras(User $admin): void

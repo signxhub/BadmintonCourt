@@ -22,7 +22,7 @@
                     @if ($r->sender_number)<div class="rounded-xl bg-ink-3 p-2.5 col-span-2"><dt class="text-xs text-ink-60">{{ __('wallet.sender_number') }}</dt><dd class="font-semibold num">{{ $r->sender_number }}</dd></div>@endif
                 </dl>
                 @if ($r->receipt_path)
-                    <a href="{{ asset('storage/'.$r->receipt_path) }}" target="_blank" class="block rounded-2xl overflow-hidden ring-1 ring-ink-10"><img src="{{ asset('storage/'.$r->receipt_path) }}" class="w-full h-32 object-cover" alt=""></a>
+                    <a href="{{ public_url($r->receipt_path) }}" target="_blank" class="block rounded-2xl overflow-hidden ring-1 ring-ink-10"><img src="{{ public_url($r->receipt_path) }}" class="w-full h-32 object-cover" alt=""></a>
                 @endif
                 <p class="text-xs text-ink-40">{{ ago($r->created_at) }}@if ($r->reviewer) · {{ $r->reviewer->name }}@endif @if ($r->review_note) · {{ $r->review_note }}@endif</p>
                 @if ($r->status === 'pending')
