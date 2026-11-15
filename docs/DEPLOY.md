@@ -14,7 +14,8 @@ GitHub-এর **Actions → Deploy to cPanel → Run workflow** থেকে হ
 |---|---|
 | Laravel অ্যাপ (web root-এর বাইরে, নিরাপদ) | `/home/dctxyyca/chapde` |
 | Subdomain Document Root | `/home/dctxyyca/badminton.icardbangladesh.com` |
-| Database ও DB user | `dctxyyca_badminton` |
+| Database | `dctxyyca_badminton` |
+| DB user | `dctxyyca_badminton_admin` |
 
 Document Root-এ শুধু `index.php`, `.htaccess`, `build/`, `icons/`, `sw.js` ইত্যাদি public ফাইল থাকে। `.env` ও সব কোড বাইরে থাকে।
 
@@ -23,7 +24,7 @@ Document Root-এ শুধু `index.php`, `.htaccess`, `build/`, `icons/`, `sw
 ### ১. cPanel-এ Database
 **MySQL® Databases** →
 - Database: `dctxyyca_badminton`
-- User: `dctxyyca_badminton` (একটি শক্ত password দিন, কোথাও লিখে রাখুন)
+- User: `dctxyyca_badminton_admin` (একটি শক্ত password দিন, কোথাও লিখে রাখুন)
 - User-কে database-এ **ALL PRIVILEGES** দিন
 
 ### ২. SSH Key তৈরি

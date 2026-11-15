@@ -12,6 +12,8 @@ concurrency:
 env:
   APP_DIR: /home/dctxyyca/chapde
   PUBLIC_DIR: /home/dctxyyca/badminton.icardbangladesh.com
+  DB_NAME: dctxyyca_badminton
+  DB_USER: dctxyyca_badminton_admin
 
 jobs:
   deploy:
@@ -70,7 +72,9 @@ jobs:
         env:
           DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
         run: |
-          printf '%s' "$DB_PASSWORD" | ssh server "APP_DIR=$APP_DIR PUBLIC_DIR=$PUBLIC_DIR bash $APP_DIR/deploy/remote.sh"
+          printf '%s' "$DB_PASSWORD" | ssh server "APP_DIR=$APP_DIR PUBLIC_DIR=$PUBLIC_DIR DB_NAME=$DB_NAME DB_USER=$DB_USER bash $APP_DIR/deploy/remote.sh"
 
       - name: Smoke test
-        run: curl -fsS -o /dev/null -w '%{http_code}\n' https://badminton.icardbangladesh.com/up
+        run: |
+          curl -fsS -o /dev/null -w 'up: %{http_code}\n' https://badminton.icardbangladesh.com/up
+          curl -fsS -o /dev/null -w 'login (DB): %{http_code}\n' https://badminton.icardbangladesh.com/login

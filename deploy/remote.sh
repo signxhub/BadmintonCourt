@@ -9,18 +9,30 @@ set -euo pipefail
 APP_DIR="${APP_DIR:-$HOME/chapde}"
 PUBLIC_DIR="${PUBLIC_DIR:-$HOME/badminton.icardbangladesh.com}"
 DB_NAME="${DB_NAME:-dctxyyca_badminton}"
-DB_USER="${DB_USER:-dctxyyca_badminton}"
+DB_USER="${DB_USER:-dctxyyca_badminton_admin}"
 
 cd "$APP_DIR"
 
-# --- Pick a PHP 8.2+ CLI (cPanel/CloudLinux keep several versions) -----------
+# --- Pick a PHP 8.2+ CLI that has every extension the app needs -------------
+# (cPanel/CloudLinux keep several builds; extensions differ between them.)
+NEEDED="pdo_mysql mbstring intl bcmath gd zip fileinfo curl xml sodium openssl tokenizer ctype"
 PHP=""
-for c in /opt/alt/php83/usr/bin/php /opt/alt/php82/usr/bin/php \
-         /opt/cpanel/ea-php83/root/usr/bin/php /opt/cpanel/ea-php82/root/usr/bin/php \
-         /usr/local/bin/ea-php83 /usr/local/bin/ea-php82 "$(command -v php || true)"; do
-  if [ -n "$c" ] && [ -x "$c" ] && "$c" -r 'exit(PHP_VERSION_ID >= 80200 ? 0 : 1);' 2>/dev/null; then PHP="$c"; break; fi
+REPORT=""
+for c in /opt/cpanel/ea-php83/root/usr/bin/php /usr/local/bin/ea-php83 /opt/alt/php83/usr/bin/php \
+         /opt/cpanel/ea-php82/root/usr/bin/php /usr/local/bin/ea-php82 /opt/alt/php82/usr/bin/php \
+         "$(command -v php || true)"; do
+  [ -n "$c" ] && [ -x "$c" ] || continue
+  "$c" -r 'exit(PHP_VERSION_ID >= 80200 ? 0 : 1);' 2>/dev/null || continue
+  MODS=$("$c" -m 2>/dev/null | tr 'A-Z' 'a-z')
+  MISSING=""
+  for e in $NEEDED; do echo "$MODS" | grep -qx "$e" || MISSING="$MISSING $e"; done
+  if [ -z "$MISSING" ]; then PHP="$c"; break; fi
+  REPORT="$REPORT\n  $c → missing:$MISSING"
 done
-[ -n "$PHP" ] || { echo "No PHP >= 8.2 CLI found" >&2; exit 1; }
+if [ -z "$PHP" ]; then
+  printf "No PHP >= 8.2 CLI with all required extensions.%b\n" "$REPORT" >&2
+  exit 1
+fi
 echo "Using PHP: $PHP ($($PHP -r 'echo PHP_VERSION;'))"
 
 # --- Point Laravel at the cPanel document root -------------------------------
