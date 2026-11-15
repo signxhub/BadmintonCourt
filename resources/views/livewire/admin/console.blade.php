@@ -42,8 +42,8 @@
         @endcan
     </div>
 
-    <div class="grid xl:grid-cols-5 gap-6">
-        <div class="xl:col-span-3 space-y-6">
+    <div class="grid grid-cols-1 xl:grid-cols-5 gap-6">
+        <div class="xl:col-span-3 space-y-6 min-w-0">
             {{-- LIVE scoring pad --}}
             @if ($live)
                 @php $cur = $state->current(); $sideOut = $state->rules->isSideOut(); @endphp
@@ -252,7 +252,7 @@
         </div>
 
         {{-- Queue --}}
-        <div class="xl:col-span-2 space-y-3">
+        <div class="xl:col-span-2 space-y-3 min-w-0">
             <div class="flex items-center justify-between">
                 <h2 class="font-bold text-lg flex items-center gap-2"><x-lucide-list-ordered class="size-5" /> {{ __('match.waiting_list') }}</h2>
                 <span class="badge-black num">{{ bn_digits($entries->count()) }}</span>
