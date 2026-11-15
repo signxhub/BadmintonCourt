@@ -26,13 +26,16 @@ class Settings
 
         $stored = [];
         try {
-            $stored = Cache::rememberForever(self::CACHE_KEY, function () {
+            $read = function () {
                 if (! Schema::hasTable('system_settings')) {
                     return [];
                 }
 
                 return SystemSetting::query()->pluck('value', 'key')->all();
-            });
+            };
+            // The demo club is refreshed from the command line while visitors browse
+            // it; reading straight from the table keeps its name/logo never stale.
+            $stored = Demo::active() ? $read() : Cache::rememberForever(self::CACHE_KEY, $read);
         } catch (Throwable) {
             // DB not reachable yet (fresh install) – fall back to defaults.
         }
