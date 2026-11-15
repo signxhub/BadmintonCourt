@@ -15,7 +15,7 @@ cd "$APP_DIR"
 
 # --- Pick a PHP 8.2+ CLI that has every extension the app needs -------------
 # (cPanel/CloudLinux keep several builds; extensions differ between them.)
-NEEDED="pdo_mysql mbstring intl bcmath gd zip fileinfo curl xml sodium openssl tokenizer ctype"
+NEEDED="pdo_mysql mbstring intl bcmath gd zip fileinfo curl xml dom simplexml xmlreader xmlwriter iconv sodium openssl tokenizer ctype"
 PHP=""
 REPORT=""
 for c in /opt/cpanel/ea-php83/root/usr/bin/php /usr/local/bin/ea-php83 /opt/alt/php83/usr/bin/php \
@@ -58,7 +58,7 @@ PHPEOF
 mkdir -p storage/app/public storage/app/backups storage/framework/{cache/data,sessions,views,testing} storage/logs bootstrap/cache "$PUBLIC_DIR/feed"
 chmod -R ug+rwX storage bootstrap/cache "$PUBLIC_DIR/feed"
 
-# --- .env (first deploy only) ---------------------------------------------------
+# --- .env (created once; missing keys are filled on any later run) ---------------
 if [ ! -f .env ]; then
   DB_PASSWORD="$(cat || true)"
   if [ -z "$DB_PASSWORD" ]; then echo "First deploy needs the DB_PASSWORD secret" >&2; exit 1; fi
@@ -68,11 +68,15 @@ if [ ! -f .env ]; then
   ESCAPED=$(printf '%s' "$DB_PASSWORD" | sed -e 's/[\\"$`]/\\&/g')
   awk -v v="DB_PASSWORD=\"$ESCAPED\"" '/^DB_PASSWORD=/{print v; next} {print}' .env > .env.tmp && mv .env.tmp .env
   chmod 600 .env
+  echo ".env created"
+fi
+if ! grep -q '^APP_KEY=base64:' .env; then
   "$PHP" artisan key:generate --force
+fi
+if grep -q '^VAPID_PUBLIC_KEY=$' .env; then
   KEYS=$("$PHP" artisan chapde:vapid)
   PUB=$(echo "$KEYS" | sed -n 's/^VAPID_PUBLIC_KEY=//p'); PRIV=$(echo "$KEYS" | sed -n 's/^VAPID_PRIVATE_KEY=//p')
   sed -i "s#^VAPID_PUBLIC_KEY=.*#VAPID_PUBLIC_KEY=$PUB#; s#^VAPID_PRIVATE_KEY=.*#VAPID_PRIVATE_KEY=$PRIV#" .env
-  echo ".env created"
 fi
 
 # --- App tasks ---------------------------------------------------------------
