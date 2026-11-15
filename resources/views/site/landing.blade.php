@@ -162,10 +162,18 @@
                     <h2 class="mt-3 text-[clamp(1.8rem,4vw,2.8rem)] font-extrabold tracking-tight">{{ __('site.demo_title') }}</h2>
                     <p class="mt-4 text-ink-60 text-lg">{{ __('site.demo_sub') }}</p>
                     @if (setting('site.demo_phone'))
-                        <div class="mt-6 inline-flex items-center gap-4 rounded-2xl bg-ink-3 ring-1 ring-ink-10 px-5 py-3">
-                            <x-lucide-key-round class="size-5" />
-                            <span class="text-sm"><span class="text-ink-60">{{ __('site.demo_login') }}:</span>
-                                <span class="font-bold num">{{ setting('site.demo_phone') }}</span> · <span class="font-bold num tracking-widest">{{ setting('site.demo_pin') }}</span></span>
+                        <div class="mt-6 rounded-3xl bg-ink-3 ring-1 ring-ink-10 p-4 max-w-md" x-data>
+                            <p class="flex items-center gap-2 text-sm font-semibold"><x-lucide-key-round class="size-4" /> {{ __('site.demo_login') }}</p>
+                            <div class="mt-3 grid grid-cols-2 gap-2">
+                                @foreach ([[__('ui.phone'), (string) setting('site.demo_phone')], [__('site.demo_pin_label'), (string) setting('site.demo_pin')]] as [$label, $value])
+                                    @continue($value === '')
+                                    <button type="button" @click="navigator.clipboard.writeText(@js($value)); toast(@js(__('ops.copied')))"
+                                            class="group text-left rounded-2xl bg-paper ring-1 ring-ink-10 px-3.5 py-2.5 hover:ring-ink transition">
+                                        <span class="flex items-center justify-between text-xs text-ink-60">{{ $label }} <x-lucide-copy class="size-3.5 opacity-60 group-hover:opacity-100" /></span>
+                                        <span class="block font-bold num text-lg tracking-wider">{{ $value }}</span>
+                                    </button>
+                                @endforeach
+                            </div>
                         </div>
                     @endif
                     <div class="mt-6 flex flex-wrap gap-3">
