@@ -112,7 +112,8 @@ final class ScoreState
 
             return;
         }
-        $partner = fn (int $uid) => (int) collect($teams)->filter(fn ($t, $id) => $t === $teams[$uid] && (int) $id !== $uid)->keys()->first();
+        // Singles: the player has no partner and covers both courts.
+        $partner = fn (int $uid) => (int) (collect($teams)->filter(fn ($t, $id) => $t === $teams[$uid] && (int) $id !== $uid)->keys()->first() ?? $uid);
 
         // pos[team] = ['right' => uid, 'left' => uid]
         $pos = [

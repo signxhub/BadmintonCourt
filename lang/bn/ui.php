@@ -288,6 +288,7 @@ return [
     'audit.match.cancelled' => 'ম্যাচ বাতিল',
     'audit.match.completed' => 'ম্যাচ শেষ',
     'audit.match.formed' => 'ম্যাচ তৈরি',
+    'audit.match.manual_created' => 'ম্যাচ তৈরি (স্টাফ)',
     'audit.match.free_play_used' => 'ফ্রি প্লে ব্যবহার',
     'audit.match.player_no_show' => 'খেলোয়াড় অনুপস্থিত',
     'audit.match.player_withdrawn' => 'খেলোয়াড় সরে গেছেন',

@@ -27,6 +27,14 @@ class Console extends Component
 
     public ?int $serveServer = null;
 
+    public string $manualSearch = '';
+
+    /** @var array<int> */
+    public array $manualIds = [];
+
+    /** @var array<int> */
+    public array $manualTeamA = [];
+
     public bool $choosingServe = false;
 
     public ?int $actionMatch = null;
@@ -60,6 +68,40 @@ class Console extends Component
     public function point(int $matchId, int $playerId, string $key, MatchService $svc): void
     {
         $this->attempt(fn () => $svc->recordPoint($this->match($matchId), $playerId, auth()->user(), $key));
+    }
+
+    public function openManual(): void
+    {
+        $this->authorizeAny(['match.start']);
+        $this->reset('manualSearch', 'manualIds', 'manualTeamA');
+        $this->dispatch('open-modal', name: 'manual');
+    }
+
+    public function manualToggle(int $userId): void
+    {
+        if (in_array($userId, $this->manualIds, true)) {
+            $this->manualIds = array_values(array_diff($this->manualIds, [$userId]));
+            $this->manualTeamA = array_values(array_diff($this->manualTeamA, [$userId]));
+        } elseif (count($this->manualIds) < 4) {
+            $this->manualIds[] = $userId;
+        }
+        $this->manualSearch = '';
+    }
+
+    public function manualTeam(int $userId): void
+    {
+        $this->manualTeamA = in_array($userId, $this->manualTeamA, true)
+            ? array_values(array_diff($this->manualTeamA, [$userId]))
+            : array_slice([...$this->manualTeamA, $userId], -2);
+    }
+
+    public function createManual(bool $startNow, MatchService $svc): void
+    {
+        $team = count($this->manualIds) === 4 && count($this->manualTeamA) === 2 ? $this->manualTeamA : [];
+        if ($this->attempt(fn () => $svc->createManual($this->manualIds, $team, auth()->user(), $startNow), $startNow ? 'match.started' : 'match.manual_created')) {
+            $this->reset('manualSearch', 'manualIds', 'manualTeamA');
+            $this->dispatch('close-modal', name: 'manual');
+        }
     }
 
     public function pickServer(int $userId): void
@@ -189,6 +231,11 @@ class Console extends Component
                 ->where(fn ($q) => $q->where('name', 'like', "%{$this->search}%")->orWhere('phone', 'like', '%'.Phone::asciiDigits($this->search).'%'))
                 ->with('wallet')->limit(6)->get() : collect(),
             'actionMatchModel' => $this->actionMatch ? GameMatch::query()->with('activePlayers.user')->find($this->actionMatch) : null,
+            'manualPicked' => User::query()->with('wallet')->findMany($this->manualIds)->sortBy(fn ($u) => array_search($u->id, $this->manualIds))->values(),
+            'manualResults' => strlen($this->manualSearch) >= 1 ? User::query()->where('status', 'active')->whereNotIn('id', $this->manualIds)
+                ->where(fn ($q) => $q->where('name', 'like', "%{$this->manualSearch}%")->orWhere('phone', 'like', '%'.Phone::asciiDigits($this->manualSearch).'%'))
+                ->with('wallet')->limit(8)->get() : collect(),
+            'waitingUsers' => $queue->ordered()->take(8)->pluck('user'),
         ])->title(__('match.console_title'));
     }
 }

@@ -6,6 +6,9 @@
         </div>
         <div class="flex gap-2">
             <a href="{{ route('tv') }}" target="_blank" class="btn-outline btn-sm"><x-lucide-tv class="size-4" /> {{ __('match.tv_mode') }}</a>
+            @can('match.start')
+                <button wire:click="openManual" class="btn-primary btn-sm"><x-lucide-user-round-plus class="size-4" /> {{ __('match.manual_title') }}</button>
+            @endcan
             <button wire:click="formNext" class="btn-dark btn-sm"><x-lucide-wand-sparkles class="size-4" /> {{ __('match.form_next') }}</button>
         </div>
     </div>
@@ -117,7 +120,8 @@
                 @forelse ($pending as $m)
                     <div class="card animate-fade-up" wire:key="p-{{ $m->id }}">
                         <div class="flex items-center justify-between mb-3">
-                            <p class="font-semibold">{{ $m->tournament ? $m->tournament->name.' · '.__('tournament.stage_'.$m->stage) : __('match.match_no', ['id' => bn_digits($m->id)]) }}</p>
+                            <p class="font-semibold">{{ $m->tournament ? $m->tournament->name.' · '.__('tournament.stage_'.$m->stage) : __('match.match_no', ['id' => bn_digits($m->id)]) }}
+                                @if ($m->isSingles())<span class="badge-yellow ml-1">{{ __('match.singles') }}</span>@endif</p>
                             @if (! $m->isTournament() && isset($m->team_proposal['diff']))
                                 <span class="badge-muted num">{{ __('match.balance_diff', ['d' => bn_digits(number_format($m->team_proposal['diff'], 2))]) }}</span>
                             @endif
@@ -130,7 +134,7 @@
                                         <div class="flex items-center gap-2 py-1">
                                             <x-avatar :user="$p->user" size="size-7" />
                                             <span class="flex-1 truncate text-sm">{{ $p->user->name }}</span>
-                                            @if (! $m->isTournament())
+                                            @if (! $m->isTournament() && ! $m->isSingles())
                                                 @can('queue.edit')
                                                     <button wire:click="ask('replace', {{ $m->id }}, {{ $p->user_id }})" class="text-ink-40 hover:text-ink" title="{{ __('match.mark_no_show') }}"><x-lucide-user-x class="size-4" /></button>
                                                 @endcan
@@ -146,7 +150,7 @@
                             @endcan
                             @if (! $m->isTournament())
                                 @can('match.team_override')
-                                    <button wire:click="ask('teams', {{ $m->id }})" class="btn-outline"><x-lucide-shuffle class="size-4" /> {{ __('match.override_teams') }}</button>
+                                    @if (! $m->isSingles())<button wire:click="ask('teams', {{ $m->id }})" class="btn-outline"><x-lucide-shuffle class="size-4" /> {{ __('match.override_teams') }}</button>@endif
                                 @endcan
                                 @can('queue.edit')
                                     <button wire:click="ask('cancel', {{ $m->id }})" class="btn-ghost"><x-lucide-x class="size-4" /> {{ __('match.cancel_match') }}</button>
@@ -217,6 +221,55 @@
             </form>
         </x-modal>
     @endforeach
+    <x-modal name="manual" :title="__('match.manual_title')" max-width="max-w-lg">
+        <div class="space-y-4">
+            <p class="text-sm text-ink-60">{{ __('match.manual_help') }}</p>
+
+            {{-- Picked players --}}
+            <div>
+                <div class="flex items-center justify-between mb-2">
+                    <p class="label mb-0!">{{ __('match.manual_pick', ['n' => bn_digits(count($manualIds))]) }}</p>
+                    @if (count($manualIds) === 2)<span class="badge-yellow">{{ __('match.singles') }}</span>@elseif (count($manualIds) === 4)<span class="badge-black">{{ __('match.doubles') }}</span>@endif
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    @foreach ($manualPicked as $u)
+                        @php $inA = in_array($u->id, $manualTeamA, true); @endphp
+                        <div wire:key="mp-{{ $u->id }}" class="flex items-center gap-2 rounded-2xl px-2 py-2 ring-1 animate-pop {{ count($manualIds) === 4 && $inA ? 'bg-brand ring-brand' : 'ring-ink-10' }}">
+                            <button type="button" @if (count($manualIds) === 4) wire:click="manualTeam({{ $u->id }})" @endif class="flex-1 min-w-0 flex items-center gap-2 text-left">
+                                <x-avatar :user="$u" size="size-8" />
+                                <span class="min-w-0"><span class="block text-sm font-semibold truncate">{{ $u->name }}</span>
+                                    <span class="block text-[11px] text-ink-60 num">{{ taka($u->walletBalance()) }}@if (count($manualIds) === 4) · {{ $inA ? __('match.team_a') : __('match.team_b') }}@endif</span></span>
+                            </button>
+                            <button type="button" wire:click="manualToggle({{ $u->id }})" class="text-ink-40 hover:text-ink"><x-lucide-x class="size-4" /></button>
+                        </div>
+                    @endforeach
+                </div>
+                @if (count($manualIds) === 4)
+                    <p class="text-xs text-ink-60 mt-2">{{ __('match.manual_teams') }}</p>
+                @endif
+            </div>
+
+            @if (count($manualIds) < 4)
+                <div>
+                    <div class="relative">
+                        <x-lucide-search class="absolute left-4 top-1/2 -translate-y-1/2 size-5 text-ink-40" />
+                        <input wire:model.live.debounce.250ms="manualSearch" class="input pl-12" placeholder="{{ __('ui.search_placeholder') }}">
+                    </div>
+                    <div class="mt-2 flex flex-wrap gap-2">
+                        @foreach ($manualSearch !== '' ? $manualResults : $waitingUsers->whereNotIn('id', $manualIds) as $u)
+                            <button type="button" wire:key="mr-{{ $u->id }}" wire:click="manualToggle({{ $u->id }})" class="chip"><x-avatar :user="$u" size="size-6" class="ring-0!" /> {{ $u->name }}</button>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+
+            <div class="grid grid-cols-2 gap-2">
+                <button wire:click="createManual(true)" @disabled(! in_array(count($manualIds), [2, 4])) class="btn-primary"><x-lucide-play class="size-5" /> {{ __('match.manual_start') }}</button>
+                <button wire:click="createManual(false)" @disabled(! in_array(count($manualIds), [2, 4])) class="btn-outline">{{ __('match.manual_create') }}</button>
+            </div>
+        </div>
+    </x-modal>
+
     <x-modal name="declare" :title="__('match.declare_winner')">
         <div class="space-y-3">
             <p class="text-sm text-ink-60">{{ __('match.declare_help') }}</p>
