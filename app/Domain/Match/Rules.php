@@ -22,15 +22,17 @@ final class Rules
         public string $serveMode = 'rally',
         // side_out: the side serving first in a game gets only one service.
         public bool $firstHandSingle = true,
-        // Last-point rule (local "লাস্ট পয়েন্ট"): when one side is on N and the other
-        // catches up to N–N, the side that reached N first drops back to N-1. 0 = off.
+        // Last-point rule (local "লাস্ট পয়েন্ট"): while one side is on N, any point the
+        // other side wins knocks it back to N-1, whatever the other side's score. 0 = off.
         public int $lastPoint = 0,
     ) {}
 
     /** The team that loses a point after `$scorer` made it ($a, $b), or null. */
     public function lastPointCut(int $a, int $b, int $scorer): ?int
     {
-        return $this->lastPoint > 0 && $a === $this->lastPoint && $b === $this->lastPoint ? 3 - $scorer : null;
+        $other = 3 - $scorer;
+
+        return $this->lastPoint > 0 && ($other === 1 ? $a : $b) === $this->lastPoint ? $other : null;
     }
 
     public function isSideOut(): bool

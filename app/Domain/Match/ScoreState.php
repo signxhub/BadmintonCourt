@@ -73,7 +73,7 @@ final class ScoreState
             $g = (int) $p->game_no;
             $state->games[$g] ??= ['no' => $g, 't1' => 0, 't2' => 0, 'winner' => null];
             $state->games[$g][$p->team === 1 ? 't1' : 't2']++;
-            // Last-point rule: catching up to N–N knocks the side that got to N first back to N-1.
+            // Last-point rule: a point against a side sitting on N knocks it back to N-1.
             $cut = $state->rules->lastPointCut($state->games[$g]['t1'], $state->games[$g]['t2'], (int) $p->team);
             if ($cut) {
                 $state->games[$g][$cut === 1 ? 't1' : 't2']--;
