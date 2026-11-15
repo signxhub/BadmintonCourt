@@ -35,6 +35,15 @@ final class Tenancy
         return $custom ? (str_starts_with($custom, '/') ? $custom : $base.'/'.$custom) : $base.'/storage/app/tenants.php';
     }
 
+    /** Server variables that make the app see itself mounted at /{slug}. */
+    public static function mountServer(array $server, string $slug, string $base): array
+    {
+        $server['SCRIPT_NAME'] = $server['PHP_SELF'] = '/'.$slug;
+        $server['SCRIPT_FILENAME'] = dirname($server['SCRIPT_FILENAME'] ?? $base.'/public/index.php').'/'.$slug;
+
+        return $server;
+    }
+
     /** The club a request URL belongs to: its first path segment, if that is a club. */
     public static function slugFromUri(string $uri, array $tenants): ?string
     {
@@ -84,14 +93,12 @@ final class Tenancy
         if (! $slug && PHP_SAPI !== 'cli' && isset($_SERVER['REQUEST_URI'])) {
             if ($first = self::slugFromUri($_SERVER['REQUEST_URI'], $tenants)) {
                 $slug = $first;
-                // "/clubone" is the club's home page (the web server strips the trailing slash).
-                if (parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) === '/'.$slug) {
-                    $qs = parse_url($_SERVER['REQUEST_URI'], PHP_URL_QUERY);
-                    $_SERVER['REQUEST_URI'] = '/'.$slug.'/'.($qs ? '?'.$qs : '');
-                }
                 // Laravel then sees "/clubone" as its base path: routes match the rest
-                // of the URL and every generated link keeps the folder.
-                $_SERVER['SCRIPT_NAME'] = $_SERVER['PHP_SELF'] = '/'.$slug.'/'.basename($_SERVER['SCRIPT_FILENAME'] ?? 'index.php');
+                // of the URL and every generated link keeps the folder. The script is
+                // declared as "/clubone" itself so that the bare "/clubone" (the web
+                // server and Laravel's route matching both strip trailing slashes)
+                // still resolves to the club's home page.
+                $_SERVER = self::mountServer($_SERVER, $slug, $base);
             }
         }
 
