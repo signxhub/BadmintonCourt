@@ -3,6 +3,7 @@
 namespace App\Livewire\Site;
 
 use App\Models\Order;
+use App\Support\EmvQr;
 use App\Support\Phone;
 use App\Support\Tenancy;
 use Illuminate\Support\Facades\RateLimiter;
@@ -29,6 +30,15 @@ class OrderForm extends Component
 
     public string $message = '';
 
+    /** 1 = details, 2 = payment */
+    public int $step = 1;
+
+    public string $method = '';
+
+    public string $trx_id = '';
+
+    public string $sender = '';
+
     /** Honeypot: people never see or fill it. */
     public string $website = '';
 
@@ -48,11 +58,46 @@ class OrderForm extends Component
         $this->plan = $key;
     }
 
-    public function submit(): void
+    /** Payment options the developer has set up: bkash, nagad, bangla_qr. */
+    public static function methods(): array
+    {
+        return array_values(array_filter([
+            setting('site.pay_bkash') ? 'bkash' : null,
+            setting('site.pay_nagad') ? 'nagad' : null,
+            EmvQr::isValid(setting('site.bangla_qr')) ? 'bangla_qr' : null,
+        ]));
+    }
+
+    private function chosenPlan(): ?array
+    {
+        return collect((array) setting('site.plans', []))->firstWhere('key', $this->plan);
+    }
+
+    /** Step 1 → 2: details are fine, now pay. */
+    public function next(): void
     {
         abort_if(Tenancy::current() !== null, 404);
+        if (! $this->validDetails()) {
+            return;
+        }
+        if (! $this->chosenPlan()) {
+            $this->addError('plan', __('site.choose_a_plan'));
+
+            return;
+        }
+        $this->method = $this->method ?: (self::methods()[0] ?? '');
+        $this->step = 2;
+    }
+
+    public function back(): void
+    {
+        $this->step = 1;
+    }
+
+    private function validDetails(): bool
+    {
         $this->slug = strtolower(trim($this->slug));
-        $data = $this->validate([
+        $this->validate([
             'club_name' => 'required|string|min:2|max:150',
             'area' => 'nullable|string|max:190',
             'contact_name' => 'required|string|min:2|max:120',
@@ -64,11 +109,35 @@ class OrderForm extends Component
         ], [], [
             'club_name' => __('site.f_club'), 'contact_name' => __('site.f_name'), 'phone' => __('ui.phone'), 'slug' => __('site.f_slug'),
         ]);
-        $phone = Phone::normalize($data['phone']);
-        if (! Phone::isValid($phone)) {
+        if (! Phone::isValid(Phone::normalize($this->phone))) {
             $this->addError('phone', __('ui.phone_invalid'));
 
+            return false;
+        }
+
+        return true;
+    }
+
+    public function submit(): void
+    {
+        abort_if(Tenancy::current() !== null, 404);
+        if (! $this->validDetails() || ! ($plan = $this->chosenPlan())) {
+            $this->step = 1;
+
             return;
+        }
+        $methods = self::methods();
+        if ($methods) {
+            $this->validate([
+                'method' => ['required', 'in:'.implode(',', $methods)],
+                'trx_id' => ['required', 'string', 'min:4', 'max:60'],
+                'sender' => ['nullable', 'string', 'max:20'],
+            ], [], ['trx_id' => __('wallet.trx_id')]);
+            if (Order::query()->where('method', $this->method)->where('trx_id', strtoupper(trim($this->trx_id)))->exists()) {
+                $this->addError('trx_id', __('site.trx_used'));
+
+                return;
+            }
         }
         if ($this->website !== '') { // bots
             $this->sent = true;
@@ -83,13 +152,27 @@ class OrderForm extends Component
         }
         RateLimiter::hit($key, 3600);
 
-        Order::query()->create(['phone' => $phone, 'ip' => request()->ip(), 'status' => 'new'] + array_map(fn ($v) => $v === '' ? null : $v, $data));
+        Order::query()->create([
+            'club_name' => trim($this->club_name), 'area' => trim($this->area) ?: null, 'contact_name' => trim($this->contact_name),
+            'phone' => Phone::normalize($this->phone), 'email' => trim($this->email) ?: null, 'slug' => $this->slug ?: null,
+            'message' => trim($this->message) ?: null, 'plan' => $plan['key'], 'amount' => $plan['price'], 'months' => (int) ($plan['months'] ?? 1),
+            'method' => $methods ? $this->method : null, 'trx_id' => $methods ? strtoupper(trim($this->trx_id)) : null,
+            'sender' => trim($this->sender) ?: null, 'status' => 'pending', 'ip' => request()->ip(),
+        ]);
         $this->sent = true;
         $this->dispatch('celebrate');
     }
 
     public function render()
     {
-        return view('livewire.site.order-form', ['plans' => (array) setting('site.plans', [])]);
+        $plan = $this->chosenPlan();
+        $qr = null;
+        if ($this->step === 2 && $plan && $this->method === 'bangla_qr' && EmvQr::isValid(setting('site.bangla_qr'))) {
+            $qr = EmvQr::parse(setting('site.bangla_qr'))->withAmount($plan['price']);
+        }
+
+        return view('livewire.site.order-form', [
+            'plans' => (array) setting('site.plans', []), 'chosen' => $plan, 'methods' => self::methods(), 'qr' => $qr,
+        ]);
     }
 }

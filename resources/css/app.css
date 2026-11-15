@@ -394,3 +394,5 @@ input[type='datetime-local']::-webkit-calendar-picker-indicator { margin-left: a
 @keyframes site-underline { from { transform: scaleX(0); } }
 .site-pop { animation: pop .6s 1s var(--ease-spring) both; }
 @media (prefers-reduced-motion: reduce) { .site [data-reveal] { opacity: 1; transform: none; } .site-float, .site-glow { animation: none; } }
+.site-nudge { animation: site-nudge 3.5s ease-in-out infinite 2s; }
+@keyframes site-nudge { 0%, 86%, 100% { transform: none; } 90% { transform: translateY(-4px) scale(1.04); } 95% { transform: translateY(1px); } }

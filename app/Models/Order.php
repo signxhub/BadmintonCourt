@@ -10,7 +10,10 @@ class Order extends Model
 {
     protected $guarded = [];
 
-    public const STATUSES = ['new', 'contacted', 'converted', 'rejected'];
+    /** pending = payment sent, not yet checked · paid = payment verified · converted = club made. */
+    public const STATUSES = ['pending', 'paid', 'converted', 'rejected', 'new', 'contacted'];
+
+    protected $casts = ['amount' => 'decimal:2', 'verified_at' => 'datetime'];
 
     public function license(): BelongsTo
     {
