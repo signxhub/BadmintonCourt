@@ -9,5 +9,6 @@
 <link rel="manifest" href="{{ route('manifest') }}">
 <link rel="icon" href="{{ $brandLogo ?? asset('favicon.svg') }}">
 <link rel="apple-touch-icon" href="{{ $brandLogo ?? asset('icons/apple-touch-icon.png') }}">
+@if (config("services.vapid.public_key"))<meta name="vapid-key" content="{{ config("services.vapid.public_key") }}">@endif
 @vite(['resources/css/app.css', 'resources/js/app.js'])
 @livewireStyles

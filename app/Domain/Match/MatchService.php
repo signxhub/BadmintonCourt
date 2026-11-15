@@ -1,0 +1,415 @@
+<?php
+
+namespace App\Domain\Match;
+
+use App\Domain\Notify\Notifier;
+use App\Domain\Rating\RatingService;
+use App\Domain\Tournament\TournamentService;
+use App\Domain\Wallet\InsufficientBalance;
+use App\Domain\Wallet\WalletLedger;
+use App\Domain\Wallet\WalletService;
+use App\Enums\MatchStatus;
+use App\Enums\QueueStatus;
+use App\Enums\WalletTxType;
+use App\Models\Court;
+use App\Models\GameMatch;
+use App\Models\MatchGame;
+use App\Models\MatchPlayer;
+use App\Models\QueueEntry;
+use App\Models\ScoreEvent;
+use App\Models\User;
+use App\Support\Audit;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+class MatchService
+{
+    public function __construct(
+        private WalletLedger $ledger,
+        private WalletService $wallets,
+        private RatingService $ratings,
+        private QueueService $queue,
+        private LiveFeed $feed,
+        private Notifier $notifier,
+    ) {}
+
+    private function fail(string $key, array $r = []): never
+    {
+        throw ValidationException::withMessages(['match' => __($key, $r)]);
+    }
+
+    /**
+     * Starts a ready match. Atomically: the court must be free, and every player's
+     * fee is deducted (or covered by an Admin free-play grant) — all or nothing.
+     */
+    public function start(GameMatch $match, User $actor): GameMatch
+    {
+        abort_unless($actor->can('match.start'), 403);
+        if (setting('maintenance.enabled')) {
+            $this->fail('match.maintenance_on');
+        }
+
+        try {
+            DB::transaction(function () use ($match, $actor) {
+                Court::query()->lockForUpdate()->findOrFail($match->court_id);
+                $m = GameMatch::query()->lockForUpdate()->findOrFail($match->id);
+
+                if ($m->status !== MatchStatus::Ready) {
+                    $this->fail('match.not_ready');
+                }
+                if (GameMatch::query()->where('court_id', $m->court_id)->where('status', MatchStatus::InProgress)->exists()) {
+                    $this->fail('match.court_busy');
+                }
+                $players = $m->activePlayers()->with('user')->get();
+                if ($players->count() !== 4 || $players->where('team', 1)->count() !== 2 || $players->where('team', 2)->count() !== 2) {
+                    $this->fail('match.teams_incomplete');
+                }
+
+                if (! $m->isTournament()) {
+                    foreach ($players as $p) {
+                        $grant = $this->wallets->grantFor($p->user, $m->id);
+                        if ($grant) {
+                            $grant->forceFill(['used_at' => now(), 'used_match_id' => $m->id])->save();
+                            $p->forceFill(['fee_amount' => 0, 'free_play_grant_id' => $grant->id])->save();
+                            Audit::log('match.free_play_used', $p->user, ['match_id' => $m->id, 'grant_id' => $grant->id]);
+
+                            continue;
+                        }
+                        if ((float) $m->fee_snapshot <= 0) {
+                            continue;
+                        }
+                        $tx = $this->ledger->debit($p->user, WalletTxType::MatchFee, $m->fee_snapshot, "match:{$m->id}:user:{$p->user_id}", [
+                            'method' => 'wallet', 'source' => $m, 'actor_id' => $actor->id,
+                            'note' => __('wallet.match_fee_note', ['id' => bn_digits($m->id)]),
+                        ]);
+                        $p->forceFill(['fee_amount' => $m->fee_snapshot, 'wallet_transaction_id' => $tx->id])->save();
+                    }
+                }
+
+                $m->transitionTo(MatchStatus::InProgress);
+                $m->forceFill(['live_lock' => $m->court_id, 'started_at' => now(), 'started_by' => $actor->id])->save();
+                MatchGame::query()->firstOrCreate(['match_id' => $m->id, 'game_no' => 1]);
+            });
+        } catch (InsufficientBalance $e) {
+            $this->fail('match.player_cannot_pay', ['name' => $e->user->name]);
+        } catch (QueryException $e) {
+            // live_lock unique index: another match grabbed the court at the same instant.
+            if (str_contains(strtolower($e->getMessage()), 'unique')) {
+                $this->fail('match.court_busy');
+            }
+            throw $e;
+        }
+
+        $match->refresh();
+        Audit::log('match.started', $match);
+        $this->notifier->send($match->activePlayers()->with('user')->get()->pluck('user'), __('notify.match_started_title'), __('notify.match_started_body'), route('live'), 'radio');
+        $this->feed->publish($match->court);
+
+        return $match;
+    }
+
+    /** One tap: team score +1 and the chosen player's individual score +1. */
+    public function recordPoint(GameMatch $match, int $playerId, User $actor, ?string $key = null): ScoreState
+    {
+        abort_unless($actor->can('score.edit'), 403);
+        $key = $key ?: (string) Str::uuid();
+
+        $state = DB::transaction(function () use ($match, $playerId, $actor, $key) {
+            $m = GameMatch::query()->lockForUpdate()->findOrFail($match->id);
+            if (ScoreEvent::query()->where('idempotency_key', $key)->exists()) {
+                return ScoreState::for($m); // double tap / retry
+            }
+            if ($m->status !== MatchStatus::InProgress) {
+                $this->fail('match.not_live');
+            }
+            $player = MatchPlayer::query()->where('match_id', $m->id)->where('user_id', $playerId)->where('status', 'active')->first();
+            if (! $player || ! $player->team) {
+                $this->fail('match.player_not_in_match');
+            }
+
+            $state = ScoreState::for($m);
+            if ($state->isDecided()) {
+                $this->fail('match.already_decided');
+            }
+
+            ScoreEvent::query()->create([
+                'match_id' => $m->id,
+                'sequence' => $this->nextSequence($m),
+                'type' => 'point',
+                'game_no' => $state->currentGame,
+                'team' => $player->team,
+                'credited_player_id' => $playerId,
+                'idempotency_key' => $key,
+                'created_by' => $actor->id,
+            ]);
+
+            return $this->syncCaches($m);
+        });
+
+        $this->feed->publish($match->court);
+
+        return $state;
+    }
+
+    /** Undo the last point by appending a reversal (the original row stays). */
+    public function undo(GameMatch $match, User $actor, ?string $reason = null): ScoreState
+    {
+        abort_unless($actor->can('score.edit'), 403);
+
+        $state = DB::transaction(function () use ($match, $actor, $reason) {
+            $m = GameMatch::query()->lockForUpdate()->findOrFail($match->id);
+            if ($m->status !== MatchStatus::InProgress) {
+                $this->fail('match.not_live');
+            }
+            $last = ScoreState::for($m)->lastPointId;
+            if (! $last) {
+                $this->fail('match.nothing_to_undo');
+            }
+            $this->appendReversal($m, $last, $actor, $reason ?? __('match.undo'), false);
+            Audit::log('score.undo', $m, ['event_id' => $last], $reason);
+
+            return $this->syncCaches($m);
+        });
+
+        $this->feed->publish($match->court);
+
+        return $state;
+    }
+
+    /**
+     * Correct a recorded point (live or completed): the original stays, a reversal and
+     * a replacement point are appended, and ratings are recalculated.
+     */
+    public function correct(ScoreEvent $event, int $newPlayerId, User $actor, string $reason): ScoreState
+    {
+        $match = GameMatch::query()->findOrFail($event->match_id);
+        $perm = $match->status === MatchStatus::Completed ? 'score.correct_completed' : 'score.edit';
+        abort_unless($actor->can($perm), 403);
+        if (trim($reason) === '') {
+            $this->fail('match.reason_required');
+        }
+
+        $state = DB::transaction(function () use ($match, $event, $newPlayerId, $actor, $reason) {
+            $m = GameMatch::query()->lockForUpdate()->findOrFail($match->id);
+            if (! in_array($m->status, [MatchStatus::InProgress, MatchStatus::Completed], true)) {
+                $this->fail('match.not_live');
+            }
+            if ($event->type !== 'point' || ScoreEvent::query()->where('reverses_event_id', $event->id)->exists()) {
+                $this->fail('match.event_not_correctable');
+            }
+            $player = MatchPlayer::query()->where('match_id', $m->id)->where('user_id', $newPlayerId)->where('status', 'active')->first();
+            if (! $player) {
+                $this->fail('match.player_not_in_match');
+            }
+            $before = ScoreState::for($m);
+
+            $this->appendReversal($m, $event->id, $actor, $reason, true);
+            ScoreEvent::query()->create([
+                'match_id' => $m->id, 'sequence' => $this->nextSequence($m), 'type' => 'point',
+                'game_no' => $event->game_no, 'team' => $player->team, 'credited_player_id' => $newPlayerId,
+                'is_correction' => true, 'reason' => $reason, 'idempotency_key' => (string) Str::uuid(), 'created_by' => $actor->id,
+            ]);
+            $after = $this->syncCaches($m);
+
+            if ($m->status === MatchStatus::Completed) {
+                $m->forceFill(['winner_team' => $after->winner])->save();
+                $this->ratings->recordMatch($m->fresh());
+            }
+            Audit::log('score.corrected', $m, [
+                'event_id' => $event->id,
+                'before' => ['player' => $event->credited_player_id, 'games' => $before->games],
+                'after' => ['player' => $newPlayerId, 'games' => $after->games],
+            ], $reason);
+
+            return $after;
+        });
+
+        $this->feed->publish($match->court);
+
+        return $state;
+    }
+
+    public function complete(GameMatch $match, User $actor): GameMatch
+    {
+        abort_unless($actor->can('match.complete'), 403);
+
+        DB::transaction(function () use ($match, $actor) {
+            $m = GameMatch::query()->lockForUpdate()->findOrFail($match->id);
+            if ($m->status !== MatchStatus::InProgress) {
+                $this->fail('match.not_live');
+            }
+            $state = $this->syncCaches($m);
+            if (! $state->isDecided()) {
+                $this->fail('match.not_decided');
+            }
+            // Integrity rule: individual credits must add up to all points scored.
+            if (array_sum($state->playerPoints) !== $state->totalPoints()) {
+                $this->fail('match.points_mismatch');
+            }
+
+            $m->transitionTo(MatchStatus::Completed);
+            $m->forceFill(['winner_team' => $state->winner, 'ended_at' => now(), 'ended_by' => $actor->id, 'live_lock' => null])->save();
+            $this->closeEntries($m, QueueStatus::Done, $actor, null);
+            $this->ratings->recordMatch($m);
+
+            if ($m->isTournament()) {
+                app(TournamentService::class)->onMatchCompleted($m);
+            }
+        });
+
+        $match->refresh();
+        Audit::log('match.completed', $match, ['winner' => $match->winner_team]);
+        $this->notifier->send($match->activePlayers()->with('user')->get()->pluck('user'),
+            __('notify.result_title'), __('notify.result_body', ['team' => $match->teamName($match->winner_team)]), route('matches.show', $match), 'trophy');
+        $this->queue->formNextMatch($actor);
+        $this->feed->publish($match->court);
+
+        return $match;
+    }
+
+    /** Stopped mid-way: no rating; any fee decision is a separate Admin refund. */
+    public function abandon(GameMatch $match, User $actor, string $reason): void
+    {
+        abort_unless($actor->can('match.complete'), 403);
+        DB::transaction(function () use ($match, $actor, $reason) {
+            $m = GameMatch::query()->lockForUpdate()->findOrFail($match->id);
+            $m->transitionTo(MatchStatus::Abandoned);
+            $m->forceFill(['ended_at' => now(), 'ended_by' => $actor->id, 'live_lock' => null, 'end_reason' => $reason])->save();
+            $this->closeEntries($m, QueueStatus::Done, $actor, $reason);
+        });
+        Audit::log('match.abandoned', $match, [], $reason);
+        $this->queue->formNextMatch($actor);
+        $this->feed->publish($match->court);
+    }
+
+    /** Cancel before start: players return to the queue keeping their original place. */
+    public function cancel(GameMatch $match, User $actor, string $reason): void
+    {
+        abort_unless($actor->can('queue.edit'), 403);
+        DB::transaction(function () use ($match, $actor, $reason) {
+            $m = GameMatch::query()->lockForUpdate()->findOrFail($match->id);
+            $m->transitionTo(MatchStatus::Cancelled);
+            $m->forceFill(['ended_at' => now(), 'ended_by' => $actor->id, 'end_reason' => $reason])->save();
+            QueueEntry::query()->where('match_id', $m->id)->where('status', QueueStatus::Assigned)
+                ->update(['status' => QueueStatus::Waiting, 'match_id' => null]);
+        });
+        Audit::log('match.cancelled', $match, [], $reason);
+        $this->feed->publish($match->court);
+    }
+
+    /**
+     * Before start: mark a player absent / withdrawn and pull the next eligible
+     * player from the queue. With nobody waiting the match is cancelled.
+     */
+    public function replacePlayer(GameMatch $match, int $userId, string $status, User $actor, string $reason): void
+    {
+        abort_unless($actor->can('queue.edit'), 403);
+        if (! in_array($status, ['no_show', 'withdrawn'], true)) {
+            $this->fail('match.bad_request');
+        }
+
+        $cancel = DB::transaction(function () use ($match, $userId, $status, $actor, $reason) {
+            $m = GameMatch::query()->lockForUpdate()->findOrFail($match->id);
+            if ($m->status !== MatchStatus::Ready || $m->isTournament()) {
+                $this->fail('match.not_ready');
+            }
+            $p = MatchPlayer::query()->where('match_id', $m->id)->where('user_id', $userId)->where('status', 'active')->firstOrFail();
+            $p->forceFill(['status' => $status, 'team' => null])->save();
+            $entry = QueueEntry::query()->where('match_id', $m->id)->where('user_id', $userId)->first();
+            if ($entry) {
+                $this->queue->close($entry, QueueStatus::Removed, $actor, $reason);
+            }
+
+            $fee = (string) $m->fee_snapshot;
+            $next = $this->queue->ordered()->first(fn ($e) => $this->wallets->grantFor($e->user, null) || $this->ledger->canAfford($e->user, $fee));
+            if (! $next) {
+                return true;
+            }
+            MatchPlayer::query()->updateOrCreate(['match_id' => $m->id, 'user_id' => $next->user_id], ['status' => 'active', 'team' => null]);
+            $next->forceFill(['status' => QueueStatus::Assigned, 'match_id' => $m->id])->save();
+            $this->queue->assignBalancedTeams($m);
+            $this->notifier->send($next->user, __('notify.match_ready_title'), __('notify.match_ready_body'), route('queue'), 'list-ordered');
+
+            return false;
+        });
+
+        Audit::log('match.player_'.$status, $match, ['user_id' => $userId], $reason);
+        if ($cancel) {
+            $this->cancel($match, $actor, $reason);
+        }
+        $this->feed->publish($match->court);
+    }
+
+    /** Manual team override. Before/after, reason, actor and time go to the audit log. */
+    public function overrideTeams(GameMatch $match, array $team1, User $actor, string $reason): void
+    {
+        $live = $match->status === MatchStatus::InProgress;
+        abort_unless($actor->can('match.team_override') && (! $live || $actor->isAdmin()), 403);
+        if (trim($reason) === '') {
+            $this->fail('match.reason_required');
+        }
+        if (! in_array($match->status, [MatchStatus::Ready, MatchStatus::InProgress], true) || $match->isTournament()) {
+            $this->fail('match.not_ready');
+        }
+        if ($live && $match->events()->exists()) {
+            $this->fail('match.teams_locked_after_points');
+        }
+
+        DB::transaction(function () use ($match, $team1, $reason) {
+            $players = $match->activePlayers()->get();
+            $ids = $players->pluck('user_id')->all();
+            $team1 = array_values(array_unique(array_map('intval', $team1)));
+            if (count($team1) !== 2 || array_diff($team1, $ids)) {
+                $this->fail('match.teams_incomplete');
+            }
+            $before = $players->mapWithKeys(fn ($p) => [$p->user_id => $p->team])->all();
+            foreach ($players as $p) {
+                $p->forceFill(['team' => in_array($p->user_id, $team1, true) ? 1 : 2])->save();
+            }
+            $after = $match->activePlayers()->get()->mapWithKeys(fn ($p) => [$p->user_id => $p->team])->all();
+            Audit::log('match.team_override', $match, ['before' => $before, 'after' => $after, 'proposal' => $match->team_proposal['team1'] ?? null], $reason);
+        });
+        $this->feed->publish($match->court);
+    }
+
+    private function closeEntries(GameMatch $m, QueueStatus $status, User $actor, ?string $reason): void
+    {
+        QueueEntry::query()->where('match_id', $m->id)->where('status', QueueStatus::Assigned)->get()
+            ->each(fn ($e) => $this->queue->close($e, $status, $actor, $reason));
+    }
+
+    private function appendReversal(GameMatch $m, int $eventId, User $actor, string $reason, bool $correction): void
+    {
+        $orig = ScoreEvent::query()->findOrFail($eventId);
+        ScoreEvent::query()->create([
+            'match_id' => $m->id, 'sequence' => $this->nextSequence($m), 'type' => 'reversal',
+            'game_no' => $orig->game_no, 'team' => $orig->team, 'credited_player_id' => $orig->credited_player_id,
+            'reverses_event_id' => $eventId, 'is_correction' => $correction, 'reason' => $reason,
+            'idempotency_key' => (string) Str::uuid(), 'created_by' => $actor->id,
+        ]);
+    }
+
+    private function nextSequence(GameMatch $m): int
+    {
+        return (int) ScoreEvent::query()->where('match_id', $m->id)->max('sequence') + 1;
+    }
+
+    /** Refresh match_games rows and per-player point caches from the event stream. */
+    private function syncCaches(GameMatch $m): ScoreState
+    {
+        $state = ScoreState::for($m);
+        foreach ($state->games as $g) {
+            MatchGame::query()->updateOrCreate(['match_id' => $m->id, 'game_no' => $g['no']],
+                ['team1_score' => $g['t1'], 'team2_score' => $g['t2'], 'winner_team' => $g['winner']]);
+        }
+        MatchGame::query()->where('match_id', $m->id)->whereNotIn('game_no', array_keys($state->games) ?: [0])
+            ->where('game_no', '>', 1)->delete();
+        foreach (MatchPlayer::query()->where('match_id', $m->id)->get() as $p) {
+            $p->forceFill(['points' => $state->playerPoints[$p->user_id] ?? 0])->save();
+        }
+
+        return $state;
+    }
+}

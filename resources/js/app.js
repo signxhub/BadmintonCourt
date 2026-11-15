@@ -1,5 +1,7 @@
 import { Livewire, Alpine } from '../../vendor/livewire/livewire/dist/livewire.esm';
 import pinPad from './components/pin-pad';
+import liveBoard from './components/live-board';
+import { registerPush } from './push';
 import { registerPwa } from './pwa';
 
 // Toasts: window.toast('…') or Livewire $this->dispatch('toast', message: '…')
@@ -20,6 +22,8 @@ document.addEventListener('livewire:init', () => {
 });
 
 Alpine.data('pinPad', pinPad);
+Alpine.data('liveBoard', liveBoard);
+registerPush(Alpine);
 
 // Count-up animation for numbers: <span x-data x-countup="1234">
 Alpine.directive('countup', (el, { expression }, { evaluate }) => {

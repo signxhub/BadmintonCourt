@@ -14,7 +14,7 @@ use Livewire\Component;
 class Texts extends Component
 {
     /** Groups that admins may customise (flat key => string files). */
-    public const GROUPS = ['ui', 'permissions'];
+    public const GROUPS = ['ui', 'match', 'wallet', 'tournament', 'finance', 'ops', 'notify', 'permissions'];
 
     #[Url]
     public string $group = 'ui';

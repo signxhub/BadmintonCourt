@@ -1,5 +1,12 @@
-@import '@fontsource-variable/anek-bangla';
 @import 'tailwindcss';
+
+/* Bangla font: Hind Siliguri (Fixed by Fahim), self-hosted */
+@font-face { font-family: 'Hind Siliguri'; font-style: normal; font-weight: 300; font-display: swap; src: url('../fonts/HindSiliguri-Light.woff2') format('woff2'); }
+@font-face { font-family: 'Hind Siliguri'; font-style: normal; font-weight: 400; font-display: swap; src: url('../fonts/HindSiliguri-Regular.woff2') format('woff2'); }
+@font-face { font-family: 'Hind Siliguri'; font-style: normal; font-weight: 500; font-display: swap; src: url('../fonts/HindSiliguri-Medium.woff2') format('woff2'); }
+@font-face { font-family: 'Hind Siliguri'; font-style: normal; font-weight: 600; font-display: swap; src: url('../fonts/HindSiliguri-SemiBold.woff2') format('woff2'); }
+@font-face { font-family: 'Hind Siliguri'; font-style: normal; font-weight: 700 900; font-display: swap; src: url('../fonts/HindSiliguri-Bold.woff2') format('woff2'); }
+
 
 @source '../../vendor/livewire/livewire/src/**/*.blade.php';
 @source '../../storage/framework/views/*.php';
@@ -9,7 +16,7 @@
 
 /* ChapDe design tokens — Yellow #FFD300, Black #000000, White #FFFFFF */
 @theme {
-    --font-sans: 'Anek Bangla Variable', ui-sans-serif, system-ui, sans-serif;
+    --font-sans: 'Hind Siliguri', ui-sans-serif, system-ui, sans-serif;
     --color-brand: #FFD300;
     --color-brand-soft: #FFF6C2;
     --color-brand-deep: #E6BE00;
@@ -49,7 +56,7 @@
 
 @layer base {
     html { -webkit-tap-highlight-color: transparent; }
-    body { @apply bg-paper text-ink font-sans antialiased; font-feature-settings: 'ss01'; }
+    body { @apply bg-paper text-ink font-sans antialiased; }
     ::selection { background: var(--color-brand); color: #000; }
     [x-cloak] { display: none !important; }
     input, select, textarea, button { font: inherit; }
@@ -103,3 +110,6 @@
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
 }
+
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes wiggle { 0%,100% { transform: rotate(0) } 20% { transform: rotate(14deg) } 40% { transform: rotate(-12deg) } 60% { transform: rotate(8deg) } 80% { transform: rotate(-4deg) } }

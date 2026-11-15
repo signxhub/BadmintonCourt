@@ -14,9 +14,11 @@
                         <x-lucide-layout-dashboard class="size-5" />
                     </a>
                 @endif
-                <button class="btn-icon relative" title="Notifications">
-                    <x-lucide-bell class="size-5" />
-                </button>
+                @php $unread = $user->unreadNotifications()->count(); @endphp
+                <a href="{{ route('notifications') }}" wire:navigate class="btn-icon relative" title="{{ __('notify.title') }}">
+                    <x-lucide-bell class="size-5 {{ $unread ? 'animate-[wiggle_1s_ease-in-out_2]' : '' }}" />
+                    @if ($unread)<span class="absolute top-1 right-1 min-w-4 h-4 px-1 rounded-full bg-brand text-ink text-[10px] font-bold grid place-items-center ring-2 ring-paper num">{{ bn_digits(min($unread, 9)) }}</span>@endif
+                </a>
                 <a href="{{ route('profile') }}" wire:navigate class="ml-1 transition active:scale-90"><x-avatar :user="$user" size="size-9" /></a>
             </div>
         </div>

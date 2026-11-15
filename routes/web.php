@@ -1,13 +1,27 @@
 <?php
 
+use App\Domain\Match\LiveFeed;
 use App\Http\Controllers\LogoutController;
 use App\Http\Controllers\ManifestController;
+use App\Http\Controllers\PushSubscriptionController;
+use App\Http\Controllers\ReportController;
 use App\Livewire;
+use App\Models\Court;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => redirect()->route(auth()->check() ? 'home' : 'login'));
 Route::get('/manifest.webmanifest', ManifestController::class)->name('manifest');
 Route::view('/offline', 'offline')->name('offline');
+
+// Public big-screen scoreboard for a TV/projector at the court.
+Route::get('/tv', function () {
+    $court = Court::main();
+    if (! is_file(public_path("feed/court-{$court->id}.json"))) {
+        app(LiveFeed::class)->publish($court);
+    }
+
+    return view('tv', ['court' => $court]);
+})->name('tv');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', Livewire\Auth\Login::class)->name('login');
@@ -17,18 +31,35 @@ Route::middleware('guest')->group(function () {
 Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/logout', LogoutController::class)->name('logout');
     Route::get('/pin/change', Livewire\Auth\ChangePin::class)->name('pin.change');
+    Route::post('/push/subscribe', PushSubscriptionController::class)->name('push.subscribe');
 
     Route::get('/home', Livewire\Member\Home::class)->name('home');
     Route::get('/profile', Livewire\Member\Profile::class)->name('profile');
-
-    // Modules arriving in the next phases
-    foreach (['queue' => 'nav_queue', 'live' => 'nav_live', 'leaderboard' => 'nav_leaderboard', 'wallet' => 'nav_wallet'] as $path => $title) {
-        Route::get("/$path", Livewire\Member\ComingSoon::class)->name($path)->defaults('titleKey', $title);
-    }
+    Route::get('/queue', Livewire\Member\Queue::class)->name('queue');
+    Route::get('/live', Livewire\Member\Live::class)->name('live');
+    Route::get('/leaderboard', Livewire\Member\Leaderboard::class)->name('leaderboard');
+    Route::get('/wallet', Livewire\Member\Wallet::class)->name('wallet');
+    Route::get('/players/{user}', Livewire\Member\PlayerProfile::class)->name('players.show');
+    Route::get('/matches/{match}', Livewire\Member\MatchShow::class)->name('matches.show');
+    Route::get('/tournaments', Livewire\Member\Tournaments::class)->name('tournaments');
+    Route::get('/tournaments/{tournament}', Livewire\Member\TournamentShow::class)->name('tournaments.show');
+    Route::get('/notifications', Livewire\Member\Notifications::class)->name('notifications');
 
     Route::prefix('admin')->name('admin.')->middleware('role:admin|manager')->group(function () {
         Route::get('/', Livewire\Admin\Dashboard::class)->name('dashboard');
+        Route::get('/console', Livewire\Admin\Console::class)->name('console');
+        Route::get('/matches', Livewire\Admin\Matches::class)->name('matches');
         Route::get('/members', Livewire\Admin\Members::class)->name('members');
+        Route::get('/topups', Livewire\Admin\Topups::class)->name('topups');
+        Route::get('/wallets', Livewire\Admin\Wallets::class)->name('wallets');
+        Route::get('/finance', Livewire\Admin\Finance::class)->name('finance');
+        Route::get('/reports', Livewire\Admin\Reports::class)->name('reports');
+        Route::get('/reports/download', ReportController::class)->name('reports.download');
+        Route::get('/tournaments', Livewire\Admin\Tournaments::class)->name('tournaments');
+        Route::get('/tournaments/{tournament}', Livewire\Admin\TournamentManage::class)->name('tournaments.show');
+        Route::get('/inventory', Livewire\Admin\Inventory::class)->name('inventory');
+        Route::get('/maintenance', Livewire\Admin\Maintenance::class)->name('maintenance');
+        Route::get('/notices', Livewire\Admin\Notices::class)->name('notices');
 
         Route::middleware('role:admin')->group(function () {
             Route::get('/permissions', Livewire\Admin\Permissions::class)->name('permissions');

@@ -28,6 +28,22 @@ class Settings extends Component
 
     public $logo;
 
+    public int $points_per_game = 21;
+
+    public int $best_of = 1;
+
+    public bool $deuce = true;
+
+    public int $margin = 2;
+
+    public int $max_points = 30;
+
+    public string $pay_bkash = '';
+
+    public string $pay_nagad = '';
+
+    public string $pay_bank = '';
+
     public function mount(): void
     {
         $this->brand_name = (string) setting('brand.name');
@@ -36,6 +52,14 @@ class Settings extends Component
         $this->match_fee = (string) (float) setting('club.match_fee');
         $this->qualified_min = (int) setting('club.qualified_min_matches');
         $this->registration_open = (bool) setting('registration.open');
+        $this->points_per_game = (int) setting('scoring.points_per_game');
+        $this->best_of = (int) setting('scoring.best_of');
+        $this->deuce = (bool) setting('scoring.deuce');
+        $this->margin = (int) setting('scoring.margin');
+        $this->max_points = (int) setting('scoring.max_points');
+        $this->pay_bkash = (string) setting('payment.bkash');
+        $this->pay_nagad = (string) setting('payment.nagad');
+        $this->pay_bank = (string) setting('payment.bank');
     }
 
     public function updatedLogo(): void
@@ -75,6 +99,14 @@ class Settings extends Component
             'match_fee' => ['required', 'numeric', 'min:0', 'max:100000'],
             'qualified_min' => ['required', 'integer', 'min:1', 'max:100'],
             'registration_open' => ['boolean'],
+            'points_per_game' => ['required', 'integer', 'min:5', 'max:50'],
+            'best_of' => ['required', 'in:1,3,5'],
+            'deuce' => ['boolean'],
+            'margin' => ['required', 'integer', 'min:1', 'max:5'],
+            'max_points' => ['required', 'integer', 'gte:points_per_game', 'max:60'],
+            'pay_bkash' => ['nullable', 'string', 'max:40'],
+            'pay_nagad' => ['nullable', 'string', 'max:40'],
+            'pay_bank' => ['nullable', 'string', 'max:200'],
         ]);
 
         $map = [
@@ -84,6 +116,14 @@ class Settings extends Component
             'club.match_fee' => number_format((float) $data['match_fee'], 2, '.', ''),
             'club.qualified_min_matches' => (int) $data['qualified_min'],
             'registration.open' => (bool) $data['registration_open'],
+            'scoring.points_per_game' => (int) $data['points_per_game'],
+            'scoring.best_of' => (int) $data['best_of'],
+            'scoring.deuce' => (bool) $data['deuce'],
+            'scoring.margin' => (int) $data['margin'],
+            'scoring.max_points' => (int) $data['max_points'],
+            'payment.bkash' => trim((string) $data['pay_bkash']),
+            'payment.nagad' => trim((string) $data['pay_nagad']),
+            'payment.bank' => trim((string) $data['pay_bank']),
         ];
 
         $store = app(SettingsStore::class);

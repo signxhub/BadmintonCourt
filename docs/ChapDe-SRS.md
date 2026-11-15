@@ -66,7 +66,7 @@
 - **অ্যাপের সব বাংলা লেখা Admin কাস্টমাইজ করতে পারবেন** (Texts screen)। ডিফল্ট লেখা `lang/bn/*.php`-এ, পরিবর্তন database-এ; খালি রাখলে ডিফল্টে ফেরে।
 - **ডিজাইন:** আধুনিক ও minimal। রং শুধু **Yellow `#FFD300`, Black `#000000`, White `#FFFFFF`** (প্রয়োজনে কালোর হালকা স্বচ্ছ শেড)।
 - **আইকন:** Lucide icon set + নিজস্ব শাটলকক আইকন। **অ্যানিমেশন:** পেজ ও কার্ডের fade/stagger, PIN keypad-এর press/shake, toast, bottom-sheet modal, সংখ্যার count-up। যাঁরা "reduce motion" চালু রাখেন তাঁদের জন্য অ্যানিমেশন বন্ধ থাকে।
-- ফন্ট: Anek Bangla (বাংলা + ইংরেজি, self-hosted — অফলাইনেও কাজ করে)।
+- ফন্ট: **Hind Siliguri (Fixed by Fahim)** — ওয়েব ও PDF দুই জায়গাতেই, self-hosted (অফলাইনেও কাজ করে)।
 
 ### ২.৩ v1-এর বাইরে (আলাদা Scope/Budget)
 
@@ -480,6 +480,26 @@ lang/bn/          সব UI টেক্সট
 | **8. QA / Launch** | Security review, UAT/pilot, backup-restore, user guide | Production release |
 
 > নোট: মূল SRS-এ Finance Phase 4-এ ছিল। আমি **Wallet-কে Match Engine-এর আগে** এনেছি, কারণ Booking-এর সময়ই Wallet deduction লাগে।
+
+---
+
+### ১১.১ বাস্তবায়ন অবস্থা (১৫ নভেম্বর ২০২৬)
+
+Owner-এর নির্দেশে সব module প্রথম সংস্করণেই তৈরি হয়েছে; live deploy পরে হবে।
+
+| Module | অবস্থা |
+|---|---|
+| Foundation — PIN login, Role/Permission, Branding, Text editor, Audit, PWA | ✅ |
+| Wallet — Immutable ledger, Top-up request/verify, Cash deposit, Adjustment, Refund, Free Play | ✅ |
+| Queue & Match — Fair rotation, Matchmaking (D), Start-এ fee কাটা, One-court lock, No-show replace, Cancel/Abandon | ✅ |
+| Live Scoring — এক ট্যাপে point, Undo/Correction (append-only), Static JSON live feed, TV mode | ✅ |
+| Rating & Leaderboard — MR/PR, Qualified/Overall, Shared rank, Player stats, Partner/H2H, Achievements | ✅ |
+| Tournament — Registration + partner confirm, Knockout (bye), League, Group+Knockout, Standings, Walkover | ✅ |
+| Finance — Accounts, Income/Expense, Transfer, Funds, Loans, Reversal, Wallet liability | ✅ |
+| Reports — ৭টি রিপোর্ট, PDF (Hind Siliguri) ও Excel | ✅ |
+| Operations — Inventory (low stock), Maintenance mode/records, Notices (pin/expiry/share) | ✅ |
+| Notifications — In-app + Web Push (VAPID) | ✅ |
+| Automated tests | ✅ ৬৮টি |
 
 ---
 

@@ -1,0 +1,222 @@
+<div class="space-y-6" @if (! $live) wire:poll.8s @endif>
+    <div class="flex flex-wrap items-end justify-between gap-3 animate-fade-up">
+        <div>
+            <h1 class="text-3xl lg:text-4xl font-bold tracking-tight">{{ __('match.console_title') }}</h1>
+            <p class="text-ink-60">{{ __('match.console_subtitle') }}</p>
+        </div>
+        <div class="flex gap-2">
+            <a href="{{ route('tv') }}" target="_blank" class="btn-outline btn-sm"><x-lucide-tv class="size-4" /> {{ __('match.tv_mode') }}</a>
+            <button wire:click="formNext" class="btn-dark btn-sm"><x-lucide-wand-sparkles class="size-4" /> {{ __('match.form_next') }}</button>
+        </div>
+    </div>
+
+    @if (setting('maintenance.enabled'))
+        <div class="card-dark flex items-center gap-3"><x-lucide-construction class="size-6 text-brand" /><p class="font-semibold">{{ __('match.maintenance_on') }}</p></div>
+    @endif
+
+    <div class="grid xl:grid-cols-5 gap-6">
+        <div class="xl:col-span-3 space-y-6">
+            {{-- LIVE scoring pad --}}
+            @if ($live)
+                @php $cur = $state->current(); @endphp
+                <div class="rounded-[2rem] bg-ink text-paper p-4 sm:p-6 shadow-2xl animate-fade-up" wire:key="live-{{ $live->id }}">
+                    <div class="flex items-center justify-between mb-4">
+                        <p class="font-semibold flex items-center gap-2">
+                            <span class="relative flex size-2.5"><span class="absolute inset-0 rounded-full bg-brand animate-ping-slow"></span><span class="relative size-2.5 rounded-full bg-brand"></span></span>
+                            {{ $live->tournament?->name ?? __('match.match_no', ['id' => bn_digits($live->id)]) }} · {{ __('match.game_no', ['no' => bn_digits($state->currentGame)]) }}
+                        </p>
+                        <div class="flex gap-1">
+                            @foreach ($state->games as $g)
+                                @if ($g['winner'])<span class="badge bg-white/10 text-paper num">{{ bn_digits($g['t1']) }}–{{ bn_digits($g['t2']) }}</span>@endif
+                            @endforeach
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        @foreach ([1, 2] as $t)
+                            <div class="rounded-3xl p-3 sm:p-4 {{ $t === 1 ? 'bg-brand text-ink' : 'bg-white/10' }}">
+                                <div class="flex items-baseline justify-between px-1">
+                                    <span class="font-semibold text-sm truncate">{{ $live->teamName($t) }} @if ($state->gamesWon[$t])<span class="opacity-60">({{ bn_digits($state->gamesWon[$t]) }})</span>@endif</span>
+                                    <span class="text-6xl sm:text-7xl font-bold num leading-none">{{ bn_digits($cur[$t === 1 ? 't1' : 't2']) }}</span>
+                                </div>
+                                <div class="mt-3 space-y-2">
+                                    @foreach ($live->activePlayers->where('team', $t) as $p)
+                                        <button x-data @click="$wire.point({{ $live->id }}, {{ $p->user_id }}, crypto.randomUUID()); $el.classList.remove('animate-pop'); void $el.offsetWidth; $el.classList.add('animate-pop')"
+                                                @disabled($state->isDecided())
+                                                class="w-full flex items-center gap-3 rounded-2xl px-3 py-4 text-left transition active:scale-95 disabled:opacity-40 {{ $t === 1 ? 'bg-ink text-paper' : 'bg-paper text-ink' }}">
+                                            <x-avatar :user="$p->user" size="size-10" class="ring-0!" />
+                                            <span class="flex-1 min-w-0 font-semibold truncate">{{ $p->user->name }}</span>
+                                            <span class="grid place-items-center min-w-10 h-10 rounded-xl font-bold num {{ $t === 1 ? 'bg-brand text-ink' : 'bg-ink text-brand' }}">{{ bn_digits($state->playerPoints[$p->user_id] ?? 0) }}</span>
+                                            <x-lucide-plus class="size-5 opacity-60" />
+                                        </button>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                    <p class="text-center text-xs text-white/50 mt-3">{{ __('match.tap_scorer') }}</p>
+
+                    <div class="flex flex-wrap gap-2 mt-4">
+                        <button wire:click="undo({{ $live->id }})" class="btn bg-white/10 text-paper hover:bg-white/20 flex-1"><x-lucide-undo-2 class="size-5" /> {{ __('match.undo') }}</button>
+                        @if ($state->isDecided())
+                            <button wire:click="complete({{ $live->id }})" class="btn-primary flex-[2] animate-pop"><x-lucide-flag class="size-5" /> {{ __('match.complete_match') }}</button>
+                        @endif
+                        @can('match.complete')
+                            <button wire:click="ask('abandon', {{ $live->id }})" class="btn bg-transparent text-white/60 hover:text-paper btn-sm"><x-lucide-circle-stop class="size-4" /> {{ __('match.abandon') }}</button>
+                        @endcan
+                        <a href="{{ route('matches.show', $live) }}" wire:navigate class="btn bg-transparent text-white/60 hover:text-paper btn-sm"><x-lucide-list class="size-4" /> {{ __('match.score_log') }}</a>
+                    </div>
+                    @if ($state->isDecided())<p class="text-center text-brand font-semibold mt-3">{{ __('match.match_point') }}</p>@endif
+                </div>
+            @else
+                <div class="card animate-fade-up"><x-empty icon="radio" :title="__('match.no_live')" /></div>
+            @endif
+
+            {{-- Ready matches --}}
+            <div class="space-y-3">
+                <h2 class="font-bold text-lg flex items-center gap-2"><x-lucide-swords class="size-5" /> {{ __('match.next_match') }}</h2>
+                @forelse ($pending as $m)
+                    <div class="card animate-fade-up" wire:key="p-{{ $m->id }}">
+                        <div class="flex items-center justify-between mb-3">
+                            <p class="font-semibold">{{ $m->tournament ? $m->tournament->name.' · '.__('tournament.stage_'.$m->stage) : __('match.match_no', ['id' => bn_digits($m->id)]) }}</p>
+                            @if (! $m->isTournament() && isset($m->team_proposal['diff']))
+                                <span class="badge-muted num">{{ __('match.balance_diff', ['d' => bn_digits(number_format($m->team_proposal['diff'], 2))]) }}</span>
+                            @endif
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            @foreach ([1, 2] as $t)
+                                <div class="rounded-2xl p-3 {{ $t === 1 ? 'bg-brand-soft' : 'bg-ink-3' }}">
+                                    <p class="text-xs font-semibold text-ink-60 mb-2">{{ $m->teamName($t) }}</p>
+                                    @foreach ($m->activePlayers->where('team', $t) as $p)
+                                        <div class="flex items-center gap-2 py-1">
+                                            <x-avatar :user="$p->user" size="size-7" />
+                                            <span class="flex-1 truncate text-sm">{{ $p->user->name }}</span>
+                                            @if (! $m->isTournament())
+                                                @can('queue.edit')
+                                                    <button wire:click="ask('replace', {{ $m->id }}, {{ $p->user_id }})" class="text-ink-40 hover:text-ink" title="{{ __('match.mark_no_show') }}"><x-lucide-user-x class="size-4" /></button>
+                                                @endcan
+                                            @endif
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @endforeach
+                        </div>
+                        <div class="flex flex-wrap gap-2 mt-4">
+                            @can('match.start')
+                                <button wire:click="start({{ $m->id }})" @disabled($live) class="btn-primary flex-1"><x-lucide-play class="size-5" /> {{ __('match.start_match') }}</button>
+                            @endcan
+                            @if (! $m->isTournament())
+                                @can('match.team_override')
+                                    <button wire:click="ask('teams', {{ $m->id }})" class="btn-outline"><x-lucide-shuffle class="size-4" /> {{ __('match.override_teams') }}</button>
+                                @endcan
+                                @can('queue.edit')
+                                    <button wire:click="ask('cancel', {{ $m->id }})" class="btn-ghost"><x-lucide-x class="size-4" /> {{ __('match.cancel_match') }}</button>
+                                @endcan
+                            @endif
+                        </div>
+                    </div>
+                @empty
+                    <div class="card"><x-empty icon="swords" :title="__('match.no_next')" /></div>
+                @endforelse
+            </div>
+        </div>
+
+        {{-- Queue --}}
+        <div class="xl:col-span-2 space-y-3">
+            <div class="flex items-center justify-between">
+                <h2 class="font-bold text-lg flex items-center gap-2"><x-lucide-list-ordered class="size-5" /> {{ __('match.waiting_list') }}</h2>
+                <span class="badge-black num">{{ bn_digits($entries->count()) }}</span>
+            </div>
+            @can('booking.manage')
+                <div class="relative">
+                    <x-lucide-user-plus class="absolute left-4 top-1/2 -translate-y-1/2 size-5 text-ink-40" />
+                    <input wire:model.live.debounce.300ms="search" class="input pl-12" placeholder="{{ __('match.add_to_queue') }}…">
+                    @if ($candidates->isNotEmpty())
+                        <div class="absolute z-20 inset-x-0 mt-2 card p-2! shadow-xl animate-slide-down">
+                            @foreach ($candidates as $c)
+                                <button wire:click="addToQueue({{ $c->id }})" class="w-full flex items-center gap-3 rounded-xl px-3 py-2 hover:bg-ink-3 text-left">
+                                    <x-avatar :user="$c" size="size-8" />
+                                    <span class="flex-1 text-sm font-medium">{{ $c->name }}</span>
+                                    <span class="text-xs num text-ink-60">{{ taka($c->walletBalance()) }}</span>
+                                </button>
+                            @endforeach
+                        </div>
+                    @endif
+                </div>
+            @endcan
+            <div class="card p-0! overflow-hidden">
+                <ol class="divide-y divide-ink-5">
+                    @forelse ($entries as $i => $e)
+                        <li wire:key="e-{{ $e->id }}" class="flex items-center gap-3 px-4 py-2.5">
+                            <span class="w-6 text-center font-bold num {{ $i < 4 ? '' : 'text-ink-40' }}">{{ bn_digits($i + 1) }}</span>
+                            <x-avatar :user="$e->user" size="size-8" />
+                            <div class="flex-1 min-w-0">
+                                <p class="text-sm font-medium truncate">{{ $e->user->name }}</p>
+                                <p class="text-[11px] text-ink-40 num">{{ __('match.games_today', ['n' => bn_digits($e->games_today)]) }} · {{ taka($e->user->walletBalance()) }}</p>
+                            </div>
+                            @can('queue.edit')
+                                <button wire:click="ask('move', null, null, {{ $e->id }})" class="btn-icon size-8!" title="{{ __('match.move_front') }}"><x-lucide-arrow-up-down class="size-4" /></button>
+                                <button wire:click="ask('remove', null, null, {{ $e->id }})" class="btn-icon size-8!" title="{{ __('match.remove') }}"><x-lucide-x class="size-4" /></button>
+                            @endcan
+                        </li>
+                    @empty
+                        <li><x-empty icon="users-round" :title="__('match.nobody_waiting')" /></li>
+                    @endforelse
+                </ol>
+            </div>
+        </div>
+    </div>
+
+    {{-- Reason sheets --}}
+    @php $reasonField = '<input wire:model="reason" class="input" placeholder="'.e(__('ui.reason_placeholder')).'">'; @endphp
+    @foreach (['abandon' => 'match.abandon', 'cancel' => 'match.cancel_match', 'remove' => 'match.remove'] as $name => $title)
+        <x-modal :name="$name" :title="__($title)">
+            <form wire:submit="do{{ ucfirst($name) }}" class="space-y-3">
+                {!! $reasonField !!}
+                @error('reason') <p class="field-error">{{ $message }}</p> @enderror
+                <button class="btn-dark w-full">{{ __('ui.confirm') }}</button>
+            </form>
+        </x-modal>
+    @endforeach
+    <x-modal name="move" :title="__('match.move_front')">
+        <div class="space-y-3">
+            {!! $reasonField !!}
+            @error('reason') <p class="field-error">{{ $message }}</p> @enderror
+            <div class="grid grid-cols-2 gap-2">
+                <button wire:click="doMove('front')" class="btn-primary"><x-lucide-arrow-up class="size-4" /> {{ __('match.move_front') }}</button>
+                <button wire:click="doMove('back')" class="btn-outline"><x-lucide-arrow-down class="size-4" /> {{ __('match.move_back') }}</button>
+            </div>
+        </div>
+    </x-modal>
+    <x-modal name="replace" :title="__('match.mark_no_show')">
+        <div class="space-y-3">
+            {!! $reasonField !!}
+            @error('reason') <p class="field-error">{{ $message }}</p> @enderror
+            <div class="grid grid-cols-2 gap-2">
+                <button wire:click="doReplace('no_show')" class="btn-dark">{{ __('match.mark_no_show') }}</button>
+                <button wire:click="doReplace('withdrawn')" class="btn-outline">{{ __('match.mark_withdrawn') }}</button>
+            </div>
+        </div>
+    </x-modal>
+    <x-modal name="teams" :title="__('match.override_teams')">
+        <div class="space-y-3">
+            <p class="text-sm text-ink-60">{{ __('match.pick_team_a') }}</p>
+            @if ($actionMatchModel)
+                <div class="grid grid-cols-2 gap-2">
+                    @foreach ($actionMatchModel->activePlayers as $p)
+                        @php $inA = in_array($p->user_id, $teamA, true); @endphp
+                        <button type="button" wire:click="toggleTeamA({{ $p->user_id }})" class="h-12 rounded-2xl px-3 text-sm font-semibold ring-1 transition truncate {{ $inA ? 'bg-brand ring-brand' : 'ring-ink-10' }}">
+                            {{ $p->user->name }} <span class="opacity-60">· {{ $inA ? __('match.team_a') : __('match.team_b') }}</span>
+                        </button>
+                    @endforeach
+                </div>
+                @if (isset($actionMatchModel->team_proposal['team1']))
+                    <p class="text-xs text-ink-60">{{ __('match.proposal') }}: {{ $actionMatchModel->activePlayers->whereIn('user_id', $actionMatchModel->team_proposal['team1'])->map(fn ($p) => $p->user->name)->implode(' & ') }}</p>
+                @endif
+            @endif
+            {!! $reasonField !!}
+            @error('reason') <p class="field-error">{{ $message }}</p> @enderror
+            <button wire:click="doTeams" class="btn-dark w-full">{{ __('ui.save') }}</button>
+        </div>
+    </x-modal>
+</div>

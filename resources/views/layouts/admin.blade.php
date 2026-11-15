@@ -5,13 +5,33 @@
     <x-toasts />
     @php
         $user = auth()->user();
-        $items = [
-            ['admin.dashboard', 'layout-dashboard', 'nav_dashboard', true],
-            ['admin.members', 'users-round', 'nav_members', $user->isAdmin() || $user->can('member.approve') || $user->can('member.reset_pin')],
-            ['admin.permissions', 'shield-check', 'nav_permissions', $user->isAdmin()],
-            ['admin.texts', 'languages', 'nav_texts', $user->isAdmin()],
-            ['admin.settings', 'settings', 'nav_settings', $user->isAdmin()],
-            ['admin.audit', 'history', 'nav_audit', $user->isAdmin()],
+        $can = fn (...$p) => $user->isAdmin() || collect($p)->contains(fn ($x) => $user->can($x));
+        $pendingTopups = $can('topup.verify') ? \App\Models\TopupRequest::query()->where('status', 'pending')->count() : 0;
+        $sections = [
+            [null, [
+                ['admin.dashboard', 'layout-dashboard', 'ui.nav_dashboard', true, 0],
+                ['admin.console', 'radio', 'match.console_title', $can('match.start', 'match.complete', 'score.edit', 'queue.edit', 'booking.manage', 'match.team_override'), 0],
+                ['admin.matches', 'swords', 'match.matches_title', $can('match.start', 'match.complete', 'score.edit', 'score.correct_completed', 'queue.edit'), 0],
+                ['admin.tournaments', 'trophy', 'tournament.title', $can('tournament.manage'), 0],
+            ]],
+            ['ui.nav_section_money', [
+                ['admin.topups', 'badge-check', 'wallet.topups_title', $can('topup.verify'), $pendingTopups],
+                ['admin.wallets', 'wallet', 'wallet.wallets_title', $can('payment.collect'), 0],
+                ['admin.finance', 'landmark', 'finance.title', $can('finance.view', 'finance.manage'), 0],
+                ['admin.reports', 'file-chart-column', 'finance.reports_title', $can('report.export'), 0],
+            ]],
+            ['ui.nav_section_club', [
+                ['admin.members', 'users-round', 'ui.nav_members', $can('member.approve', 'member.reset_pin'), 0],
+                ['admin.notices', 'megaphone', 'ops.notices_title', $can('notice.manage'), 0],
+                ['admin.inventory', 'package', 'ops.inventory_title', $can('inventory.manage'), 0],
+                ['admin.maintenance', 'wrench', 'ops.maintenance_title', $can('maintenance.manage'), 0],
+            ]],
+            ['ui.nav_section_system', [
+                ['admin.permissions', 'shield-check', 'ui.nav_permissions', $user->isAdmin(), 0],
+                ['admin.texts', 'languages', 'ui.nav_texts', $user->isAdmin(), 0],
+                ['admin.settings', 'settings', 'ui.nav_settings', $user->isAdmin(), 0],
+                ['admin.audit', 'history', 'ui.nav_audit', $user->isAdmin(), 0],
+            ]],
         ];
     @endphp
 
@@ -22,15 +42,20 @@
             <a href="{{ route('admin.dashboard') }}" wire:navigate><x-brand size="sm" dark /></a>
             <button class="lg:hidden text-white/60" @click="nav = false"><x-lucide-x class="size-5" /></button>
         </div>
-        <nav class="flex-1 px-3 space-y-1 overflow-y-auto">
-            @foreach ($items as [$route, $icon, $label, $visible])
-                @continue(! $visible)
-                @php $active = request()->routeIs($route); @endphp
-                <a href="{{ route($route) }}" wire:navigate
-                   class="group flex items-center gap-3 h-12 px-4 rounded-2xl font-medium transition-all duration-300 {{ $active ? 'bg-brand text-ink' : 'text-white/70 hover:bg-white/10 hover:text-white' }}">
-                    <x-dynamic-component :component="'lucide-'.$icon" class="size-5 transition-transform duration-300 group-hover:scale-110" />
-                    {{ __('ui.'.$label) }}
-                </a>
+        <nav class="flex-1 px-3 space-y-0.5 overflow-y-auto pb-4">
+            @foreach ($sections as [$heading, $items])
+                @php $visibleItems = array_filter($items, fn ($i) => $i[3]); @endphp
+                @continue(! $visibleItems)
+                @if ($heading)<p class="px-4 pt-4 pb-1 text-[11px] font-semibold uppercase tracking-wider text-white/35">{{ __($heading) }}</p>@endif
+                @foreach ($visibleItems as [$route, $icon, $label, $visible, $badge])
+                    @php $active = request()->routeIs($route) || request()->routeIs($route.'.*'); @endphp
+                    <a href="{{ route($route) }}" wire:navigate
+                       class="group flex items-center gap-3 h-11 px-4 rounded-2xl font-medium transition-all duration-300 {{ $active ? 'bg-brand text-ink' : 'text-white/70 hover:bg-white/10 hover:text-white' }}">
+                        <x-dynamic-component :component="'lucide-'.$icon" class="size-5 transition-transform duration-300 group-hover:scale-110" />
+                        <span class="flex-1">{{ __($label) }}</span>
+                        @if ($badge)<span class="min-w-5 h-5 px-1.5 rounded-full grid place-items-center text-[11px] font-bold num {{ $active ? 'bg-ink text-brand' : 'bg-brand text-ink' }}">{{ bn_digits($badge) }}</span>@endif
+                    </a>
+                @endforeach
             @endforeach
         </nav>
         <div class="p-3 border-t border-white/10 space-y-1">

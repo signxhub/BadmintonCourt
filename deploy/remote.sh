@@ -43,8 +43,8 @@ require '$APP_DIR/vendor/autoload.php';
 PHPEOF
 
 # --- Writable dirs -------------------------------------------------------------
-mkdir -p storage/app/public storage/app/backups storage/framework/{cache/data,sessions,views,testing} storage/logs bootstrap/cache "$PUBLIC_DIR/live"
-chmod -R ug+rwX storage bootstrap/cache "$PUBLIC_DIR/live"
+mkdir -p storage/app/public storage/app/backups storage/framework/{cache/data,sessions,views,testing} storage/logs bootstrap/cache "$PUBLIC_DIR/feed"
+chmod -R ug+rwX storage bootstrap/cache "$PUBLIC_DIR/feed"
 
 # --- .env (first deploy only) ---------------------------------------------------
 if [ ! -f .env ]; then

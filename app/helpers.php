@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Money;
 use App\Support\Settings;
 use Illuminate\Support\Carbon;
 
@@ -50,5 +51,13 @@ if (! function_exists('ago')) {
     function ago(?DateTimeInterface $date): string
     {
         return $date ? bn_digits(Carbon::instance($date)->diffForHumans()) : '';
+    }
+}
+
+if (! function_exists('bcmul_safe')) {
+    /** Multiply a money string by an integer without floats. */
+    function bcmul_safe(string|int|float $amount, int $times): string
+    {
+        return Money::fromPaisa(Money::toPaisa((string) $amount) * $times);
     }
 }

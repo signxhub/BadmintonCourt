@@ -22,7 +22,7 @@ self.addEventListener('fetch', (e) => {
     const req = e.request;
     const url = new URL(req.url);
     if (req.method !== 'GET' || url.origin !== location.origin) return;
-    if (url.pathname.startsWith('/livewire') || url.pathname.startsWith('/live/')) return;
+    if (url.pathname.startsWith('/livewire') || url.pathname.startsWith('/feed/')) return;
 
     // Static build assets: cache-first (file names are content-hashed).
     if (url.pathname.startsWith('/build/') || url.pathname.startsWith('/icons/')) {

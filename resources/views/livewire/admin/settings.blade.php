@@ -69,6 +69,31 @@
             </div>
         </div>
 
+        <div class="card space-y-4 animate-fade-up">
+            <h2 class="font-bold flex items-center gap-2"><x-icon.shuttle class="size-5" /> {{ __('ui.scoring_section') }}</h2>
+            <p class="text-xs text-ink-60">{{ __('ui.scoring_help') }}</p>
+            <div class="grid sm:grid-cols-3 gap-4">
+                <div><label class="label">{{ __('ui.points_per_game') }}</label><input wire:model="points_per_game" type="number" class="input num"></div>
+                <div><label class="label">{{ __('ui.best_of') }}</label>
+                    <div class="grid grid-cols-3 gap-2">@foreach ([1, 3, 5] as $b)<button type="button" wire:click="$set('best_of', {{ $b }})" class="h-12 rounded-2xl font-semibold ring-1 {{ $best_of === $b ? 'bg-ink text-paper ring-ink' : 'ring-ink-10' }}">{{ bn_digits($b) }}</button>@endforeach</div></div>
+                <div class="flex items-center justify-between rounded-2xl bg-ink-3 p-4 self-end">
+                    <span class="font-medium">{{ __('ui.deuce') }}</span>
+                    <button type="button" role="switch" class="switch" x-data :aria-checked="$wire.deuce ? 'true' : 'false'" @click="$wire.deuce = ! $wire.deuce"><span></span></button>
+                </div>
+                <div><label class="label">{{ __('ui.winning_margin') }}</label><input wire:model="margin" type="number" class="input num"></div>
+                <div><label class="label">{{ __('ui.max_points') }}</label><input wire:model="max_points" type="number" class="input num">@error('max_points') <p class="field-error">{{ $message }}</p> @enderror</div>
+            </div>
+        </div>
+
+        <div class="card space-y-4 animate-fade-up">
+            <h2 class="font-bold flex items-center gap-2"><x-lucide-smartphone class="size-5" /> {{ __('wallet.pay_numbers') }}</h2>
+            <div class="grid sm:grid-cols-3 gap-4">
+                <div><label class="label">{{ __('wallet.method_bkash') }}</label><input wire:model="pay_bkash" class="input num"></div>
+                <div><label class="label">{{ __('wallet.method_nagad') }}</label><input wire:model="pay_nagad" class="input num"></div>
+                <div><label class="label">{{ __('wallet.method_bank') }}</label><input wire:model="pay_bank" class="input"></div>
+            </div>
+        </div>
+
         <button class="btn-primary w-full sm:w-auto">
             <x-lucide-loader-circle wire:loading wire:target="save" class="size-5 animate-spin" />
             <x-lucide-save wire:loading.remove wire:target="save" class="size-5" /> {{ __('ui.save') }}

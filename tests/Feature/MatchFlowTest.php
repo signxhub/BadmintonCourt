@@ -1,0 +1,302 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Domain\Match\MatchService;
+use App\Domain\Match\QueueService;
+use App\Domain\Match\ScoreState;
+use App\Domain\Wallet\WalletService;
+use App\Enums\MatchStatus;
+use App\Enums\QueueStatus;
+use App\Models\FreePlayGrant;
+use App\Models\GameMatch;
+use App\Models\PlayerMatchStat;
+use App\Models\PlayerRating;
+use App\Models\QueueEntry;
+use App\Models\ScoreEvent;
+use App\Support\Settings;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+use Tests\Feature\Concerns\ClubFixtures;
+use Tests\TestCase;
+
+class MatchFlowTest extends TestCase
+{
+    use ClubFixtures;
+
+    private function queue(): QueueService
+    {
+        return app(QueueService::class);
+    }
+
+    private function svc(): MatchService
+    {
+        return app(MatchService::class);
+    }
+
+    /** Plays points until team 1 reaches the target with credits alternating between its players. */
+    private function play(GameMatch $m, array $sequence): void
+    {
+        $admin = $this->admin ??= $this->staff();
+        foreach ($sequence as $playerId) {
+            $this->svc()->recordPoint($m, $playerId, $admin);
+        }
+    }
+
+    private $admin;
+
+    private function readyMatch(?array &$players = null): GameMatch
+    {
+        $players = $this->players(4);
+        foreach ($players as $p) {
+            $this->queue()->join($p);
+        }
+
+        return GameMatch::query()->firstOrFail();
+    }
+
+    public function test_four_waiting_members_form_a_balanced_ready_match(): void
+    {
+        $m = $this->readyMatch($players);
+        $this->assertSame(MatchStatus::Ready, $m->status);
+        $this->assertSame('30.00', $m->fee_snapshot);
+        $this->assertSame(2, $m->activePlayers()->where('team', 1)->count());
+        $this->assertSame(2, $m->activePlayers()->where('team', 2)->count());
+        $this->assertSame(4, QueueEntry::query()->where('status', QueueStatus::Assigned)->count());
+        // No fee is taken before the match starts.
+        $this->assertSame('300.00', $players[0]->fresh()->wallet->balance);
+    }
+
+    public function test_member_cannot_join_twice_or_without_balance(): void
+    {
+        [$a] = $this->players(1);
+        $this->queue()->join($a);
+        try {
+            $this->queue()->join($a);
+            $this->fail('duplicate join');
+        } catch (ValidationException) {
+        }
+
+        $broke = $this->makeUser();
+        $this->expectException(ValidationException::class);
+        $this->queue()->join($broke);
+    }
+
+    public function test_free_play_grant_lets_member_join_and_play_for_free(): void
+    {
+        $admin = $this->staff();
+        $free = $this->makeUser();
+        app(WalletService::class)->grantFreePlay($free, 'birthday', $admin);
+        $others = $this->players(3);
+        $this->queue()->join($free);
+        foreach ($others as $o) {
+            $this->queue()->join($o);
+        }
+        $m = GameMatch::query()->firstOrFail();
+        $this->svc()->start($m, $admin);
+
+        $this->assertSame('0.00', (string) $m->players()->where('user_id', $free->id)->value('fee_amount'));
+        $this->assertSame('270.00', $others[0]->fresh()->wallet->balance);
+        $this->assertNotNull(FreePlayGrant::query()->first()->used_at);
+    }
+
+    public function test_start_deducts_fee_atomically_and_blocks_second_live_match(): void
+    {
+        $admin = $this->staff();
+        $m = $this->readyMatch($players);
+        $this->svc()->start($m, $admin);
+
+        $m->refresh();
+        $this->assertSame(MatchStatus::InProgress, $m->status);
+        $this->assertSame($m->court_id, $m->live_lock);
+        foreach ($players as $p) {
+            $this->assertSame('270.00', $p->fresh()->wallet->balance);
+        }
+
+        // A second ready match cannot start while the court is busy.
+        foreach ($this->players(4) as $p) {
+            $this->queue()->join($p);
+        }
+        $second = GameMatch::query()->where('id', '!=', $m->id)->firstOrFail();
+        $this->expectException(ValidationException::class);
+        $this->svc()->start($second, $admin);
+    }
+
+    public function test_start_rolls_back_when_one_player_cannot_pay(): void
+    {
+        $admin = $this->staff();
+        $m = $this->readyMatch($players);
+        // Drain one player's wallet after the match was formed.
+        app(WalletService::class)->adjust($players[2], 'debit', '300', 'test', $admin, 'drain');
+
+        try {
+            $this->svc()->start($m, $admin);
+            $this->fail('should not start');
+        } catch (ValidationException) {
+        }
+        $this->assertSame(MatchStatus::Ready, $m->fresh()->status);
+        $this->assertSame('300.00', $players[0]->fresh()->wallet->balance); // nobody charged
+    }
+
+    public function test_scoring_undo_complete_and_rating(): void
+    {
+        $admin = $this->staff();
+        $m = $this->readyMatch();
+        $this->svc()->start($m, $admin);
+        $t1 = $m->activePlayers()->where('team', 1)->pluck('user_id')->all();
+        $t2 = $m->activePlayers()->where('team', 2)->pluck('user_id')->all();
+
+        // 21-10: team 1 credits split 12 / 9, team 2 split 6 / 4
+        $this->play($m, array_merge(array_fill(0, 6, $t2[0]), array_fill(0, 4, $t2[1]), array_fill(0, 12, $t1[0]), array_fill(0, 8, $t1[1])));
+        // Wrong tap then undo
+        $this->svc()->recordPoint($m, $t2[0], $admin);
+        $this->svc()->undo($m, $admin);
+        $this->play($m, [$t1[1]]);
+
+        $state = ScoreState::for($m->fresh());
+        $this->assertSame(1, $state->winner);
+        $this->assertSame(['no' => 1, 't1' => 21, 't2' => 10, 'winner' => 1], $state->games[1]);
+        $this->assertSame(31, $state->totalPoints());
+        $this->assertSame(31, array_sum($state->playerPoints));
+        $this->assertSame(1, ScoreEvent::query()->where('type', 'reversal')->count()); // undo kept as a row
+
+        // No more points once decided.
+        try {
+            $this->svc()->recordPoint($m, $t1[0], $admin);
+            $this->fail('points after decision');
+        } catch (ValidationException) {
+        }
+
+        $this->svc()->complete($m, $admin);
+        $m->refresh();
+        $this->assertSame(MatchStatus::Completed, $m->status);
+        $this->assertNull($m->live_lock);
+
+        $stat = PlayerMatchStat::query()->where('user_id', $t1[0])->first();
+        $this->assertEqualsWithDelta(12 / 31 * 100, $stat->match_rating, 0.0001);
+        $this->assertEqualsWithDelta(100.0, PlayerMatchStat::query()->sum('match_rating'), 0.0001);
+        $this->assertSame(1, PlayerRating::query()->find($t1[0])->wins);
+    }
+
+    public function test_correction_on_completed_match_recalculates_ratings(): void
+    {
+        $admin = $this->staff();
+        $m = $this->readyMatch();
+        $this->svc()->start($m, $admin);
+        $t1 = $m->activePlayers()->where('team', 1)->pluck('user_id')->all();
+        $this->play($m, array_fill(0, 21, $t1[0]));
+        $this->svc()->complete($m, $admin);
+
+        $event = ScoreEvent::query()->where('type', 'point')->first();
+        $this->svc()->correct($event, $t1[1], $admin, 'credit given to wrong player');
+
+        $this->assertEqualsWithDelta(20 / 21 * 100, PlayerRating::query()->find($t1[0])->rating, 0.0001);
+        $this->assertEqualsWithDelta(1 / 21 * 100, PlayerRating::query()->find($t1[1])->rating, 0.0001);
+        $this->assertNotNull(ScoreEvent::query()->find($event->id)); // original kept
+        $this->assertDatabaseHas('activity_log', ['event' => 'score.corrected']);
+    }
+
+    public function test_best_of_three_uses_all_games_in_denominator(): void
+    {
+        app(Settings::class)->set('scoring.best_of', 3);
+        app(Settings::class)->set('scoring.points_per_game', 5);
+        app(Settings::class)->set('scoring.deuce', false);
+        $admin = $this->staff();
+        $m = $this->readyMatch();
+        $this->svc()->start($m, $admin);
+        [$a] = $m->activePlayers()->where('team', 1)->pluck('user_id')->all();
+        [$b] = $m->activePlayers()->where('team', 2)->pluck('user_id')->all();
+
+        $this->play($m, array_fill(0, 5, $a));          // G1 5-0
+        $this->play($m, array_fill(0, 5, $b));          // G2 0-5
+        $this->play($m, [$b, $b, ...array_fill(0, 5, $a)]); // G3 5-2
+        $state = ScoreState::for($m->fresh());
+        $this->assertSame([1 => 2, 2 => 1], $state->gamesWon);
+        $this->svc()->complete($m, $admin);
+        $this->assertEqualsWithDelta(10 / 17 * 100, PlayerMatchStat::query()->where('user_id', $a)->value('match_rating'), 0.0001);
+    }
+
+    public function test_fair_rotation_prefers_players_who_played_less_today(): void
+    {
+        $admin = $this->staff();
+        $first = $this->readyMatch($veterans);
+        $this->svc()->start($first, $admin);
+        $t1 = $first->activePlayers()->where('team', 1)->pluck('user_id')->all();
+        $this->play($first, array_fill(0, 21, $t1[0]));
+
+        // Veterans rejoin while the match is still live, then 4 fresh players join later.
+        $this->svc()->complete($first, $admin);
+        foreach ($veterans as $v) {
+            $this->queue()->join($v);
+        }
+        $fresh = $this->players(4);
+        foreach ($fresh as $f) {
+            $this->queue()->join($f);
+        }
+
+        // The veterans formed a match immediately (court empty) — rotation picks the fresh four next.
+        $next = GameMatch::query()->where('status', MatchStatus::Ready)->firstOrFail();
+        $this->svc()->cancel($next, $admin, 'test');
+        $this->queue()->formNextMatch();
+        $formed = GameMatch::query()->where('status', MatchStatus::Ready)->firstOrFail();
+        $this->assertEqualsCanonicalizing(collect($fresh)->pluck('id')->all(), $formed->activePlayers()->pluck('user_id')->all());
+    }
+
+    public function test_no_show_is_replaced_from_the_queue(): void
+    {
+        $admin = $this->staff();
+        $m = $this->readyMatch($players);
+        [$extra] = $this->players(1);
+        $this->queue()->join($extra);
+
+        $this->svc()->replacePlayer($m, $players[0]->id, 'no_show', $admin, 'not at court');
+        $ids = $m->activePlayers()->pluck('user_id')->all();
+        $this->assertContains($extra->id, $ids);
+        $this->assertNotContains($players[0]->id, $ids);
+        $this->assertSame(4, $m->activePlayers()->whereNotNull('team')->count());
+    }
+
+    public function test_cancel_returns_players_to_queue_and_team_override_is_audited(): void
+    {
+        $admin = $this->staff();
+        $m = $this->readyMatch($players);
+        $this->svc()->overrideTeams($m, [$players[0]->id, $players[1]->id], $admin, 'friends asked');
+        $this->assertSame(1, $m->activePlayers()->where('user_id', $players[1]->id)->value('team'));
+        $this->assertDatabaseHas('activity_log', ['event' => 'match.team_override']);
+
+        $this->svc()->cancel($m, $admin, 'rain');
+        $this->assertSame(4, QueueEntry::query()->where('status', QueueStatus::Waiting)->count());
+    }
+
+    public function test_abandoned_match_is_not_rated(): void
+    {
+        $admin = $this->staff();
+        $m = $this->readyMatch();
+        $this->svc()->start($m, $admin);
+        $this->play($m, [$m->activePlayers()->first()->user_id]);
+        $this->svc()->abandon($m, $admin, 'power cut');
+        $this->assertSame(0, PlayerMatchStat::query()->count());
+        $this->assertNull($m->fresh()->live_lock);
+    }
+
+    public function test_live_feed_file_is_written(): void
+    {
+        $admin = $this->staff();
+        $m = $this->readyMatch();
+        $this->svc()->start($m, $admin);
+        $this->play($m, [$m->activePlayers()->first()->user_id]);
+        $json = json_decode(file_get_contents(public_path('feed/court-'.$m->court_id.'.json')), true);
+        $this->assertSame($m->id, $json['live']['id']);
+        $this->assertSame(1, $json['live']['current']['t1'] + $json['live']['current']['t2']);
+    }
+
+    public function test_manager_without_score_permission_cannot_score(): void
+    {
+        $admin = $this->staff();
+        $m = $this->readyMatch();
+        $this->svc()->start($m, $admin);
+        $manager = $this->makeUser('manager');
+        $this->expectException(HttpException::class);
+        $this->svc()->recordPoint($m, $m->activePlayers()->first()->user_id, $manager);
+    }
+}

@@ -16,6 +16,13 @@ return [
         'club.qualified_min_matches' => 5,
         'registration.open' => true,
         'maintenance.enabled' => false,
+        'maintenance.message' => '',
+        'scoring.points_per_game' => 21,
+        'scoring.best_of' => 1,
+        'scoring.deuce' => true,
+        'scoring.margin' => 2,
+        'scoring.max_points' => 30,
+        'queue.notice_minutes' => 0,
     ],
 
     // Login security
