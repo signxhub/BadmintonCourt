@@ -2,10 +2,14 @@
 
 namespace App\Livewire\Developer;
 
+use App\Domain\Licensing\ClubProvisioner;
 use App\Domain\Licensing\LicenseServer;
 use App\Models\License;
 use App\Models\LicensePayment;
+use App\Support\Phone;
 use App\Support\Settings;
+use App\Support\Tenancy;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -25,7 +29,14 @@ class Licenses extends Component
 
     public string $contact_phone = '';
 
-    public string $domain = '';
+    public string $slug = '';
+
+    public string $admin_name = '';
+
+    public string $admin_phone = '';
+
+    /** Shown once after a club is created: where it lives and the admin's one-time PIN. */
+    public ?array $created = null;
 
     public string $monthly_fee = '';
 
@@ -47,20 +58,50 @@ class Licenses extends Component
     public function mount(): void
     {
         abort_unless(auth()->user()->hasRole('developer'), 403);
+        abort_if(Tenancy::current() !== null, 404); // only on the main site
         $this->contact = (string) setting('license.contact', '');
     }
 
-    public function create(LicenseServer $server): void
+    public function create(ClubProvisioner $clubs): void
     {
+        $this->slug = strtolower(trim($this->slug));
         $data = $this->validate([
             'club_name' => 'required|string|max:150', 'contact_name' => 'nullable|string|max:120',
-            'contact_phone' => 'nullable|string|max:20', 'domain' => 'nullable|string|max:190',
+            'contact_phone' => 'nullable|string|max:20', 'slug' => 'required|string|min:3|max:30',
             'monthly_fee' => 'required|numeric|min:0',
+            'admin_name' => 'required|string|min:2|max:120', 'admin_phone' => 'required|string|max:20',
         ]);
-        $l = $server->create($data, auth()->user());
-        $this->reset('club_name', 'contact_name', 'contact_phone', 'domain', 'monthly_fee');
+        try {
+            [$license, $pin] = $clubs->create($data, auth()->user());
+        } catch (ValidationException $e) {
+            foreach ($e->errors() as $field => $messages) {
+                $this->addError($field, $messages[0]);
+            }
+
+            return;
+        }
+        $this->created = ['club' => $license->club_name, 'url' => $license->domain, 'phone' => $license->contact_phone ?: Phone::normalize($data['admin_phone']), 'admin_phone' => Phone::normalize($data['admin_phone']), 'pin' => $pin];
+        $this->reset('club_name', 'contact_name', 'contact_phone', 'slug', 'monthly_fee', 'admin_name', 'admin_phone');
         $this->dispatch('close-modal', name: 'new-club');
-        $this->open($l->id);
+        $this->dispatch('open-modal', name: 'club-created');
+    }
+
+    public function resetAdminPin(ClubProvisioner $clubs): void
+    {
+        $l = $this->sel();
+        abort_unless($l->slug, 404);
+        $this->validate(['admin_phone' => 'required|string|max:20']);
+        try {
+            $pin = $clubs->resetAdminPin($l, $this->admin_phone, auth()->user());
+        } catch (ValidationException $e) {
+            $this->addError('admin_phone', collect($e->errors())->flatten()->first());
+
+            return;
+        }
+        $this->created = ['club' => $l->club_name, 'url' => $l->domain, 'admin_phone' => Phone::normalize($this->admin_phone), 'pin' => $pin, 'reset' => true];
+        $this->reset('admin_phone');
+        $this->dispatch('close-modal', name: 'club');
+        $this->dispatch('open-modal', name: 'club-created');
     }
 
     public function open(int $id): void

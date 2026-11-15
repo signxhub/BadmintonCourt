@@ -20,12 +20,12 @@ class ManifestController
         ]);
 
         return response()->json([
-            'id' => '/',
+            'id' => url('/').'/',
             'name' => brand_name(),
             'short_name' => brand_name(),
             'description' => (string) setting('brand.tagline'),
-            'start_url' => '/home',
-            'scope' => '/',
+            'start_url' => url('/home'),
+            'scope' => url('/').'/',
             'display' => 'standalone',
             'orientation' => 'portrait',
             'background_color' => '#FFFFFF',

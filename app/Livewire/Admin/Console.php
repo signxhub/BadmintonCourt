@@ -14,6 +14,7 @@ use App\Models\GameMatch;
 use App\Models\QueueEntry;
 use App\Models\User;
 use App\Support\Phone;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -312,7 +313,7 @@ class Console extends Component
             ->when($term !== '', fn ($q) => $q->where(fn ($w) => $w->where('name', 'like', "%{$term}%")
                 ->when($digits !== '', fn ($x) => $x->orWhere('phone', 'like', "%{$digits}%"))))
             ->with('wallet')
-            ->orderByRaw('case when exists (select 1 from queue_entries q where q.user_id = users.id and q.status = ?) then 0 else 1 end', ['waiting'])
+            ->orderByRaw('case when exists (select 1 from '.DB::getTablePrefix().'queue_entries q where q.user_id = '.DB::getTablePrefix().'users.id and q.status = ?) then 0 else 1 end', ['waiting'])
             ->orderByDesc('last_login_at')->orderBy('name')
             ->limit($limit)->get();
     }

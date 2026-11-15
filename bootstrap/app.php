@@ -1,12 +1,20 @@
 <?php
 
 use App\Http\Middleware\EnsureActiveMember;
+use App\Http\Middleware\EnsureLicensed;
+use App\Http\Middleware\RequirePinConfirmation;
+use App\Http\Middleware\SecurityHeaders;
+use App\Support\Tenancy;
 use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Bootstrap\LoadConfiguration;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Spatie\Permission\Middleware\PermissionMiddleware;
 use Spatie\Permission\Middleware\RoleMiddleware;
 use Spatie\Permission\Middleware\RoleOrPermissionMiddleware;
+
+// Which club is this? (/clubone/... or CHAPDE_TENANT=clubone for commands)
+Tenancy::detect(dirname(__DIR__));
 
 $app = Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -16,11 +24,11 @@ $app = Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
-        $middleware->web(append: [\App\Http\Middleware\EnsureLicensed::class]);
+        $middleware->append(SecurityHeaders::class);
+        $middleware->web(append: [EnsureLicensed::class]);
         $middleware->alias([
             'active' => EnsureActiveMember::class,
-            'pin.confirm' => \App\Http\Middleware\RequirePinConfirmation::class,
+            'pin.confirm' => RequirePinConfirmation::class,
             'role' => RoleMiddleware::class,
             'permission' => PermissionMiddleware::class,
             'role_or_permission' => RoleOrPermissionMiddleware::class,
@@ -37,5 +45,8 @@ $app = Application::configure(basePath: dirname(__DIR__))
 if (is_file(__DIR__.'/public_path.php')) {
     $app->usePublicPath(require __DIR__.'/public_path.php');
 }
+
+// Per-club tables, sessions, cache, uploads and feed – right after config loads.
+$app->afterBootstrapping(LoadConfiguration::class, fn ($app) => Tenancy::apply($app));
 
 return $app;

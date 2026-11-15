@@ -63,3 +63,11 @@ if (! function_exists('bcmul_safe')) {
         return Money::fromPaisa(Money::toPaisa((string) $amount) * $times);
     }
 }
+
+if (! function_exists('feed_url')) {
+    /** Public URL of a live-feed file (each club in a folder has its own feed folder). */
+    function feed_url(string $file): string
+    {
+        return rtrim((string) (config('chapde.feed_url') ?: asset('feed')), '/').'/'.ltrim($file, '/');
+    }
+}

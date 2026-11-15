@@ -32,6 +32,8 @@ export function registerPwa(Alpine) {
     });
 
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
-        navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+        // A club copy lives in a folder (e.g. /clubone/): its worker only controls that folder.
+        const base = document.querySelector('meta[name="app-base"]')?.content || '/';
+        navigator.serviceWorker.register(base + 'sw.js', { scope: base }).catch(() => {});
     }
 }

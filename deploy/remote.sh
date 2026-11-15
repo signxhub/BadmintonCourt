@@ -114,15 +114,24 @@ fi
 trap '"$PHP" artisan up' EXIT
 "$PHP" artisan migrate --force
 "$PHP" artisan db:seed --force
+# Clubs hosted in folders (/clubone/): same code, their own tables – migrate them too.
+"$PHP" artisan chapde:clubs-run migrate --force
+"$PHP" artisan chapde:clubs-run db:seed --force
 [ -L "$PUBLIC_DIR/storage" ] || "$PHP" artisan storage:link
 "$PHP" artisan optimize:clear
 "$PHP" artisan optimize
 "$PHP" artisan queue:restart || true
 
 # --- Cron (scheduler runs queue + backups; no daemons needed) ---------------------
-CRON="* * * * * cd $APP_DIR && $PHP artisan schedule:run >> /dev/null 2>&1 # chapde"
-if ! crontab -l 2>/dev/null | grep -qF "# chapde"; then
-  (crontab -l 2>/dev/null; echo "$CRON") | crontab - && echo "Cron installed"
+# One line per install directory; it also runs the scheduler of every club in a folder.
+TAG="# chapde:$APP_DIR"
+CRON="* * * * * cd $APP_DIR && $PHP artisan schedule:run >> /dev/null 2>&1; $PHP artisan chapde:clubs-run schedule:run >> /dev/null 2>&1 $TAG"
+CURRENT="$(crontab -l 2>/dev/null || true)"
+if ! printf '%s\n' "$CURRENT" | grep -qxF "$CRON"; then
+  # Replace this install's old line (and the older untagged "# chapde" one for the main install).
+  printf '%s\n' "$CURRENT" | grep -vF "$TAG" | { [ "$APP_DIR" = "$HOME/chapde" ] && grep -vE '# chapde$' || cat; } | grep -v '^$' > /tmp/chapde.cron || true
+  echo "$CRON" >> /tmp/chapde.cron
+  crontab /tmp/chapde.cron && rm -f /tmp/chapde.cron && echo "Cron updated"
 fi
 
 echo "Deploy finished: $(date)"

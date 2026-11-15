@@ -5,10 +5,12 @@ use App\Enums\UserStatus;
 use App\Models\User;
 use App\Rules\SecurePin;
 use App\Support\Phone;
+use App\Support\Tenancy;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Facades\Validator;
 use Minishlink\WebPush\VAPID;
+use Symfony\Component\Process\Process;
 
 Artisan::command('chapde:create-admin {phone} {name}', function (string $phone, string $name) {
     $phone = Phone::normalize($phone);
@@ -78,5 +80,30 @@ Artisan::command('chapde:backup', function () {
 })->purpose('Daily gzipped MySQL backup (keeps 14)');
 
 Schedule::command('queue:work --stop-when-empty --max-time=55 --tries=3')->everyMinute()->withoutOverlapping();
-Schedule::command('chapde:backup')->dailyAt('03:30');
-Schedule::call(fn () => app(LicenseClient::class)->refresh())->hourly()->name('license-refresh');
+// The main install backs up the whole database (every club's tables included).
+if (! Tenancy::current()) {
+    Schedule::command('chapde:backup')->dailyAt('03:30');
+    Schedule::call(fn () => app(LicenseClient::class)->refresh())->hourly()->name('license-refresh');
+}
+
+Artisan::command('chapde:clubs', function () {
+    foreach (array_keys(Tenancy::all()) as $slug) {
+        $this->line($slug);
+    }
+})->purpose('List the clubs hosted in folders (one slug per line)');
+
+Artisan::command('chapde:clubs-run {cmd*}', function (array $cmd) {
+    // Runs an artisan command once per club, each in its own process (clean boot,
+    // the club's own tables, cache and files), e.g. `chapde:clubs-run migrate --force`.
+    $failed = 0;
+    foreach (array_keys(Tenancy::all()) as $slug) {
+        $p = new Process([PHP_BINARY, base_path('artisan'), ...$cmd], base_path(), ['CHAPDE_TENANT' => $slug], null, 600);
+        $p->run(fn ($type, $out) => $this->getOutput()->write($out));
+        if (! $p->isSuccessful()) {
+            $failed++;
+            $this->error("[{$slug}] failed");
+        }
+    }
+
+    return $failed ? 1 : 0;
+})->purpose('Run an artisan command for every club (e.g. migrate --force, schedule:run)');

@@ -3,7 +3,7 @@
         @unless ($this->forced)
             <a href="{{ route('profile') }}" wire:navigate class="btn-icon -ml-2"><x-lucide-arrow-left class="size-5" /></a>
         @else
-            <x-brand size="sm" />
+            <x-brand size="sm" on-yellow />
         @endunless
         <form method="POST" action="{{ route('logout') }}">@csrf
             <button class="btn-ghost btn-sm"><x-lucide-log-out class="size-4" /> {{ __('ui.logout') }}</button>
