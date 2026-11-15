@@ -4,4 +4,4 @@
 
 - **Live:** https://badminton.icardbangladesh.com
 - **Specification:** [docs/ChapDe-SRS.md](docs/ChapDe-SRS.md)
-- **Stack (প্রস্তাবিত):** Laravel 12 · Livewire 3 · Tailwind CSS · MySQL · Pusher
+- **Stack (প্রস্তাবিত):** Laravel 12 · Livewire 3 · Tailwind CSS · MySQL · LiteSpeed (cPanel)

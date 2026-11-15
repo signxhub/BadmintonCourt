@@ -1,8 +1,8 @@
 # ChapDe — Badminton Club Management System
 
-> **সংস্করণ:** ২.০ (মূল SRS v1.0 থেকে পুনর্বিন্যস্ত) · **তারিখ:** ১৫ নভেম্বর ২০২৬
+> **সংস্করণ:** ২.১ (মূল SRS v1.0 থেকে পুনর্বিন্যস্ত; ১৫ নভেম্বর Owner-এর অনুমোদনসহ) · **তারিখ:** ১৫ নভেম্বর ২০২৬
 > **Live site:** https://badminton.icardbangladesh.com
-> **অবস্থা:** Development-এর আগে চূড়ান্ত অনুমোদনের জন্য — নিচের [অংশ ১২: খোলা প্রশ্ন](#১২-খোলা-প্রশ্ন--অনুমোদন-প্রয়োজন) দেখুন।
+> **অবস্থা:** ✅ Owner সব প্রস্তাবিত ডিফল্ট অনুমোদন করেছেন (১৫ নভেম্বর ২০২৬)। Login হবে **PIN** দিয়ে। বাকি শুধু hosting-সংক্রান্ত তথ্য — [অংশ ১২](#১২-খোলা-প্রশ্ন--অনুমোদন-প্রয়োজন) দেখুন।
 
 এই ডকুমেন্টে মূল SRS-এর সব নিয়ম রাখা হয়েছে, কিন্তু Developer-এর কাজের ক্রমে সাজানো হয়েছে:
 **কী বানাবো → কারা ব্যবহার করবে → প্রতিটি Module-এর নিয়ম → Data Model → Algorithm → Tech → Roadmap → খোলা প্রশ্ন।**
@@ -83,6 +83,7 @@ Admin প্রতিটি Manager-কে আলাদাভাবে এগু
 
 | Permission key | কাজ |
 |---|---|
+| `member.approve` · `member.reset_pin` | সদস্য অনুমোদন · PIN reset |
 | `booking.manage` | অন্যের হয়ে booking, cancel |
 | `queue.edit` | Queue override (কারণ বাধ্যতামূলক) |
 | `match.team_override` | Matchmaking-এর দল পরিবর্তন |
@@ -104,20 +105,32 @@ Admin প্রতিটি Manager-কে আলাদাভাবে এগু
 
 ## ৪. Module-ভিত্তিক Business Rules
 
-### ৪.১ Member ও Profile
-- Registration → Admin approval → Active (🟡 দেখুন প্রশ্ন Q3)।
+### ৪.১ Member, Login ও Profile
+- সদস্য নিজে Register করবেন → Admin approval → Active। ✅
+- **Login = মোবাইল নম্বর + PIN** ✅ (পাসওয়ার্ড নয়):
+  - Member: ৪ বা ৬ ডিজিটের PIN — Register-এর সময় নিজে বেছে নেবেন।
+  - Admin/Manager: **বাধ্যতামূলক ৬ ডিজিট** (টাকা ও score তাদের হাতে)।
+  - দুর্বল PIN নিষেধ: `1234`, `0000`, `1111`, `123456`, মোবাইল নম্বরের শেষ ডিজিট ইত্যাদি।
+  - PIN bcrypt hash করে রাখা হবে, কখনো plain text নয়।
+  - ৫ বার ভুল PIN → ১৫ মিনিট lock; বারবার হলে account lock, Admin unlock করবেন। IP-ভিত্তিক rate limit-ও থাকবে।
+  - "এই ডিভাইস মনে রাখো" — ৯০ দিন login থাকবে, তাই রোজ PIN দিতে হবে না।
+  - **PIN ভুলে গেলে:** SMS নেই, তাই Admin/Manager (`member.reset_pin`) সদস্যকে যাচাই করে একটি অস্থায়ী PIN দেবেন; প্রথম login-এ নতুন PIN সেট করতে হবে। Audit Log-এ থাকবে।
+  - Wallet top-up request বা টাকা-সংক্রান্ত কাজে PIN আবার চাওয়া হবে না (session-এ থাকলেই চলবে); তবে Admin-এর refund/adjustment-এর আগে PIN পুনরায় নিশ্চিত করতে হবে।
 - Profile: নাম, ফোন, ছবি, playing hand (ঐচ্ছিক), যোগদানের তারিখ, status (Pending / Active / Suspended / Left)।
 - প্রতিটি Active member-এর জন্য স্বয়ংক্রিয়ভাবে একটি Wallet তৈরি হবে।
 
 ### ৪.২ Booking ও Queue 🔒
-- সদস্য নিজের জন্য **একটি Player Slot** বুক করেন। একটি Match = একটি Booking Unit (৪ slot)।
+- ✅ **মডেল: একটি সাধারণ Queue।** সদস্য "কিউতে যোগ দিন" চাপলে নিজের জন্য একটি Player Slot বুক হয়; সিস্টেম Fair Rotation অনুযায়ী ৪ জন করে পরবর্তী Match তৈরি করে। একটি Match = একটি Booking Unit (৪ slot)।
+- ✅ **Fee কাটার সময়:** Queue-তে যোগ দিতে Wallet balance ≥ ফি লাগবে (টাকা কাটা হয় না)। **ম্যাচ Start হওয়ার মুহূর্তে** চারজনের ফি একই transaction-এ কাটা হবে। তাই Start-এর আগে cancel করলে refund লাগে না।
+- Start-এর সময় কারও balance কম থাকলে (যেমন Admin adjustment-এর পর) তাকে বাদ দিয়ে Queue-এর পরবর্তী জন আসবেন।
+- কোর্ট খালি হওয়ার আগেই সিস্টেম **একটি Next Match** আগাম তৈরি করে রাখবে, যাতে খেলোয়াড়রা প্রস্তুত হতে পারেন। Queue-তে প্রত্যেকে আনুমানিক অপেক্ষার সময় দেখবেন।
 - **একজন সদস্যের একই সময়ে সর্বোচ্চ একটি active booking/queue entry।** (DB unique constraint + service check)
 - Queue = **FIFO + Fair Rotation** — সদ্য খেলা সদস্যের চেয়ে অপেক্ষমাণ সদস্য অগ্রাধিকার পাবেন। (Algorithm: [৫.১](#৫১-queue--fair-rotation))
 - চারজনের বেশি অপেক্ষমাণ থাকলে Fair Rotation অনুযায়ী পরবর্তী Group; প্রথম চারজনকে বারবার নয়।
 - সদস্য নিজের Queue Position ও পরবর্তী ম্যাচের অবস্থা দেখতে পারবেন।
 - Admin/`queue.edit` Manager override করতে পারবেন — **কারণ বাধ্যতামূলক + Audit Log।**
 - Booking record-এ থাকবে: member, match, slot status, **fee snapshot**, created time, wallet transaction reference।
-- Booking confirmation ও Wallet deduction **একই DB transaction-এ**; ব্যর্থ হলে দুটোই rollback। একাধিক ডিভাইস থেকে একসাথে বুক করলেও double deduction হবে না।
+- Match Start ও চারজনের Wallet deduction **একই DB transaction-এ**; ব্যর্থ হলে সব rollback। একাধিক ডিভাইস/Manager একসাথে চাপলেও double deduction হবে না।
 - Maintenance Mode চালু থাকলে নতুন Booking বন্ধ।
 
 ### ৪.৩ Matchmaking
@@ -252,6 +265,8 @@ PR cache করা হবে (`player_ratings`), কিন্তু `player_matc
 
 ### ৬.১ Match Status
 
+সাধারণ Queue মডেলে Regular ম্যাচ সরাসরি **Full** অবস্থায় তৈরি হয় (Queue থেকে ৪ জন নিয়ে)। `Open/Waiting` শুধু তখন লাগবে যখন Manager হাতে খালি ম্যাচ তৈরি করেন (যেমন Tournament বা বিশেষ ম্যাচ)।
+
 ```mermaid
 stateDiagram-v2
     [*] --> Open
@@ -279,10 +294,10 @@ Backend-এ invalid transition প্রত্যাখ্যান। `Complete
 
 ### ৬.২ সাধারণ ম্যাচ Workflow
 1. Member Login → Queue/Open Match-এ যোগ দেন।
-2. System Wallet Balance ও eligibility যাচাই করে; একই transaction-এ booking + ledger entry।
+2. System Wallet Balance (≥ ফি) ও eligibility যাচাই করে; Queue entry তৈরি হয়।
 3. ৪ জন হলে → Full → Fair Rotation অনুযায়ী Group।
 4. Balanced team প্রস্তাব → Manager প্রয়োজনে override → Ready।
-5. কোর্ট খালি হলে Start → In Progress (**atomic check:** অন্য কোনো In Progress নেই — দুই Manager একসাথে চাপলেও একজনই সফল)।
+5. কোর্ট খালি হলে Start → In Progress — **একই transaction-এ চারজনের ফি কাটা** (atomic check: অন্য কোনো In Progress নেই — দুই Manager একসাথে চাপলেও একজনই সফল)।
 6. Manager প্রতি পয়েন্টে Individual Credit দেন; সবাই লাইভ দেখেন।
 7. শেষে Score validation → Completed।
 8. চারজনের MR ও PR পুনর্গণনা।
@@ -294,7 +309,7 @@ flowchart LR
     M[Member] -->|Top-up request + TrxID| P[Pending Top-up]
     P -->|Manager verify| D[Deposit +]
     D --> W[(Wallet Ledger)]
-    B[Booking] -->|একই DB transaction| F[Match Fee −]
+    B[Match Start] -->|একই DB transaction| F[Match Fee −]
     F --> W
     F --> I[Club Income]
     A[Admin] -->|অনুমোদন| R[Refund +]
@@ -338,7 +353,7 @@ Mobile-first; নিচে Bottom Navigation (Member): **হোম · কিউ 
 
 | Screen | কে | প্রধান কনটেন্ট |
 |---|---|---|
-| Login / Register | সবাই | ফোন + পাসওয়ার্ড, registration → approval |
+| Login / Register | সবাই | মোবাইল নম্বর + PIN (বড় সংখ্যার keypad), registration → approval |
 | Member Home | Member | Wallet balance, Queue position, Next match, Live match, নিজের Rating, Notice |
 | Queue / Booking | Member | Join / Leave, অপেক্ষমাণ তালিকা, পরবর্তী Group |
 | Live Scoreboard | সবাই | বড় স্কোর, Game score, player contribution, status (TV/projector mode সহ) |
@@ -357,25 +372,61 @@ Mobile-first; নিচে Bottom Navigation (Member): **হোম · কিউ 
 
 ## ৯. Technical Architecture
 
-| Layer | প্রস্তাব (🟡 Q4–Q6 দেখুন) |
-|---|---|
-| Backend | **Laravel 12**, PHP 8.3; business logic `app/Actions` / `app/Services`-এ |
-| Database | MySQL 8 / MariaDB 10.6+ (InnoDB) |
-| Frontend | **Blade + Livewire 3 + Alpine.js + Tailwind CSS** (SPA-এর মতো অভিজ্ঞতা, কিন্তু cPanel-এ সহজ deploy) |
-| Realtime | Laravel Broadcasting → **Pusher Channels** (shared hosting-এ নিজের WebSocket server চালানো যায় না); fallback: ৩ সেকেন্ড polling |
-| Auth & Permission | Laravel Breeze/Fortify + `spatie/laravel-permission` |
-| Audit | `spatie/laravel-activitylog` + নিজস্ব financial/score audit |
-| Export | `barryvdh/laravel-dompdf` (বাংলা ফন্টসহ) + `maatwebsite/excel` |
-| PWA | Manifest + Service Worker (read-only cache) |
-| Queue/Scheduler | `database` queue driver + cPanel Cron (`schedule:run` প্রতি মিনিট) |
-| Test | Pest — concurrency, wallet, score, rating, refund |
-| Hosting | cPanel, `badminton.icardbangladesh.com`, document root → `public/`, HTTPS |
-| Deploy | GitHub → (SSH/FTP) cPanel; Vite build CI-তে হবে, `public/build` deploy হবে |
+### ৯.১ Hosting পর্যবেক্ষণ (mukhedao.com, একই hosting)
 
-**কোড কাঠামো (প্রস্তাবিত):**
+| বিষয় | যা পাওয়া গেছে | ChapDe-এর জন্য অর্থ |
+|---|---|---|
+| Web server | **LiteSpeed** (HTTP/2 + HTTP/3), HSTS | Laravel ভালো চলে; `.htaccess` সমর্থিত |
+| Backend | **Framework ছাড়া plain PHP** (`index.php`, `manifest.php`, `api/*.php`), PHP native session | PHP আছে; version ও extension cPanel-এ যাচাই করতে হবে |
+| Frontend | Vanilla JS + নিজস্ব CSS, Google Fonts, Leaflet map | কোনো build tool ছাড়াই deploy হয় |
+| বাংলা | নিজস্ব `i18n-bn.js` | ChapDe-তে Laravel `lang/bn` |
+| PWA | `manifest.php` + `sw.js` (শুধু push, cache নেই) | একই ধরনের PWA সম্ভব |
+| Notification | **Web Push (VAPID)** — `api/push.php` | একই hosting-এ Web Push কাজ করে → ChapDe-তেও বিনামূল্যে push notification দেওয়া যাবে |
+| Realtime | WebSocket নেই; ৮–২০ সেকেন্ড পরপর **polling** | Shared hosting-এ long-running WebSocket চালানো যায় না — নিশ্চিত |
+| Login | মোবাইল নম্বর + PIN (`pinSet`) | ChapDe-র PIN login-এর সাথে মিল |
+
+**badminton.icardbangladesh.com** এখনো DNS-এ নেই — cPanel-এ subdomain তৈরি করতে হবে।
+
+### ৯.২ Framework সিদ্ধান্ত: Laravel কেন
+
+| বিকল্প | সুবিধা | অসুবিধা | রায় |
+|---|---|---|---|
+| **Laravel 12** | Migration, DB transaction/lock, Policy-ভিত্তিক permission, Queue, Scheduler, Test (Pest), বড় ecosystem; একজন নতুন developer সহজে বুঝবেন | Composer/build লাগে; shared hosting-এ deploy setup একবার করতে হয় | ✅ **সুপারিশ** |
+| Plain PHP (mukhedao-র মতো) | সবচেয়ে হালকা, build নেই | Wallet ledger, audit, permission, concurrency, test — সব নিজে লিখতে হবে; bug-এর ঝুঁকি বেশি | ✗ এই অ্যাপের হিসাব-নিকাশের জন্য ঝুঁকিপূর্ণ |
+| Node.js (Next/Nest) + WebSocket | আসল realtime | cPanel shared hosting-এ Node daemon সাধারণত চলে না বা সীমিত; SRS-এ Laravel নির্ধারিত | ✗ |
+| WordPress/plugin | দ্রুত শুরু | এই ধরনের custom ledger/queue logic-এর জন্য উপযুক্ত নয় | ✗ |
+
+এই অ্যাপের মূল ঝুঁকি টাকা ও score-এর নির্ভুলতা। Laravel-এ `DB::transaction()` + `lockForUpdate()` + automated test দিয়ে সেটা নিরাপদে করা যায়। তাই **Laravel-ই থাকছে।**
+
+### ৯.৩ Stack
+
+| Layer | সিদ্ধান্ত |
+|---|---|
+| Backend | **Laravel 12**, PHP ≥ 8.2 (8.3 পছন্দনীয়); business logic `app/Actions` ও `app/Domain`-এ |
+| Database | MySQL 8 / MariaDB 10.6+ (InnoDB, `utf8mb4`) |
+| Frontend | **Blade + Livewire 3 + Alpine.js + Tailwind CSS 4** |
+| Realtime (Live score) | **Static JSON snapshot + দ্রুত polling:** প্রতিটি পয়েন্টে server `public/live/court-1.json` লিখবে; দর্শকরা ১.৫ সেকেন্ড পরপর ফাইলটি আনবে। LiteSpeed static ফাইল PHP ছাড়াই দেয়, তাই ১০০ দর্শকেও hosting-এর উপর চাপ প্রায় শূন্য, বাইরের কোনো service লাগে না। পরে চাইলে Pusher যোগ করা যাবে (Broadcasting interface একই থাকবে)। |
+| Notification | In-app (v1) + **Web Push (VAPID)** — বিনামূল্যে; mukhedao-তে একই hosting-এ প্রমাণিত (`minishlink/web-push`) |
+| Auth | মোবাইল + PIN, নিজস্ব guard; `spatie/laravel-permission` |
+| Audit | `spatie/laravel-activitylog` + নিজস্ব financial/score audit |
+| PDF | **mPDF** — বাংলা যুক্তাক্ষর ঠিকভাবে render করে (dompdf বাংলা যুক্তাক্ষর ভেঙে ফেলে) |
+| Excel | `maatwebsite/excel` |
+| PWA | Manifest + Service Worker (read-only cache + push) |
+| Queue / Scheduler | `database` queue driver; cPanel Cron প্রতি মিনিটে `schedule:run` (এটাই queue worker চালাবে, কোনো daemon লাগবে না) |
+| Timezone / Locale | `Asia/Dhaka`; বাংলা সংখ্যা ও তারিখ (৳৩০, ১৫ নভেম্বর) |
+| Test | Pest — concurrency, wallet, score, rating, refund |
+| CI/CD | **GitHub Actions:** test → `composer install --no-dev` + `npm run build` → SSH/rsync (না থাকলে FTP) দিয়ে cPanel-এ deploy → `migrate --force` + cache |
+
+**Server-এ ফোল্ডার কাঠামো (প্রস্তাবিত):**
+```
+/home/<user>/chapde/                 ← Laravel app (web root-এর বাইরে)
+/home/<user>/chapde/public/          ← subdomain-এর Document Root
+```
+
+**কোড কাঠামো:**
 ```
 app/
-  Actions/        Booking/JoinQueue, Match/StartMatch, Scoring/RecordPoint, Wallet/PostTransaction …
+  Actions/        Queue/JoinQueue, Match/StartMatch, Scoring/RecordPoint, Wallet/PostTransaction …
   Domain/         Matchmaking/TeamBalancer, Queue/FairRotation, Rating/RatingCalculator
   Enums/          MatchStatus, TransactionType, …
   Livewire/       Member/*, Manager/*, Admin/*
@@ -384,7 +435,14 @@ app/
 lang/bn/          সব UI টেক্সট
 ```
 
----
+### ৯.৪ Server Setup Checklist (একবার করতে হবে)
+- [ ] cPanel-এ subdomain `badminton.icardbangladesh.com` → Document Root `chapde/public`
+- [ ] AutoSSL / Let's Encrypt চালু
+- [ ] PHP 8.2+ নির্বাচন; extension: `pdo_mysql, mbstring, openssl, bcmath, intl, gd, zip, fileinfo, curl, tokenizer, xml, ctype, sodium`
+- [ ] MySQL database + user তৈরি
+- [ ] SSH access (না থাকলে FTP account) — GitHub Actions secret হিসেবে
+- [ ] Cron: `* * * * * cd ~/chapde && php artisan schedule:run >> /dev/null 2>&1`
+- [ ] Daily DB backup (Laravel scheduler + cPanel/JetBackup)
 
 ## ১০. Security ও Non-functional
 
@@ -393,7 +451,7 @@ lang/bn/          সব UI টেক্সট
 - Score, Wallet, Refund, Finance — সব DB transaction + row lock-এ।
 - Offline-এ Score/Payment final নয়; server validation ছাড়া commit নয়।
 - Daily DB backup + retention + restore test।
-- Performance: Live score update < ১ সেকেন্ড (Pusher), page load mobile 3G-তে < ৩ সেকেন্ড।
+- Performance: Live score দর্শকের কাছে ≤ ২ সেকেন্ডে (Manager-এর নিজের স্ক্রিনে সাথে সাথে), page load mobile 3G-তে < ৩ সেকেন্ড।
 - Mobile, Tablet, Desktop-এ ব্যবহারযোগ্য; Manager-এর point entry = এক ট্যাপ।
 
 ---
@@ -439,17 +497,28 @@ lang/bn/          সব UI টেক্সট
 | 13 | একাধিক Waiting Booking | সর্বোচ্চ একটি active |
 | 14 | Free Play Scope | নির্দিষ্ট member অথবা slot/match; expiry ঐচ্ছিক |
 
-### ১২.২ নতুন প্রশ্ন (Developer হিসেবে আমার)
+> ✅ ওপরের ১৪টি ডিফল্টই Owner অনুমোদন করেছেন (১৫ নভেম্বর ২০২৬) এবং এখন থেকে Business Rule হিসেবে locked।
 
-| # | প্রশ্ন | আমার সুপারিশ |
+### ১২.২ Developer-এর প্রশ্ন — সিদ্ধান্ত
+
+| # | প্রশ্ন | সিদ্ধান্ত |
 |---|---|---|
-| Q1 | Booking মডেল: সদস্যরা কি **একটি সাধারণ Queue-তে** যোগ দেবেন আর সিস্টেম ৪ জন করে Group বানাবে, নাকি নির্দিষ্ট "Open Match" বেছে নিয়ে যোগ দেবেন? | **সাধারণ Queue** — FIFO + Fair Rotation কেবল এভাবেই ঠিকভাবে কাজ করে |
-| Q2 | ৳৩০ কখন কাটা হবে — Queue-তে যোগ দেওয়ার সময়, নাকি ম্যাচ **Start** হওয়ার সময়? | **Start-এর সময় কাটা**, Queue-তে যোগ দিতে শুধু balance ≥ ৳৩০ লাগবে। এতে cancel করলে refund ঝামেলা থাকে না (Refund শুধু Admin-এর হাতে বলে এটি গুরুত্বপূর্ণ) |
-| Q3 | Registration: সদস্য নিজে Register করে Admin approval, নাকি শুধু Admin সদস্য যোগ করবেন? Login ফোন নম্বর নাকি ইমেইল দিয়ে? | নিজে Register + Admin approval; **ফোন নম্বর + পাসওয়ার্ড** |
-| Q4 | Hosting: cPanel-এ SSH, Composer, Cron আছে কি? PHP কোন version? | SSH + PHP ≥ 8.2 থাকলে সবচেয়ে ভালো |
-| Q5 | Live score-এর জন্য Pusher (free tier: ২০০ concurrent connection, দিনে ২ লাখ message — একটি ক্লাবের জন্য যথেষ্ট) ব্যবহার করবো? | হ্যাঁ, Pusher; না চাইলে polling |
-| Q6 | Brand: লোগো/রং আছে? "ChapDe" বাংলায় কীভাবে লেখা হবে (চাপদে?) | না থাকলে আমি একটি সবুজ-ভিত্তিক স্পোর্টি থিম বানাবো |
-| Q7 | Fair Rotation-এ "সেশন" মানে কী — এক দিন? | হ্যাঁ, দৈনিক সেশন (রাত ১২টায় reset) |
+| Q1 | Booking মডেল | ✅ সাধারণ Queue; সিস্টেম ৪ জন করে Group বানাবে |
+| Q2 | ফি কখন কাটা হবে | ✅ Queue-তে যোগে শুধু balance check; **ম্যাচ Start-এ কাটা** |
+| Q3 | Registration / Login | ✅ নিজে Register + Admin approval; **মোবাইল + ৪/৬ ডিজিট PIN** |
+| Q5 | Realtime | ✅ Static JSON polling (বিনামূল্যে, hosting-বান্ধব); Pusher পরে ঐচ্ছিক |
+| Q6 | Brand | ✅ সবুজ-ভিত্তিক স্পোর্টি থিম, বাংলা নাম "চাপদে" |
+| Q7 | Fair Rotation সেশন | ✅ দৈনিক (রাত ১২টায় reset) |
+
+### ১২.৩ এখনো যা দরকার (Owner-এর কাছ থেকে)
+
+| # | বিষয় | কেন |
+|---|---|---|
+| H1 | cPanel-এ PHP version (Select PHP Version থেকে) | Laravel 12-এর জন্য ≥ 8.2 |
+| H2 | SSH access আছে কি না | Deploy পদ্ধতি (SSH/rsync নাকি FTP) |
+| H3 | Subdomain তৈরি + MySQL DB | Live site চালু করতে |
+| H4 | Deploy credentials GitHub Secrets-এ রাখা | স্বয়ংক্রিয় deploy (chat-এ password পাঠাবেন না) |
+| H5 | Web Push v1-এ চান? | একই hosting-এ কাজ করে, বিনামূল্যে; iPhone-এ শুধু "Home Screen-এ যোগ" করা অ্যাপে কাজ করে |
 
 ---
 
