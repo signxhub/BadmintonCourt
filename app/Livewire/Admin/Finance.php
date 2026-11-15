@@ -10,6 +10,7 @@ use App\Models\FinancialAccount;
 use App\Models\Fund;
 use App\Models\Loan;
 use App\Support\Audit;
+use App\Support\ImageStore;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -111,7 +112,7 @@ class Finance extends Component
             'receipt' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:4096'],
             'note' => ['nullable', 'string', 'max:500'],
         ]);
-        $receipt = $this->receipt?->store('finance', 'public');
+        $receipt = $this->receipt ? ImageStore::store($this->receipt, 'finance', 1800) : null;
         $base = [
             'amount' => (string) $this->amount, 'entry_date' => $this->date, 'party' => $this->party ?: null,
             'reference' => $this->reference ?: null, 'note' => $this->note ?: null, 'receipt_path' => $receipt,

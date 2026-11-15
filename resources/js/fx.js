@@ -54,3 +54,13 @@ export function registerFx() {
     };
     document.addEventListener('livewire:init', () => window.Livewire.on('celebrate', () => window.celebrate()));
 }
+
+/** iOS Safari ignores user-scalable=no: block pinch gestures explicitly. */
+export function disableZoom() {
+    const stop = (e) => e.preventDefault();
+    document.addEventListener('gesturestart', stop, { passive: false });
+    document.addEventListener('gesturechange', stop, { passive: false });
+    document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+    // Double-tap zoom is disabled by `touch-action: manipulation` (CSS), which keeps
+    // fast repeated taps on the scoring pad working.
+}

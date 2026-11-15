@@ -37,7 +37,7 @@ class Wallet extends Component
             'method' => ['required', Rule::enum(PaymentMethod::class)],
             'trxId' => ['nullable', 'string', 'max:60'],
             'sender' => ['nullable', 'string', 'max:20'],
-            'receipt' => ['nullable', 'image', 'max:3072'],
+            'receipt' => ['nullable', 'image', 'max:8192'],
         ]);
 
         try {

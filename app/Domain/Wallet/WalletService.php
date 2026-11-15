@@ -12,6 +12,7 @@ use App\Models\Refund;
 use App\Models\TopupRequest;
 use App\Models\User;
 use App\Support\Audit;
+use App\Support\ImageStore;
 use App\Support\Money;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -37,7 +38,7 @@ class WalletService
             'method' => $method,
             'trx_id' => $trxId,
             'sender_number' => $sender,
-            'receipt_path' => $receipt?->store('receipts', 'public'),
+            'receipt_path' => $receipt ? ImageStore::store($receipt, 'receipts', 1600) : null,
             'status' => 'pending',
         ]);
         Audit::log('wallet.topup_requested', $req, ['amount' => $req->amount, 'method' => $method->value]);

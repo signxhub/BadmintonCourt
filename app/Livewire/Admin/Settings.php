@@ -3,6 +3,7 @@
 namespace App\Livewire\Admin;
 
 use App\Support\Audit;
+use App\Support\ImageStore;
 use App\Support\Settings as SettingsStore;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Layout;
@@ -64,10 +65,10 @@ class Settings extends Component
 
     public function updatedLogo(): void
     {
-        $this->validate(['logo' => ['file', 'mimes:png,jpg,jpeg,webp', 'max:1024']]);
+        $this->validate(['logo' => ['file', 'mimes:png,jpg,jpeg,webp,avif', 'max:4096']]);
         $store = app(SettingsStore::class);
         $old = setting('brand.logo');
-        $path = $this->logo->store('brand', 'public');
+        $path = ImageStore::store($this->logo, 'brand', 512);
         $store->set('brand.logo', $path, auth()->id());
         $store->set('brand.logo_version', (int) setting('brand.logo_version', 1) + 1, auth()->id());
         if ($old) {

@@ -138,7 +138,7 @@
 @keyframes cl-wave { 0%,85%,100% { transform: none; } 90% { transform: rotate(-12deg); } 95% { transform: rotate(8deg); } }
 
 /* ── Motion system ────────────────────────────────────────────────────── */
-.animate-page { animation: fade-up .5s var(--ease-out-expo) both; }
+.animate-page { animation: fade-up .5s var(--ease-out-expo) backwards; }
 .fx-ripple { position: absolute; border-radius: 9999px; background: currentColor; opacity: .18; transform: scale(0); pointer-events: none; animation: fx-ripple .65s ease-out forwards; }
 @keyframes fx-ripple { to { transform: scale(1); opacity: 0; } }
 @keyframes splash-bar { from { width: 0 } to { width: 100% } }
@@ -152,3 +152,7 @@
 }
 /* Livewire navigation progress bar in brand colours */
 #nprogress .bar { height: 3px !important; }
+
+/* No zoom: kill double-tap zoom; 16px inputs stop iOS focus-zoom */
+html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+input, select, textarea { font-size: max(16px, 1em); }
