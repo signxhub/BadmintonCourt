@@ -10,6 +10,7 @@ use App\Domain\Wallet\WalletLedger;
 use App\Domain\Wallet\WalletService;
 use App\Enums\MatchStatus;
 use App\Enums\QueueStatus;
+use App\Enums\UserStatus;
 use App\Enums\WalletTxType;
 use App\Models\Court;
 use App\Models\GameMatch;
@@ -491,6 +492,9 @@ class MatchService
 
         $match = DB::transaction(function () use ($ids, $team1, $actor) {
             $court = Court::query()->lockForUpdate()->findOrFail(Court::main()->id);
+            // Picking someone still awaiting approval approves them (staff vouch for them).
+            User::query()->whereIn('id', $ids)->where('status', UserStatus::Pending)->get()
+                ->each(fn ($u) => $u->forceFill(['status' => UserStatus::Active, 'approved_at' => now(), 'approved_by' => $actor->id])->save());
             $users = User::query()->whereIn('id', $ids)->where('status', 'active')->get();
             if ($users->count() !== count($ids)) {
                 $this->fail('match.manual_inactive');

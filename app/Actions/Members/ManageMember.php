@@ -9,6 +9,7 @@ use App\Rules\SecurePin;
 use App\Support\Audit;
 use App\Support\Phone;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class ManageMember
@@ -54,6 +55,41 @@ class ManageMember
         Audit::log('member.added', $user, ['role' => $role]);
 
         return [$user, $temp];
+    }
+
+    /**
+     * Staff add someone by phone number only (no account yet) – e.g. straight into
+     * the queue. The account is active with no usable PIN; the first time the
+     * person logs in with that number they give their name and choose a PIN.
+     * An existing number returns that member instead.
+     */
+    public function addByPhone(string $phoneInput, ?string $name, User $actor): User
+    {
+        abort_unless($actor->can('booking.manage') || $actor->can('match.start') || $actor->isAdmin(), 403);
+        $phone = Phone::normalize($phoneInput);
+        if (! Phone::isValid($phone)) {
+            throw ValidationException::withMessages(['phone' => __('ui.phone_invalid')]);
+        }
+        if ($existing = User::query()->where('phone', $phone)->first()) {
+            return $existing;
+        }
+        $name = trim((string) $name) ?: __('ui.guest_name', ['phone' => bn_digits(substr($phone, -4))]);
+
+        $user = DB::transaction(function () use ($name, $phone, $actor) {
+            $user = User::query()->create([
+                'name' => mb_substr($name, 0, 120), 'phone' => $phone,
+                'password' => Str::random(40), // never shown, never usable: the PIN is set on first login
+                'pin_length' => 4, 'status' => UserStatus::Active, 'needs_setup' => true,
+            ]);
+            $user->forceFill(['approved_at' => now(), 'approved_by' => $actor->id])->save();
+            $user->assignRole(User::ROLE_MEMBER);
+            app(WalletLedger::class)->walletFor($user);
+
+            return $user;
+        });
+        Audit::log('member.added_by_phone', $user, ['by' => $actor->id]);
+
+        return $user;
     }
 
     public function approve(User $member, User $actor): void

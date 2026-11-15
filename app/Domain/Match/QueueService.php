@@ -8,6 +8,7 @@ use App\Domain\Wallet\WalletLedger;
 use App\Domain\Wallet\WalletService;
 use App\Enums\MatchStatus;
 use App\Enums\QueueStatus;
+use App\Enums\UserStatus;
 use App\Models\Court;
 use App\Models\GameMatch;
 use App\Models\MatchPlayer;
@@ -46,6 +47,11 @@ class QueueService
         }
         $fail = fn (string $key, array $r = []) => throw ValidationException::withMessages(['queue' => __($key, $r)]);
 
+        // Staff adding someone still awaiting approval approves them on the spot.
+        if ($user->status === UserStatus::Pending && $actor->isNot($user)) {
+            $user->forceFill(['status' => UserStatus::Active, 'approved_at' => now(), 'approved_by' => $actor->id])->save();
+            Audit::log('member.approved', $user, ['via' => 'queue']);
+        }
         if (! $user->isActive()) {
             $fail('match.queue_inactive');
         }
