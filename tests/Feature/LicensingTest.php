@@ -7,6 +7,7 @@ use App\Domain\Licensing\LicenseServer;
 use App\Livewire\Developer\Licenses;
 use App\Models\License;
 use App\Support\Settings;
+use App\Support\Tenancy;
 use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -29,15 +30,18 @@ class LicensingTest extends TestCase
 
     public function test_create_club_pay_and_extend(): void
     {
+        @unlink(Tenancy::registryPath());
         $dev = $this->developer();
         Livewire::actingAs($dev)->test(Licenses::class)
-            ->set('club_name', 'Uttara Smashers')->set('monthly_fee', '1500')->call('create');
+            ->set('club_name', 'Uttara Smashers')->set('slug', 'uttara')->set('monthly_fee', '1500')
+            ->set('admin_name', 'Admin')->set('admin_phone', '01799999992')->call('create');
         $l = License::query()->firstOrFail();
         $this->assertSame(today()->addMonth()->toDateString(), $l->expires_at->toDateString());
 
         app(LicenseServer::class)->recordPayment($l, '3000', 2, 'bkash', 'TX1', null, $dev);
         $this->assertSame(today()->addMonth()->addMonthsNoOverflow(2)->toDateString(), $l->fresh()->expires_at->toDateString());
         $this->assertDatabaseCount('license_payments', 1);
+        @unlink(Tenancy::registryPath());
     }
 
     public function test_check_endpoint_returns_signed_answer(): void

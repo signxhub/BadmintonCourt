@@ -6,7 +6,7 @@
         </div>
         <a href="{{ route('tv') }}" target="_blank" class="btn-outline btn-sm"><x-lucide-tv class="size-4" /> {{ __('match.tv_mode') }}</a>
     </div>
-    <div wire:ignore x-data="liveBoard({ url: @js(asset('feed/court-'.$court->id.'.json')) })" class="card animate-fade-up">
+    <div wire:ignore x-data="liveBoard({ url: @js(feed_url('court-'.$court->id.'.json')) })" class="card animate-fade-up">
         <x-scoreboard />
         <p x-show="! online" x-cloak class="mt-3 text-center text-xs text-ink-60 flex items-center justify-center gap-1"><x-lucide-wifi-off class="size-3.5" /> {{ __('ui.offline_title') }}</p>
     </div>

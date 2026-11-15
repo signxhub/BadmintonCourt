@@ -27,7 +27,8 @@ export function registerPush(Alpine) {
                     userVisibleOnly: true,
                     applicationServerKey: urlBase64ToUint8Array(key),
                 }));
-                await fetch('/push/subscribe', {
+                const base = document.querySelector('meta[name="app-base"]')?.content || '/';
+                await fetch(base + 'push/subscribe', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',

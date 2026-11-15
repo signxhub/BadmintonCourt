@@ -28,7 +28,7 @@
                 <span class="grid place-items-center size-11 rounded-2xl {{ $on ? 'bg-brand' : 'bg-ink text-paper' }}"><x-lucide-building-2 class="size-5" /></span>
                 <div class="flex-1 min-w-0">
                     <p class="font-bold truncate">{{ $l->club_name }}</p>
-                    <p class="text-xs text-ink-60 truncate">{{ $l->domain ?: '–' }} · {{ $l->contact_name }} {{ $l->contact_phone }}</p>
+                    <p class="text-xs text-ink-60 truncate">@if ($l->slug)<span class="font-semibold text-ink">/{{ $l->slug }}/</span>@else{{ $l->domain ?: '–' }}@endif · {{ $l->contact_name }} {{ $l->contact_phone }}</p>
                 </div>
                 <div class="text-right">
                     <p class="text-sm font-semibold num">{{ bn_digits($l->expires_at->format('d/m/Y')) }}</p>
@@ -60,11 +60,51 @@
                 <input wire:model="contact_name" class="input" placeholder="{{ __('developer.contact_name') }}">
                 <input wire:model="contact_phone" class="input" placeholder="{{ __('ui.phone') }}">
             </div>
-            <input wire:model="domain" class="input" placeholder="club.example.com">
+            {{-- The club's address: a folder on this site, created instantly --}}
+            <div>
+                <label class="label">{{ __('developer.folder') }}</label>
+                <div class="flex items-stretch rounded-2xl ring-1 ring-ink-10 bg-ink-3 overflow-hidden focus-within:ring-2 focus-within:ring-ink">
+                    <span class="flex items-center pl-4 pr-1 text-sm text-ink-40 whitespace-nowrap">{{ parse_url(config('app.url'), PHP_URL_HOST) }}/</span>
+                    <input wire:model.live.debounce.300ms="slug" class="min-w-0 flex-1 bg-transparent h-12 pr-4 text-base font-semibold lowercase outline-none" placeholder="clubone" autocapitalize="off" autocomplete="off" spellcheck="false">
+                </div>
+                <p class="text-xs text-ink-40 mt-1">{{ __('developer.folder_help') }}</p>
+                @error('slug') <p class="field-error">{{ $message }}</p> @enderror
+            </div>
             <x-money-input model="monthly_fee" :label="__('developer.monthly_fee')" />
+            <p class="font-semibold text-sm pt-1">{{ __('developer.first_admin') }}</p>
+            <div class="grid grid-cols-2 gap-2">
+                <div><input wire:model="admin_name" class="input" placeholder="{{ __('ui.full_name') }}">@error('admin_name') <p class="field-error">{{ $message }}</p> @enderror</div>
+                <div><input wire:model="admin_phone" type="tel" inputmode="numeric" class="input num" placeholder="{{ __('ui.phone') }}">@error('admin_phone') <p class="field-error">{{ $message }}</p> @enderror</div>
+            </div>
             <p class="text-xs text-ink-60">{{ __('developer.new_club_help') }}</p>
-            <button class="btn-primary w-full">{{ __('developer.new_club') }}</button>
+            <button class="btn-primary w-full">
+                <x-lucide-loader-circle wire:loading wire:target="create" class="size-5 animate-spin" />
+                <x-lucide-rocket wire:loading.remove wire:target="create" class="size-5" /> {{ __('developer.create_club') }}
+            </button>
         </form>
+    </x-modal>
+
+    {{-- Shown once: the new club's address and the admin's one-time PIN --}}
+    <x-modal name="club-created" :title="__($created['reset'] ?? false ? 'developer.pin_reset_title' : 'developer.club_ready')">
+        @if ($created)
+            @php
+                $msg = __('developer.welcome_message', ['club' => $created['club'], 'url' => $created['url'], 'phone' => $created['admin_phone'], 'pin' => $created['pin']]);
+            @endphp
+            <div class="space-y-3" x-data>
+                <a href="{{ $created['url'] }}" target="_blank" class="flex items-center gap-3 rounded-2xl bg-ink text-paper p-4">
+                    <x-lucide-globe class="size-5 text-brand shrink-0" /><span class="font-semibold break-all">{{ $created['url'] }}</span>
+                </a>
+                <div class="grid grid-cols-2 gap-2">
+                    <div class="rounded-2xl bg-ink-3 p-3"><p class="text-xs text-ink-60">{{ __('developer.admin_login') }}</p><p class="font-bold num">{{ $created['admin_phone'] }}</p></div>
+                    <div class="rounded-2xl bg-brand p-3"><p class="text-xs opacity-70">{{ __('developer.one_time_pin') }}</p><p class="font-extrabold text-2xl tracking-[.25em] num">{{ $created['pin'] }}</p></div>
+                </div>
+                <p class="text-xs text-ink-60">{{ __('developer.one_time_pin_help') }}</p>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" class="btn-outline btn-sm" @click="navigator.clipboard.writeText(@js($msg)); toast(@js(__('ops.copied')))"><x-lucide-copy class="size-4" /> {{ __('developer.copy_message') }}</button>
+                    <a class="btn-primary btn-sm" target="_blank" href="https://wa.me/?text={{ rawurlencode($msg) }}"><x-lucide-send class="size-4" /> WhatsApp</a>
+                </div>
+            </div>
+        @endif
     </x-modal>
 
     <x-modal name="club" max-width="max-w-2xl" :title="$selected?->club_name">
@@ -82,13 +122,24 @@
                     <div class="grid grid-cols-3 gap-2">
                         <input wire:model="amount" type="number" step="0.01" class="input bg-paper! num" placeholder="{{ __('wallet.amount') }}">
                         <select wire:model="months" class="input bg-paper!">@foreach ([1, 2, 3, 6, 12] as $m)<option value="{{ $m }}">{{ __('developer.months', ['n' => bn_digits($m)]) }}</option>@endforeach</select>
-                        <select wire:model="method" class="input bg-paper!">@foreach (['bkash', 'nagad', 'bank', 'cash'] as $m)<option value="{{ $m }}">{{ __('wallet.method_'.$m) }}</option>@endforeach</select>
+                        <select wire:model="method" class="input bg-paper!">@foreach (['bkash', 'nagad', 'bangla_qr', 'bank', 'cash'] as $m)<option value="{{ $m }}">{{ __('wallet.method_'.$m) }}</option>@endforeach</select>
                     </div>
                     <input wire:model="reference" class="input bg-paper!" placeholder="{{ __('wallet.trx_id') }}">
                     <button class="btn-dark w-full"><x-lucide-calendar-plus class="size-5" /> {{ __('developer.extend') }}</button>
                 </form>
 
-                {{-- Install details --}}
+                @if ($selected->slug)
+                    {{-- Club hosted in a folder of this site --}}
+                    <div class="rounded-2xl bg-ink text-paper p-4 space-y-3">
+                        <a href="{{ $selected->domain }}" target="_blank" class="flex items-center gap-2 font-semibold break-all"><x-lucide-globe class="size-4 text-brand shrink-0" /> {{ $selected->domain }}</a>
+                        <form wire:submit="resetAdminPin" class="flex gap-2">
+                            <input wire:model="admin_phone" type="tel" inputmode="numeric" class="input bg-white/10! text-paper! ring-white/10! num flex-1" placeholder="{{ __('developer.admin_phone') }}">
+                            <button class="btn-primary btn-sm shrink-0"><x-lucide-rotate-ccw-key class="size-4" /> {{ __('developer.new_admin_pin') }}</button>
+                        </form>
+                        @error('admin_phone') <p class="text-sm text-brand">{{ $message }}</p> @enderror
+                    </div>
+                @else
+                {{-- Install details (a copy on another server) --}}
                 <div x-data class="rounded-2xl bg-ink text-brand p-4 text-xs font-mono space-y-1 relative">
                     <p>CHAPDE_LICENSE_URL={{ $serverUrl }}</p>
                     <p>CHAPDE_LICENSE_KEY={{ $selected->key }}</p>
@@ -96,6 +147,7 @@
                     <button type="button" class="absolute top-3 right-3 text-white/60 hover:text-brand" @click="navigator.clipboard.writeText(@js("CHAPDE_LICENSE_URL={$serverUrl}\nCHAPDE_LICENSE_KEY={$selected->key}\nCHAPDE_LICENSE_SECRET={$selected->secret}")); toast(@js(__('ops.copied')))"><x-lucide-copy class="size-4" /></button>
                 </div>
                 <p class="text-xs text-ink-60">{{ __('developer.env_help') }}</p>
+                @endif
 
                 <div class="grid sm:grid-cols-2 gap-3">
                     <div class="space-y-2">

@@ -7,7 +7,7 @@
     (vmin, and container units inside each team panel), so nothing spills out
     on a 4K TV, a laptop or a phone. Phones held upright stack the two teams.
 --}}
-<div x-data="tvBoard({ url: @js(asset('feed/court-'.$court->id.'.json')), labels: @js(['right' => __('match.court_right'), 'left' => __('match.court_left'), 'serviceOver' => __('match.service_over')]) })" class="tvx">
+<div x-data="tvBoard({ url: @js(feed_url('court-'.$court->id.'.json')), labels: @js(['right' => __('match.court_right'), 'left' => __('match.court_left'), 'serviceOver' => __('match.service_over')]) })" class="tvx">
 
     {{-- Living background: drifting glow + floating shuttles --}}
     <div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden">

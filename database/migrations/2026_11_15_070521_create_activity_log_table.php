@@ -12,8 +12,8 @@ class CreateActivityLogTable extends Migration
             $table->bigIncrements('id');
             $table->string('log_name')->nullable();
             $table->text('description');
-            $table->nullableMorphs('subject', 'subject');
-            $table->nullableMorphs('causer', 'causer');
+            $table->nullableMorphs('subject', Schema::connection(config('activitylog.database_connection'))->getConnection()->getTablePrefix().'subject');
+            $table->nullableMorphs('causer', Schema::connection(config('activitylog.database_connection'))->getConnection()->getTablePrefix().'causer');
             $table->json('properties')->nullable();
             $table->timestamps();
             $table->index('log_name');

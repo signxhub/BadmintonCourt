@@ -3,7 +3,10 @@
 namespace App\Domain\Licensing;
 
 use App\Support\Settings;
+use App\Support\Tenancy;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Throwable;
 
@@ -17,27 +20,50 @@ class LicenseClient
 {
     public function __construct(private Settings $settings) {}
 
+    /** A club hosted in a folder of this app reads its licence row directly (no network). */
+    private ?object $row = null;
+
+    private function tenantRow(): ?object
+    {
+        if (! Tenancy::current()) {
+            return null;
+        }
+        if ($this->row === null) {
+            $id = Tenancy::all()[Tenancy::current()] ?? 0;
+            $this->row = DB::connection()->withoutTablePrefix(fn ($db) => $db->table('licenses')->where('id', $id)->first()) ?: (object) ['status' => 'suspended', 'expires_at' => today()->subDay()->toDateString()];
+            // "Last contact" on the developer dashboard, at most every 10 minutes.
+            if (isset($this->row->id) && Cache::add('license.seen', 1, 600)) {
+                DB::connection()->withoutTablePrefix(fn ($db) => $db->table('licenses')->where('id', $this->row->id)->update(['last_seen_at' => now(), 'last_seen_ip' => request()->ip()]));
+            }
+        }
+
+        return $this->row;
+    }
+
     public function enabled(): bool
     {
-        return (bool) config('chapde.license.key');
+        return Tenancy::current() !== null || (bool) config('chapde.license.key');
     }
 
     public function expiresAt(): ?Carbon
     {
-        $d = $this->settings->get('license.expires_at');
+        $d = $this->tenantRow()?->expires_at ?? $this->settings->get('license.expires_at');
 
         return $d ? Carbon::parse($d)->endOfDay() : null;
     }
 
     public function status(): string
     {
-        return (string) $this->settings->get('license.status', 'unknown');
+        return (string) ($this->tenantRow()?->status ?? $this->settings->get('license.status', 'unknown'));
     }
 
     public function allowed(): bool
     {
         if (! $this->enabled()) {
             return true;
+        }
+        if (Tenancy::current()) {
+            return $this->status() === 'active' && $this->expiresAt()?->isFuture() === true;
         }
         if (! $this->expiresAt()) {
             $this->refresh(); // first run: ask once before deciding
@@ -53,12 +79,23 @@ class LicenseClient
 
     public function contact(): string
     {
+        if (Tenancy::current()) {
+            $raw = DB::connection()->withoutTablePrefix(fn ($db) => $db->table('system_settings')->where('key', 'license.contact')->value('value'));
+
+            return is_string($raw) ? (string) (json_decode($raw, true) ?? $raw) : '';
+        }
+
         return (string) $this->settings->get('license.contact', '');
     }
 
     /** @return bool whether a valid, signed answer was received */
     public function refresh(): bool
     {
+        if (Tenancy::current()) {
+            $this->row = null; // re-read on next use
+
+            return true;
+        }
         if (! $this->enabled()) {
             return false;
         }
