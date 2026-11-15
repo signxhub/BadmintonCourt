@@ -422,3 +422,31 @@ input[type='datetime-local']::-webkit-calendar-picker-indicator { margin-left: a
     background: linear-gradient(90deg, #2c2c2e, #6b6b70, #2c2c2e);
 }
 }
+
+/* Product site section label: a pill, never letter-spaced (that breaks Bangla conjuncts). */
+@layer components {
+    .site-kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: .5rem;
+        border-radius: 9999px;
+        padding: .3rem .9rem .3rem .65rem;
+        font-size: .875rem;
+        font-weight: 600;
+        line-height: 1.4;
+        background: rgb(0 0 0 / .05);
+        color: #0a0a0a;
+    }
+    .site-kicker::before {
+        content: '';
+        width: .5rem;
+        height: .5rem;
+        border-radius: 9999px;
+        background: #ffd300;
+        box-shadow: 0 0 0 3px rgb(255 211 0 / .3);
+    }
+    .site-kicker-dark { background: rgb(255 255 255 / .08); color: #fff; }
+    .site-kicker-yellow { background: rgb(0 0 0 / .08); }
+    .site-kicker-yellow::before { background: #0a0a0a; box-shadow: 0 0 0 3px rgb(0 0 0 / .12); }
+}
+

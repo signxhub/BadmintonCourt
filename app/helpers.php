@@ -4,6 +4,7 @@ use App\Support\Money;
 use App\Support\Settings;
 use App\Support\Tenancy;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 
 if (! function_exists('setting')) {
     function setting(string $key, mixed $default = null): mixed
@@ -46,12 +47,20 @@ if (! function_exists('brand_name')) {
     }
 }
 
+if (! function_exists('public_url')) {
+    /** URL of a file on the public disk – each club folder has its own (storage/t/<club>/…). */
+    function public_url(string $path): string
+    {
+        return Storage::disk('public')->url($path);
+    }
+}
+
 if (! function_exists('brand_logo_url')) {
     function brand_logo_url(): ?string
     {
         $path = setting('brand.logo');
 
-        return $path ? asset('storage/'.$path).'?v='.setting('brand.logo_version', 1) : null;
+        return $path ? public_url($path).'?v='.setting('brand.logo_version', 1) : null;
     }
 }
 
