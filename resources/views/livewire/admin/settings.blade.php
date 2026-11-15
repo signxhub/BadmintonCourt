@@ -1,0 +1,102 @@
+<div class="space-y-5 max-w-3xl">
+    <h1 class="text-3xl font-extrabold tracking-tight animate-fade-up">{{ __('ui.settings_title') }}</h1>
+
+    <div class="card animate-fade-up">
+        <h2 class="font-bold flex items-center gap-2 mb-5"><x-lucide-palette class="size-5" /> {{ __('ui.brand_section') }}</h2>
+        <div class="flex flex-col sm:flex-row gap-5 sm:items-center">
+            <div class="relative size-28 rounded-[1.75rem] bg-ink-3 ring-1 ring-ink-10 grid place-items-center overflow-hidden shrink-0">
+                @if ($brandLogo)
+                    <img src="{{ $brandLogo }}" class="size-full object-contain p-2 animate-pop" alt="">
+                @else
+                    <x-brand size="xl" :show-name="false" />
+                @endif
+                <div wire:loading wire:target="logo" class="absolute inset-0 grid place-items-center bg-paper/80"><x-lucide-loader-circle class="size-6 animate-spin" /></div>
+            </div>
+            <div class="space-y-2">
+                <p class="font-semibold">{{ __('ui.brand_logo') }}</p>
+                <p class="text-sm text-ink-60">{{ __('ui.brand_logo_help') }}</p>
+                <div class="flex gap-2">
+                    <label class="btn-dark btn-sm cursor-pointer"><x-lucide-image-up class="size-4" /> {{ __('ui.change_photo') }}
+                        <input type="file" class="sr-only" wire:model="logo" accept=".png,.jpg,.jpeg,.webp">
+                    </label>
+                    @if ($brandLogo)
+                        <button wire:click="removeLogo" wire:confirm="{{ __('ui.remove_logo') }}?" class="btn-ghost btn-sm"><x-lucide-trash-2 class="size-4" /> {{ __('ui.remove_logo') }}</button>
+                    @endif
+                </div>
+                @error('logo') <p class="field-error">{{ $message }}</p> @enderror
+            </div>
+        </div>
+    </div>
+
+    <form wire:submit="save" class="space-y-5">
+        <div class="card grid sm:grid-cols-2 gap-4 animate-fade-up">
+            <div>
+                <label class="label">{{ __('ui.brand_name') }}</label>
+                <input wire:model="brand_name" class="input">
+                @error('brand_name') <p class="field-error">{{ $message }}</p> @enderror
+            </div>
+            <div>
+                <label class="label">{{ __('ui.brand_name_bn') }}</label>
+                <input wire:model="brand_name_bn" class="input">
+            </div>
+            <div class="sm:col-span-2">
+                <label class="label">{{ __('ui.brand_tagline') }}</label>
+                <input wire:model="brand_tagline" class="input">
+            </div>
+        </div>
+
+        <div class="card space-y-4 animate-fade-up">
+            <h2 class="font-bold flex items-center gap-2"><x-lucide-landmark class="size-5" /> {{ __('ui.club_section') }}</h2>
+            <div class="grid sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="label">{{ __('ui.match_fee') }}</label>
+                    <div class="relative">
+                        <span class="absolute left-4 top-1/2 -translate-y-1/2 font-bold">৳</span>
+                        <input wire:model="match_fee" type="number" step="0.01" min="0" inputmode="decimal" class="input pl-9 num">
+                    </div>
+                    <p class="text-xs text-ink-40 mt-1.5">{{ __('ui.match_fee_help') }}</p>
+                    @error('match_fee') <p class="field-error">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                    <label class="label">{{ __('ui.qualified_min') }}</label>
+                    <input wire:model="qualified_min" type="number" min="1" class="input num">
+                </div>
+            </div>
+            <div class="flex items-center justify-between rounded-2xl bg-ink-3 p-4">
+                <span class="font-medium">{{ __('ui.registration_open') }}</span>
+                <button type="button" role="switch" class="switch" x-data :aria-checked="$wire.registration_open ? 'true' : 'false'"
+                        @click="$wire.registration_open = ! $wire.registration_open"><span></span></button>
+            </div>
+        </div>
+
+        <div class="card space-y-4 animate-fade-up">
+            <h2 class="font-bold flex items-center gap-2"><x-icon.shuttle class="size-5" /> {{ __('ui.scoring_section') }}</h2>
+            <p class="text-xs text-ink-60">{{ __('ui.scoring_help') }}</p>
+            <div class="grid sm:grid-cols-3 gap-4">
+                <div><label class="label">{{ __('ui.points_per_game') }}</label><input wire:model="points_per_game" type="number" class="input num"></div>
+                <div><label class="label">{{ __('ui.best_of') }}</label>
+                    <div class="grid grid-cols-3 gap-2">@foreach ([1, 3, 5] as $b)<button type="button" wire:click="$set('best_of', {{ $b }})" class="h-12 rounded-2xl font-semibold ring-1 {{ $best_of === $b ? 'bg-ink text-paper ring-ink' : 'ring-ink-10' }}">{{ bn_digits($b) }}</button>@endforeach</div></div>
+                <div class="flex items-center justify-between rounded-2xl bg-ink-3 p-4 self-end">
+                    <span class="font-medium">{{ __('ui.deuce') }}</span>
+                    <button type="button" role="switch" class="switch" x-data :aria-checked="$wire.deuce ? 'true' : 'false'" @click="$wire.deuce = ! $wire.deuce"><span></span></button>
+                </div>
+                <div><label class="label">{{ __('ui.winning_margin') }}</label><input wire:model="margin" type="number" class="input num"></div>
+                <div><label class="label">{{ __('ui.max_points') }}</label><input wire:model="max_points" type="number" class="input num">@error('max_points') <p class="field-error">{{ $message }}</p> @enderror</div>
+            </div>
+        </div>
+
+        <div class="card space-y-4 animate-fade-up">
+            <h2 class="font-bold flex items-center gap-2"><x-lucide-smartphone class="size-5" /> {{ __('wallet.pay_numbers') }}</h2>
+            <div class="grid sm:grid-cols-3 gap-4">
+                <div><label class="label">{{ __('wallet.method_bkash') }}</label><input wire:model="pay_bkash" class="input num"></div>
+                <div><label class="label">{{ __('wallet.method_nagad') }}</label><input wire:model="pay_nagad" class="input num"></div>
+                <div><label class="label">{{ __('wallet.method_bank') }}</label><input wire:model="pay_bank" class="input"></div>
+            </div>
+        </div>
+
+        <button class="btn-primary w-full sm:w-auto">
+            <x-lucide-loader-circle wire:loading wire:target="save" class="size-5 animate-spin" />
+            <x-lucide-save wire:loading.remove wire:target="save" class="size-5" /> {{ __('ui.save') }}
+        </button>
+    </form>
+</div>

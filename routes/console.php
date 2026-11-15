@@ -1,0 +1,71 @@
+<?php
+
+use App\Enums\UserStatus;
+use App\Models\User;
+use App\Rules\SecurePin;
+use App\Support\Phone;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
+use Illuminate\Support\Facades\Validator;
+use Minishlink\WebPush\VAPID;
+
+Artisan::command('chapde:create-admin {phone} {name}', function (string $phone, string $name) {
+    $phone = Phone::normalize($phone);
+    if (! Phone::isValid($phone)) {
+        return $this->error('Invalid Bangladeshi mobile number.');
+    }
+
+    $pin = $this->secret('6-digit PIN');
+    $v = Validator::make(['pin' => $pin], ['pin' => [new SecurePin($phone, true)]]);
+    if ($v->fails()) {
+        return $this->error($v->errors()->first('pin'));
+    }
+
+    $user = User::query()->firstOrNew(['phone' => $phone]);
+    $user->forceFill([
+        'name' => $name, 'password' => $pin, 'pin_length' => 6,
+        'status' => UserStatus::Active, 'approved_at' => now(), 'must_change_pin' => false,
+    ])->save();
+    $user->syncRoles([User::ROLE_ADMIN]);
+
+    $this->info("Admin ready: {$user->name} ({$user->phone})");
+})->purpose('Create or promote an Admin account');
+
+Artisan::command('chapde:vapid', function () {
+    $keys = VAPID::createVapidKeys();
+    $this->line('VAPID_PUBLIC_KEY='.$keys['publicKey']);
+    $this->line('VAPID_PRIVATE_KEY='.$keys['privateKey']);
+})->purpose('Generate Web Push (VAPID) keys for .env');
+
+Artisan::command('chapde:backup', function () {
+    $cfg = config('database.connections.'.config('database.default'));
+    if (($cfg['driver'] ?? '') !== 'mysql') {
+        return $this->warn('Backup only runs on MySQL.');
+    }
+
+    $dir = storage_path('app/backups');
+    @mkdir($dir, 0750, true);
+    $file = $dir.'/db-'.now()->format('Y-m-d_His').'.sql.gz';
+
+    // Credentials go through a temp option file, never the process list.
+    $cnf = tempnam(sys_get_temp_dir(), 'my');
+    file_put_contents($cnf, "[client]\nuser=\"{$cfg['username']}\"\npassword=\"{$cfg['password']}\"\nhost=\"{$cfg['host']}\"\n");
+    chmod($cnf, 0600);
+    $cmd = sprintf('mysqldump --defaults-extra-file=%s --single-transaction --routines --no-tablespaces %s | gzip > %s',
+        escapeshellarg($cnf), escapeshellarg($cfg['database']), escapeshellarg($file));
+    exec($cmd, $out, $code);
+    unlink($cnf);
+
+    if ($code !== 0 || ! is_file($file) || filesize($file) < 100) {
+        @unlink($file);
+
+        return $this->error('Backup failed');
+    }
+
+    // Keep the latest 14 backups.
+    collect(glob($dir.'/db-*.sql.gz'))->sort()->reverse()->slice(14)->each(fn ($f) => unlink($f));
+    $this->info('Backup saved: '.basename($file));
+})->purpose('Daily gzipped MySQL backup (keeps 14)');
+
+Schedule::command('queue:work --stop-when-empty --max-time=55 --tries=3')->everyMinute()->withoutOverlapping();
+Schedule::command('chapde:backup')->dailyAt('03:30');
