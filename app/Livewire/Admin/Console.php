@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin;
 
+use App\Actions\Members\ManageMember;
 use App\Domain\Match\ClubDayService;
 use App\Domain\Match\Commentary;
 use App\Domain\Match\MatchService;
@@ -13,6 +14,7 @@ use App\Models\GameMatch;
 use App\Models\QueueEntry;
 use App\Models\User;
 use App\Support\Phone;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
@@ -30,6 +32,13 @@ class Console extends Component
     public ?int $serveServer = null;
 
     public string $manualSearch = '';
+
+    /** Add-by-phone sheet (someone without an account yet). */
+    public string $guestPhone = '';
+
+    public string $guestName = '';
+
+    public string $guestFor = 'queue'; // queue | manual
 
     /** @var array<int> */
     public array $manualIds = [];
@@ -237,6 +246,45 @@ class Console extends Component
         $this->reset('search');
     }
 
+    /** Open the add-by-number sheet, pre-filled with what was typed in the search. */
+    public function askPhone(string $for): void
+    {
+        $this->guestFor = $for === 'manual' ? 'manual' : 'queue';
+        $this->guestPhone = Phone::asciiDigits($for === 'manual' ? $this->manualSearch : $this->search);
+        $this->guestName = '';
+        $this->resetErrorBag();
+        if ($this->guestFor === 'manual') {
+            $this->dispatch('close-modal', name: 'manual'); // one sheet at a time; it reopens after adding
+        }
+        $this->dispatch('open-modal', name: 'add-phone');
+    }
+
+    public function addByPhone(ManageMember $members, QueueService $queue): void
+    {
+        $this->authorizeAny(['booking.manage', 'match.start']);
+        try {
+            $user = $members->addByPhone($this->guestPhone, $this->guestName, auth()->user());
+        } catch (ValidationException $e) {
+            $this->addError('guestPhone', collect($e->errors())->flatten()->first());
+
+            return;
+        }
+        if ($this->guestFor === 'manual') {
+            if (! in_array($user->id, $this->manualIds, true) && count($this->manualIds) < 4) {
+                $this->manualIds[] = $user->id;
+            }
+            $this->manualSearch = '';
+            $this->dispatch('close-modal', name: 'add-phone');
+            $this->dispatch('open-modal', name: 'manual');
+
+            return;
+        }
+        if ($this->attempt(fn () => $queue->join($user, auth()->user()), 'match.queue_updated')) {
+            $this->reset('search', 'guestPhone', 'guestName');
+            $this->dispatch('close-modal', name: 'add-phone');
+        }
+    }
+
     private function needReason(): bool
     {
         if (trim($this->reason) === '') {
@@ -254,6 +302,29 @@ class Console extends Component
         $this->reset('reason');
     }
 
+    /** Members to pick from: waiting players first, then recently active, then A–Z. */
+    private function people(string $term, array $exclude, int $limit)
+    {
+        $term = trim($term);
+        $digits = Phone::asciiDigits($term);
+
+        return User::query()->whereIn('status', ['active', 'pending'])->whereNotIn('id', $exclude ?: [0])
+            ->when($term !== '', fn ($q) => $q->where(fn ($w) => $w->where('name', 'like', "%{$term}%")
+                ->when($digits !== '', fn ($x) => $x->orWhere('phone', 'like', "%{$digits}%"))))
+            ->with('wallet')
+            ->orderByRaw('case when exists (select 1 from queue_entries q where q.user_id = users.id and q.status = ?) then 0 else 1 end', ['waiting'])
+            ->orderByDesc('last_login_at')->orderBy('name')
+            ->limit($limit)->get();
+    }
+
+    /** Whatever was typed looks like a phone number nobody has yet. */
+    public function newPhone(string $term): ?string
+    {
+        $phone = Phone::normalize($term);
+
+        return Phone::isValid($phone) && ! User::query()->where('phone', $phone)->exists() ? $phone : null;
+    }
+
     public function render(QueueService $queue, ClubDayService $days)
     {
         $day = $days->current();
@@ -268,14 +339,11 @@ class Console extends Component
             'narration' => $live ? Commentary::lines($live, $state) : [],
             'pending' => $pending,
             'entries' => $queue->ordered(),
-            'candidates' => strlen($this->search) >= 2 ? User::query()->where('status', 'active')->whereNotIn('id', $inQueue)
-                ->where(fn ($q) => $q->where('name', 'like', "%{$this->search}%")->orWhere('phone', 'like', '%'.Phone::asciiDigits($this->search).'%'))
-                ->with('wallet')->limit(6)->get() : collect(),
+            // Name chips are shown straight away; typing narrows them down.
+            'candidates' => $this->people($this->search, $inQueue->all(), 30),
             'actionMatchModel' => $this->actionMatch ? GameMatch::query()->with('activePlayers.user')->find($this->actionMatch) : null,
             'manualPicked' => User::query()->with('wallet')->findMany($this->manualIds)->sortBy(fn ($u) => array_search($u->id, $this->manualIds))->values(),
-            'manualResults' => strlen($this->manualSearch) >= 1 ? User::query()->where('status', 'active')->whereNotIn('id', $this->manualIds)
-                ->where(fn ($q) => $q->where('name', 'like', "%{$this->manualSearch}%")->orWhere('phone', 'like', '%'.Phone::asciiDigits($this->manualSearch).'%'))
-                ->with('wallet')->limit(8)->get() : collect(),
+            'manualResults' => $this->people($this->manualSearch, $this->manualIds, 40),
             'waitingUsers' => $queue->ordered()->take(8)->pluck('user'),
             'day' => $day,
             'daySummary' => $day ? $days->summary($day) : null,

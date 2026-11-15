@@ -265,20 +265,27 @@
                 <span class="badge-black num">{{ bn_digits($entries->count()) }}</span>
             </div>
             @can('booking.manage')
-                <div class="relative">
-                    <x-lucide-user-plus class="absolute left-4 top-1/2 -translate-y-1/2 size-5 text-ink-40" />
-                    <input wire:model.live.debounce.300ms="search" class="input pl-12" placeholder="{{ __('match.add_to_queue') }}…">
-                    @if ($candidates->isNotEmpty())
-                        <div class="absolute z-20 inset-x-0 mt-2 card p-2! shadow-xl animate-slide-down">
-                            @foreach ($candidates as $c)
-                                <button wire:click="addToQueue({{ $c->id }})" class="w-full flex items-center gap-3 rounded-xl px-3 py-2 hover:bg-ink-3 text-left">
-                                    <x-avatar :user="$c" size="size-8" />
-                                    <span class="flex-1 text-sm font-medium">{{ $c->name }}</span>
-                                    <span class="text-xs num text-ink-60">{{ taka($c->walletBalance()) }}</span>
-                                </button>
-                            @endforeach
-                        </div>
-                    @endif
+                <div class="card p-3! space-y-2.5">
+                    <div class="relative">
+                        <x-lucide-user-plus class="absolute left-4 top-1/2 -translate-y-1/2 size-5 text-ink-40" />
+                        <input wire:model.live.debounce.250ms="search" class="input pl-12" placeholder="{{ __('match.add_to_queue_search') }}">
+                    </div>
+                    {{-- Names right away (waiting/recent first); typing narrows them. Tap to add. --}}
+                    <div class="flex flex-wrap gap-1.5 max-h-44 overflow-y-auto overscroll-contain">
+                        @foreach ($candidates as $c)
+                            <button type="button" wire:key="qc-{{ $c->id }}" wire:click="addToQueue({{ $c->id }})" class="chip pr-3!" title="{{ taka($c->walletBalance()) }}">
+                                <x-avatar :user="$c" size="size-6" class="ring-0!" /> {{ $c->name }}
+                                @if ($c->status->value === 'pending')<span class="badge-yellow py-0! text-[10px]!">{{ __('ui.status_pending') }}</span>@endif
+                            </button>
+                        @endforeach
+                        @if ($candidates->isEmpty() && trim($search) !== '' && ! $this->newPhone($search))
+                            <p class="text-sm text-ink-40 px-1">{{ __('ui.none_found') }}</p>
+                        @endif
+                    </div>
+                    <button type="button" wire:click="askPhone('queue')" class="btn-outline btn-sm w-full {{ $this->newPhone($search) ? 'ring-brand! bg-brand-soft!' : '' }}">
+                        <x-lucide-smartphone class="size-4" />
+                        {{ $this->newPhone($search) ? __('ui.add_by_phone').': '.bn_digits($this->newPhone($search)) : __('ui.add_by_phone') }}
+                    </button>
                 </div>
             @endcan
             <div class="card p-0! overflow-hidden">
@@ -355,11 +362,16 @@
                         <x-lucide-search class="absolute left-4 top-1/2 -translate-y-1/2 size-5 text-ink-40" />
                         <input wire:model.live.debounce.250ms="manualSearch" class="input pl-12" placeholder="{{ __('ui.search_placeholder') }}">
                     </div>
-                    <div class="mt-2 flex flex-wrap gap-2">
-                        @foreach ($manualSearch !== '' ? $manualResults : $waitingUsers->whereNotIn('id', $manualIds) as $u)
-                            <button type="button" wire:key="mr-{{ $u->id }}" wire:click="manualToggle({{ $u->id }})" class="chip"><x-avatar :user="$u" size="size-6" class="ring-0!" /> {{ $u->name }}</button>
+                    {{-- Every member as a chip before any search (waiting players first) --}}
+                    <div class="mt-2 flex flex-wrap gap-1.5 max-h-56 overflow-y-auto overscroll-contain">
+                        @foreach ($manualResults as $u)
+                            <button type="button" wire:key="mr-{{ $u->id }}" wire:click="manualToggle({{ $u->id }})" class="chip pr-3!"><x-avatar :user="$u" size="size-6" class="ring-0!" /> {{ $u->name }}</button>
                         @endforeach
                     </div>
+                    <button type="button" wire:click="askPhone('manual')" class="btn-outline btn-sm w-full mt-2 {{ $this->newPhone($manualSearch) ? 'ring-brand! bg-brand-soft!' : '' }}">
+                        <x-lucide-smartphone class="size-4" />
+                        {{ $this->newPhone($manualSearch) ? __('ui.add_by_phone').': '.bn_digits($this->newPhone($manualSearch)) : __('ui.add_by_phone') }}
+                    </button>
                 </div>
             @endif
 
@@ -368,6 +380,22 @@
                 <button wire:click="createManual(false)" @disabled(! in_array(count($manualIds), [2, 4])) class="btn-outline">{{ __('match.manual_create') }}</button>
             </div>
         </div>
+    </x-modal>
+
+    <x-modal name="add-phone" :title="__('ui.add_by_phone')">
+        <form wire:submit="addByPhone" class="space-y-3">
+            <p class="text-sm text-ink-60">{{ __('ui.add_by_phone_help') }}</p>
+            <div>
+                <label class="label">{{ __('ui.phone') }}</label>
+                <input wire:model="guestPhone" type="tel" inputmode="numeric" class="input num" placeholder="{{ __('ui.phone_placeholder') }}">
+                @error('guestPhone') <p class="field-error">{{ $message }}</p> @enderror
+            </div>
+            <div>
+                <label class="label">{{ __('ui.name_optional') }}</label>
+                <input wire:model="guestName" class="input" autocomplete="off">
+            </div>
+            <button class="btn-primary w-full"><x-lucide-user-plus class="size-5" /> {{ $guestFor === 'manual' ? __('match.manual_add_player') : __('match.add_to_queue') }}</button>
+        </form>
     </x-modal>
 
     <x-modal name="end-day" :title="__('match.day_end')">

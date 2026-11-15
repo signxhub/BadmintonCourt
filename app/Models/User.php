@@ -21,7 +21,7 @@ class User extends Authenticatable
     public const ROLE_MEMBER = 'member';
 
     protected $fillable = [
-        'name', 'phone', 'password', 'pin_length', 'must_change_pin', 'status',
+        'name', 'phone', 'password', 'pin_length', 'must_change_pin', 'needs_setup', 'status',
         'avatar_path', 'playing_hand',
     ];
 
@@ -33,6 +33,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'status' => UserStatus::class,
             'must_change_pin' => 'boolean',
+            'needs_setup' => 'boolean',
             'security_locked' => 'boolean',
             'locked_until' => 'datetime',
             'last_login_at' => 'datetime',

@@ -41,8 +41,8 @@ class Register extends Component
 
             return;
         }
-        if (User::query()->where('phone', $phone)->exists()) {
-            $this->addError('phone', __('ui.phone_taken'));
+        if ($existing = User::query()->where('phone', $phone)->first()) {
+            $this->addError('phone', $existing->needs_setup ? __('ui.phone_claim_hint') : __('ui.phone_taken'));
 
             return;
         }

@@ -1,8 +1,12 @@
 <div class="animate-fade-up">
     <div class="mb-10">
         <x-brand size="xl" class="mb-8" />
-        <h1 class="text-4xl font-extrabold tracking-tight">{{ $step === 1 ? __('ui.welcome_title') : __('ui.enter_pin') }}</h1>
-        <p class="text-ink-60 mt-2">{{ $step === 1 ? __('ui.login_subtitle') : bn_digits($phone) }}</p>
+        @php
+            $titles = [1 => __('ui.welcome_title'), 2 => __('ui.enter_pin'), 3 => __('ui.setup_title'), 4 => __('ui.setup_pin_title'), 5 => __('ui.confirm_pin')];
+            $subs = [1 => __('ui.login_subtitle'), 3 => __('ui.setup_subtitle')];
+        @endphp
+        <h1 class="text-4xl font-extrabold tracking-tight">{{ $titles[$step] }}</h1>
+        <p class="text-ink-60 mt-2">{{ $subs[$step] ?? bn_digits($phone) }}</p>
     </div>
 
     @if ($step === 1)
@@ -26,6 +30,28 @@
                 <a href="{{ route('register') }}" wire:navigate class="font-semibold text-ink underline decoration-brand decoration-[3px] underline-offset-4">{{ __('ui.register_link') }}</a>
             </p>
         </form>
+    @elseif ($step === 3)
+        {{-- First login of a number staff added: name first --}}
+        <form wire:submit="setupName" class="space-y-5 animate-fade-up" wire:key="step-setup-name">
+            <div class="rounded-2xl bg-brand-soft p-4 text-sm flex gap-3"><x-lucide-party-popper class="size-5 shrink-0" /> {{ __('ui.setup_hint', ['phone' => bn_digits($phone)]) }}</div>
+            <div>
+                <label class="label" for="name">{{ __('ui.full_name') }}</label>
+                <input id="name" wire:model="name" autofocus autocomplete="name" class="input text-lg">
+                @error('name') <p class="field-error"><x-lucide-circle-alert class="size-4" />{{ $message }}</p> @enderror
+            </div>
+            <button class="btn-primary w-full text-base">{{ __('ui.next') }} <x-lucide-arrow-right class="size-5" /></button>
+            <button type="button" wire:click="back" class="btn-ghost btn-sm -ml-3"><x-lucide-arrow-left class="size-4" /> {{ __('ui.back') }}</button>
+        </form>
+    @elseif ($step === 4 || $step === 5)
+        <div wire:key="step-setup-pin-{{ $step }}" class="animate-fade-up">
+            <x-pin-pad :model="$step === 4 ? 'newPin' : 'newPinConfirm'" :length="4" :submit="$step === 4 ? 'setupPin' : 'setupConfirm'" />
+            <div class="h-8 mt-4 text-center">
+                @error('newPin') <p class="text-sm font-semibold animate-fade-in">{{ $message }}</p> @enderror
+                @error('newPinConfirm') <p class="text-sm font-semibold animate-fade-in">{{ $message }}</p> @enderror
+                @if ($step === 4)<p class="text-xs text-ink-60">{{ __('ui.pin_rule_hint') }}</p>@endif
+            </div>
+            <button type="button" wire:click="back" class="btn-ghost btn-sm -ml-3 mt-2"><x-lucide-arrow-left class="size-4" /> {{ __('ui.back') }}</button>
+        </div>
     @else
         <div wire:key="step-pin" class="animate-fade-up">
             <x-pin-pad model="pin" :length="$pinLength" submit="login" />
