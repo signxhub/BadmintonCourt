@@ -76,15 +76,22 @@
                     <div class="relative"><span class="absolute left-4 top-1/2 -translate-y-1/2 font-bold">৳</span>
                         <input @if ($method === 'bangla_qr') wire:model.live.debounce.400ms="amount" @else wire:model="amount" @endif type="number" inputmode="decimal" min="10" class="input pl-9 num text-lg"></div>
                     @error('amount') <p class="field-error">{{ $message }}</p> @enderror
+                    {{-- Quick amounts --}}
+                    <div class="mt-2 grid grid-cols-6 gap-1.5">
+                        @foreach ([30, 60, 100, 200, 500, 1000] as $quick)
+                            <button type="button" wire:click="$set('amount', '{{ $quick }}')"
+                                    class="h-10 rounded-xl text-sm font-semibold num ring-1 transition active:scale-95 {{ (string) $amount === (string) $quick ? 'bg-ink text-paper ring-ink' : 'ring-ink-10 hover:ring-ink' }}">{{ bn_digits($quick) }}</button>
+                        @endforeach
+                    </div>
                 </div>
                 @if ($method === 'bangla_qr')
                     {{-- Dynamic Bangla QR: the amount is already inside, the payer just confirms --}}
-                    <div class="rounded-3xl bg-ink-3 p-4 text-center" x-data="qrImage({ fileName: 'bangla-qr-{{ (int) $amount }}.gif' })" x-effect="draw(@js($qrPayload))">
+                    <div class="rounded-3xl bg-ink-3 p-4 text-center" x-data="qrImage({ fileName: 'bangla-qr-{{ (int) $amount }}.png', caption: @js(is_numeric($amount) ? taka($amount) : ''), sub: @js(brand_name()) })" x-effect="draw(@js($qrPayload))">
                         @if ($qrPayload)
-                            <div class="mx-auto w-56 max-w-full rounded-2xl bg-paper p-2 ring-1 ring-ink-10 animate-pop [&_svg]:w-full [&_svg]:h-auto" x-html="svg" wire:key="qr-{{ md5($qrPayload) }}"></div>
+                            <img :src="png" x-show="png" alt="Bangla QR" class="mx-auto w-56 max-w-full rounded-2xl bg-paper ring-1 ring-ink-10 animate-pop [-webkit-touch-callout:default]" wire:key="qr-{{ md5($qrPayload) }}">
                             <p class="mt-3 text-2xl font-bold num">{{ taka($amount, 2) }}</p>
                             <p class="text-xs text-ink-60">{{ __('wallet.bangla_qr_scan') }}</p>
-                            <a :href="href" :download="fileName" class="btn-outline btn-sm mt-3"><x-lucide-download class="size-4" /> {{ __('wallet.bangla_qr_save_image') }}</a>
+                            <button type="button" @click="save()" class="btn-dark btn-sm mt-3"><x-lucide-image-down class="size-4" /> {{ __('wallet.bangla_qr_save_image') }}</button>
                             <p class="text-[11px] text-ink-40 mt-2">{{ __('wallet.bangla_qr_save_hint') }}</p>
                         @else
                             <x-lucide-qr-code class="size-12 mx-auto text-ink-40" />

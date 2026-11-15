@@ -101,10 +101,14 @@ class LiveFeed
                 'court_label' => __('match.court_'.$state->serverCourt),
                 'positions' => $state->positions,
                 'swap' => $state->lastSwap,
+                'side_out' => $state->rules->isSideOut(),
+                'hand' => $state->serviceHand,
+                'hand_label' => $state->rules->isSideOut() ? __($state->serviceOnly ? 'match.service_hand_only' : 'match.service_hand_'.$state->serviceHand) : null,
             ] : null,
             'rules' => Rules::fromArray($m->rules_snapshot)->summary(),
             'started_at' => $m->started_at?->toIso8601String(),
             'moments' => $state ? $this->moments($m, $state) : null,
+            'commentary' => $state && $m->status->value === 'in_progress' ? array_map(fn ($l) => ['text' => $l['text'], 'kind' => $l['kind']], Commentary::lines($m, $state, 4)) : [],
         ];
     }
 

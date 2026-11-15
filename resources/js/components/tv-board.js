@@ -113,6 +113,13 @@ export default ({ url, interval = 1000, labels = {} }) => ({
             setTimeout(() => (this.ribbon = null), 2400);
             this.play('point');
         }
+        // Service over (no point, the serve moved on) → short ribbon on the new serving side
+        if (after === before && b.serve?.side_out && a.serve && b.serve && (a.serve.server !== b.serve.server || a.serve.team !== b.serve.team)) {
+            const name = b.teams[b.serve.team].players.find((p) => p.id === b.serve.server)?.name ?? '';
+            this.ribbon = { name: `${labels.serviceOver ?? ''} → ${name}`, team: b.serve.team, key: Date.now(), streak: 0 };
+            setTimeout(() => (this.ribbon = null), 2400);
+            this.play('start');
+        }
         // A game was won (games-won count went up) → game celebration
         const wonBefore = a.games_won || { 1: 0, 2: 0 };
         const wonAfter = b.games_won || { 1: 0, 2: 0 };
@@ -175,6 +182,18 @@ export default ({ url, interval = 1000, labels = {} }) => ({
     swapClass(team, index) {
         if (!this.swap || this.swap.team !== team) return '';
         return index === 0 ? 'tv-swap-up' : 'tv-swap-down';
+    },
+
+    /** Last two commentary lines (older one dimmed), keyed so each new line animates in. */
+    sayings() {
+        const list = this.data?.live?.commentary || [];
+        const total = this.data?.live?.moments?.total ?? 0;
+        return list.slice(-2).map((c, i, arr) => ({ ...c, latest: i === arr.length - 1, key: `${total}-${list.length}-${i}-${c.text}` }));
+    },
+
+        /** The serving side is shown in yellow (team 1 before the serve is known). */
+    hi(team) {
+        return (this.data?.live?.serve?.team ?? 1) === team;
     },
 
     isServer(id) {

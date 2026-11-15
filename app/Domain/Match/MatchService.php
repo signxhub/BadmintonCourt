@@ -145,6 +145,15 @@ class MatchService
             if ($state->isDecided()) {
                 $this->fail('match.already_decided');
             }
+            // Side-out scoring: only the serving side can win a point.
+            if ($state->rules->isSideOut()) {
+                if ($state->serveNeedsSetup || ! $state->servingTeam) {
+                    $this->fail('match.serve_first');
+                }
+                if ((int) $player->team !== $state->servingTeam) {
+                    $this->fail('match.only_serving_scores');
+                }
+            }
 
             ScoreEvent::query()->create([
                 'match_id' => $m->id,
@@ -158,6 +167,47 @@ class MatchService
             ]);
 
             return $this->syncCaches($m);
+        });
+
+        $this->feed->publish($match->court);
+
+        return $state;
+    }
+
+    /**
+     * Side-out scoring: the serving side lost the rally (সার্ভিস কাটা). No point –
+     * the service goes to the partner, or over to the other side.
+     */
+    public function serviceOver(GameMatch $match, User $actor, ?string $key = null): ScoreState
+    {
+        abort_unless($actor->can('score.edit'), 403);
+        $key = $key ?: (string) Str::uuid();
+
+        $state = DB::transaction(function () use ($match, $actor, $key) {
+            $m = GameMatch::query()->lockForUpdate()->findOrFail($match->id);
+            if (ScoreEvent::query()->where('idempotency_key', $key)->exists()) {
+                return ScoreState::for($m);
+            }
+            if ($m->status !== MatchStatus::InProgress) {
+                $this->fail('match.not_live');
+            }
+            $state = ScoreState::for($m);
+            if ($state->isDecided()) {
+                $this->fail('match.already_decided');
+            }
+            if (! $state->rules->isSideOut()) {
+                $this->fail('match.bad_request');
+            }
+            if ($state->serveNeedsSetup || ! $state->servingTeam) {
+                $this->fail('match.serve_first');
+            }
+            ScoreEvent::query()->create([
+                'match_id' => $m->id, 'sequence' => $this->nextSequence($m), 'type' => 'serve_over',
+                'game_no' => $state->currentGame, 'team' => $state->servingTeam, 'credited_player_id' => $state->server,
+                'idempotency_key' => $key, 'created_by' => $actor->id,
+            ]);
+
+            return ScoreState::for($m);
         });
 
         $this->feed->publish($match->court);
@@ -206,7 +256,7 @@ class MatchService
             if ($m->status !== MatchStatus::InProgress) {
                 $this->fail('match.not_live');
             }
-            $last = ScoreState::for($m)->lastPointId;
+            $last = ScoreState::for($m)->lastEventId;
             if (! $last) {
                 $this->fail('match.nothing_to_undo');
             }
@@ -544,7 +594,7 @@ class MatchService
     public function overrideTeams(GameMatch $match, array $team1, User $actor, string $reason): void
     {
         $live = $match->status === MatchStatus::InProgress;
-        abort_unless($actor->can('match.team_override') && (! $live || $actor->isAdmin()), 403);
+        abort_unless($actor->can('match.team_override'), 403);
         if (trim($reason) === '') {
             $this->fail('match.reason_required');
         }

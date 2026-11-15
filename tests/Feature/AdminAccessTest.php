@@ -125,7 +125,7 @@ class AdminAccessTest extends TestCase
     public function test_pages_have_og_tags(): void
     {
         $html = $this->get('/login')->getContent();
-        $this->assertStringContainsString('property="og:image" content="'.asset('brand/og.jpg').'"', $html);
+        $this->assertStringContainsString('property="og:image" content="'.asset('brand/og.jpg').'?v=2"', $html);
         $this->assertStringContainsString('name="twitter:card" content="summary_large_image"', $html);
     }
 }

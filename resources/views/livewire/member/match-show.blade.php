@@ -59,7 +59,9 @@
                     @php $isRev = isset($reversed[$e->id]); @endphp
                     <li class="flex items-center gap-3 px-5 py-2.5 text-sm {{ $isRev ? 'opacity-40 line-through' : '' }}">
                         <span class="w-8 text-xs text-ink-40 num">#{{ bn_digits($e->sequence) }}</span>
-                        @if ($e->type === 'reversal')
+                        @if ($e->type === 'serve_over')
+                            <x-lucide-hand class="size-4" /><span class="flex-1">{{ __('match.service_over_log') }} · {{ $e->player?->name }} <span class="text-ink-40">· G{{ bn_digits($e->game_no) }}</span></span>
+                        @elseif ($e->type === 'reversal')
                             <x-lucide-undo-2 class="size-4" /><span class="flex-1">{{ $e->is_correction ? __('match.correction') : __('match.undo') }} · {{ $e->player?->name }} <span class="text-ink-40">{{ $e->reason }}</span></span>
                         @else
                             <span class="size-2.5 rounded-full {{ $e->team === 1 ? 'bg-brand ring-1 ring-ink' : 'bg-ink' }}"></span>

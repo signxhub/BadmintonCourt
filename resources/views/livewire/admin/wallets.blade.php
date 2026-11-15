@@ -84,7 +84,7 @@
 
     <x-modal name="cash" :title="__('wallet.cash_deposit')">
         <form wire:submit="cash" class="space-y-3">
-            <x-money-input />
+            <x-money-input quick />
             <input wire:model="note" class="input" placeholder="{{ __('finance.note') }}">
             <button class="btn-primary w-full">{{ __('ui.confirm') }}</button>
         </form>
@@ -96,7 +96,7 @@
                     <button type="button" wire:click="$set('direction', '{{ $d }}')" class="h-11 rounded-2xl font-semibold ring-1 {{ $direction === $d ? 'bg-ink text-paper ring-ink' : 'ring-ink-10' }}">{{ __('wallet.'.$l) }}</button>
                 @endforeach
             </div>
-            <x-money-input />
+            <x-money-input quick />
             <input wire:model="note" class="input" placeholder="{{ __('ui.reason_placeholder') }}">
             @error('note') <p class="field-error">{{ $message }}</p> @enderror
             <button class="btn-dark w-full">{{ __('ui.confirm') }}</button>
@@ -115,7 +115,7 @@
                     @foreach ($accounts as $a)<option value="{{ $a->id }}">{{ $a->name }}</option>@endforeach
                 </select>
             @endif
-            <x-money-input />
+            <x-money-input quick />
             <input wire:model="note" class="input" placeholder="{{ __('ui.reason_placeholder') }}">
             @error('note') <p class="field-error">{{ $message }}</p> @enderror
             <button class="btn-dark w-full">{{ __('ui.confirm') }}</button>

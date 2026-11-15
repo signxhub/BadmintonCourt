@@ -495,6 +495,86 @@ class MatchFlowTest extends TestCase
         $this->assertTrue($feed['live']['serve']['swap']);
     }
 
+    public function test_side_out_service_over_rotation(): void
+    {
+        app(Settings::class)->set('scoring.serve_mode', 'side_out');
+        $admin = $this->staff();
+        $m = $this->readyMatch();
+        $this->svc()->start($m, $admin);
+        [$a, $b] = $m->activePlayers()->where('team', 1)->pluck('user_id')->all();
+        [$c, $d] = $m->activePlayers()->where('team', 2)->pluck('user_id')->all();
+
+        // No scoring before the first server is chosen.
+        try {
+            $this->svc()->recordPoint($m, $a, $admin);
+            $this->fail('serve first');
+        } catch (ValidationException) {
+        }
+        $this->svc()->setServe($m, $a, $c, $admin);
+
+        $check = function (int $server, string $court, int $receiver, int $team, bool $only = false, int $hand = 1) use ($m) {
+            $s = ScoreState::for($m->fresh());
+            $this->assertSame([$server, $court, $receiver, $team], [$s->server, $s->serverCourt, $s->receiver, $s->servingTeam]);
+            $this->assertSame($only, $s->serviceOnly);
+            if (! $only) {
+                $this->assertSame($hand, $s->serviceHand);
+            }
+        };
+        $check($a, 'right', $c, 1, true);
+        $this->svc()->recordPoint($m, $a, $admin);       // 1–0: A moves to the left court and serves again
+        $check($a, 'left', $d, 1, true);
+        try {
+            $this->svc()->recordPoint($m, $c, $admin);   // the receiving side cannot score
+            $this->fail('only the serving side scores');
+        } catch (ValidationException) {
+        }
+        $this->svc()->serviceOver($m, $admin);           // first side has one service → over to team 2, right court
+        $check($c, 'right', $b, 2);
+        $this->svc()->recordPoint($m, $c, $admin);       // 1–1: C moves left
+        $check($c, 'left', $a, 2);
+        $this->svc()->serviceOver($m, $admin);           // partner's (second) service
+        $check($d, 'right', $b, 2, false, 2);
+        $this->svc()->serviceOver($m, $admin);           // back to team 1, right court player (B)
+        $check($b, 'right', $d, 1);
+        $this->svc()->serviceOver($m, $admin);
+        $check($a, 'left', $c, 1, false, 2);
+
+        $this->svc()->undo($m, $admin);                  // undo takes back the service over
+        $check($b, 'right', $d, 1);
+        $this->assertSame(['no' => 1, 't1' => 1, 't2' => 1, 'winner' => null], ScoreState::for($m->fresh())->current());
+
+        $feed = json_decode(file_get_contents(LiveFeed::path($m->court)), true);
+        $this->assertTrue($feed['live']['serve']['side_out']);
+        $this->assertSame(__('match.service_hand_1'), $feed['live']['serve']['hand_label']);
+    }
+
+    public function test_side_out_first_side_can_get_two_services_when_enabled(): void
+    {
+        app(Settings::class)->set('scoring.serve_mode', 'side_out');
+        app(Settings::class)->set('scoring.first_hand_single', false);
+        $admin = $this->staff();
+        $m = $this->readyMatch();
+        $this->svc()->start($m, $admin);
+        [$a, $b] = $m->activePlayers()->where('team', 1)->pluck('user_id')->all();
+        [$c] = $m->activePlayers()->where('team', 2)->pluck('user_id')->all();
+        $this->svc()->setServe($m, $a, $c, $admin);
+        $this->svc()->serviceOver($m, $admin);
+        $s = ScoreState::for($m->fresh());
+        $this->assertSame([$b, 1, 2], [$s->server, $s->servingTeam, $s->serviceHand]);
+    }
+
+    public function test_service_over_is_only_for_side_out_scoring(): void
+    {
+        $admin = $this->staff();
+        $m = $this->readyMatch();
+        $this->svc()->start($m, $admin);
+        [$a] = $m->activePlayers()->where('team', 1)->pluck('user_id')->all();
+        [$c] = $m->activePlayers()->where('team', 2)->pluck('user_id')->all();
+        $this->svc()->setServe($m, $a, $c, $admin);
+        $this->expectException(ValidationException::class);
+        $this->svc()->serviceOver($m, $admin);
+    }
+
     public function test_serve_needs_players_from_both_teams(): void
     {
         $admin = $this->staff();
