@@ -26,6 +26,9 @@ return [
         'queue.notice_minutes' => 0,
     ],
 
+    // Where live score snapshots are written (served statically from public/feed).
+    'feed_dir' => env('CHAPDE_FEED_DIR'),
+
     // Login security
     'pin' => [
         'max_attempts' => 5,

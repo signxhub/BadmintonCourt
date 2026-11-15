@@ -16,7 +16,7 @@ Route::view('/offline', 'offline')->name('offline');
 // Public big-screen scoreboard for a TV/projector at the court.
 Route::get('/tv', function () {
     $court = Court::main();
-    if (! is_file(public_path("feed/court-{$court->id}.json"))) {
+    if (! is_file(\App\Domain\Match\LiveFeed::path($court))) {
         app(LiveFeed::class)->publish($court);
     }
 

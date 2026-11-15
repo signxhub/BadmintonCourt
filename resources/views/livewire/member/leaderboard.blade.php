@@ -21,7 +21,7 @@
                     @if ($i === 0)<x-lucide-crown class="size-6 text-ink animate-float" />@endif
                     <x-avatar :user="$r['user']" size="{{ $i === 0 ? 'size-16' : 'size-12' }}" />
                     <p class="text-sm font-semibold truncate max-w-full">{{ $r['user']->name }}</p>
-                    <div class="w-full {{ $h }} rounded-t-3xl {{ $i === 0 ? 'bg-brand' : 'bg-ink text-paper' }} flex flex-col items-center justify-start pt-3">
+                    <div style="animation-delay: {{ [1 => 0, 0 => 250, 2 => 120][$i] }}ms" class="podium-rise w-full {{ $h }} rounded-t-3xl {{ $i === 0 ? 'bg-brand' : 'bg-ink text-paper' }} flex flex-col items-center justify-start pt-3">
                         <span class="text-2xl font-bold num">{{ bn_digits($r['rank']) }}</span>
                         <span class="text-sm font-semibold num opacity-80">{{ bn_digits(number_format($r['rating']->rating, 2)) }}</span>
                     </div>

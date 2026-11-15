@@ -13,7 +13,7 @@ class Live extends Component
     public function render(LiveFeed $feed)
     {
         $court = Court::main();
-        if (! is_file(public_path("feed/court-{$court->id}.json"))) {
+        if (! is_file(LiveFeed::path($court))) {
             $feed->publish($court);
         }
 

@@ -15,8 +15,22 @@ export function registerFx() {
         setTimeout(() => dot.remove(), 650);
     });
 
+    // Floating "+১" from scoring-pad buttons (data-plus1)
+    document.addEventListener('pointerdown', (e) => {
+        const el = e.target.closest('[data-plus1]');
+        if (!el || el.disabled || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const r = el.getBoundingClientRect();
+        const tag = document.createElement('span');
+        tag.className = 'fx-plus1';
+        tag.textContent = '+১';
+        tag.style.left = `${r.right - 56}px`;
+        tag.style.top = `${r.top + r.height / 2 - 20}px`;
+        document.body.appendChild(tag);
+        setTimeout(() => tag.remove(), 900);
+    });
+
     // Confetti in brand colours: window.celebrate() or Livewire $this->dispatch('celebrate').
-    window.celebrate = () => {
+    window.celebrate = (count = 140) => {
         if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         const c = document.createElement('canvas');
         c.className = 'fixed inset-0 z-[150] pointer-events-none';
@@ -28,7 +42,7 @@ export function registerFx() {
         const ctx = c.getContext('2d');
         ctx.scale(devicePixelRatio, devicePixelRatio);
         const colors = ['#FFD300', '#000000', '#FFFFFF', '#FFD300'];
-        const parts = Array.from({ length: 140 }, () => ({
+        const parts = Array.from({ length: count }, () => ({
             x: innerWidth / 2 + (Math.random() - 0.5) * 120,
             y: innerHeight * 0.35,
             vx: (Math.random() - 0.5) * 14,
