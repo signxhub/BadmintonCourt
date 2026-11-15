@@ -29,7 +29,7 @@ Document Root-এ শুধু `index.php`, `.htaccess`, `build/`, `icons/`, `sw
 
 ### ২. SSH Key তৈরি
 **cPanel → SSH Access → Manage SSH Keys → Generate a New Key**
-- Key Name: `github_deploy`, Key Password: **খালি রাখুন**, Key Type: RSA 4096
+- Key Name: `badminton_github_deploy`, একটি Key Password দিন (cPanel এটা বাধ্যতামূলক করে), Key Type: RSA 4096
 - তৈরি হলে **Manage → Authorize** চাপুন
 - **View/Download** (Private Key) থেকে পুরো private key কপি করুন (`-----BEGIN ... PRIVATE KEY-----` থেকে শেষ লাইন পর্যন্ত)
 
@@ -42,6 +42,7 @@ GitHub repo → **Settings → Secrets and variables → Actions → New reposit
 | `SSH_PORT` | SSH port (সাধারণত `22`; hosting provider আলাদা দিলে সেটি) |
 | `SSH_USER` | `dctxyyca` |
 | `SSH_PRIVATE_KEY` | ধাপ ২-এর পুরো private key |
+| `SSH_PASSPHRASE` | key তৈরির সময় দেওয়া Key Password |
 | `DB_PASSWORD` | ধাপ ১-এর database password |
 
 > এগুলো কখনো chat, ইমেইল বা কোডে লিখবেন না — শুধু GitHub Secrets-এ।
