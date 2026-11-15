@@ -63,7 +63,7 @@
                                 @if ($e->loan) · {{ $e->loan->party }}@endif
                                 @if ($e->reverses_id)<span class="badge-muted">{{ __('finance.reversal_of', ['id' => bn_digits($e->reverses_id)]) }}</span>@endif
                                 <span class="block text-xs text-ink-40">{{ $e->note }}</span></td>
-                            <td class="py-2.5">{{ $e->account?->name ?? '—' }}</td>
+                            <td class="py-2.5">{{ $e->account?->name ?? '–' }}</td>
                             <td class="py-2.5">{{ $e->party }}@if ($e->receipt_path) <a href="{{ asset('storage/'.$e->receipt_path) }}" target="_blank"><x-lucide-paperclip class="inline size-3.5" /></a>@endif</td>
                             <td class="py-2.5 px-4 text-right font-bold num whitespace-nowrap">{{ $e->direction === 'out' ? '−' : ($e->direction === 'in' ? '+' : '') }}{{ taka($e->amount) }}</td>
                             <td class="pr-3">@if ($canManage && ! $rev && ! $e->reverses_id && $e->kind !== 'wallet_topup' && $e->kind !== 'refund_payout')

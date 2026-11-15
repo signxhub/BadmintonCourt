@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * Individual Contribution Rating.
  *   MR = individual points / total match points × 100   (all games, both teams)
- *   PR = simple mean of all eligible (completed) MRs — regular and tournament alike.
+ *   PR = simple mean of all eligible (completed) MRs – regular and tournament alike.
  */
 class RatingService
 {

@@ -40,7 +40,7 @@ class WalletTransaction extends Model
         return ($this->isCredit() ? '+' : '−').taka($this->amount, 0);
     }
 
-    /** Never edited — append a correcting row instead. */
+    /** Never edited – append a correcting row instead. */
     protected static function booted(): void
     {
         static::updating(fn () => false);

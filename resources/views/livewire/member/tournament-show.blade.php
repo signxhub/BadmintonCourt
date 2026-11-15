@@ -128,7 +128,7 @@
                 <input wire:model="teamName" class="input">
             </div>
             @if ($t->fee_mode === 'wallet' && (float) $t->entry_fee > 0)
-                <p class="text-sm rounded-2xl bg-brand-soft p-3">{{ __('tournament.entry_fee') }}: {{ taka($t->entry_fee) }} — {{ __('tournament.fee_mode_wallet') }}</p>
+                <p class="text-sm rounded-2xl bg-brand-soft p-3">{{ __('tournament.entry_fee') }}: {{ taka($t->entry_fee) }} – {{ __('tournament.fee_mode_wallet') }}</p>
             @endif
             <button class="btn-primary w-full">{{ __('tournament.register_team') }}</button>
         </form>

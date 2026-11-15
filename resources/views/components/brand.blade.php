@@ -1,4 +1,5 @@
-@props(['size' => 'md', 'dark' => false, 'showName' => true, 'stacked' => false])
+@props(['size' => 'md', 'dark' => false, 'showName' => true, 'stacked' => false, 'onYellow' => false])
+{{-- on-yellow: for yellow backgrounds the icon square turns black with a white shuttle --}}
 @php
     $box = ['sm' => 'size-8 rounded-xl', 'md' => 'size-10 rounded-2xl', 'lg' => 'size-16 rounded-3xl', 'xl' => 'size-20 rounded-[1.75rem]'][$size];
     $text = ['sm' => 'text-base', 'md' => 'text-lg', 'lg' => 'text-2xl', 'xl' => 'text-3xl'][$size];
@@ -12,9 +13,9 @@
         @if ($showName)<span class="font-bold tracking-tight leading-none {{ $text }}">{{ $brandName }}</span>@endif
     </span>
 @elseif (! $showName)
-    <img src="{{ asset('brand/favicon.svg') }}" alt="{{ $brandName }}" {{ $attributes->class($box) }}>
+    <img src="{{ asset($onYellow ? 'brand/icon-on-yellow.svg' : 'brand/favicon.svg') }}" alt="{{ $brandName }}" {{ $attributes->class($box) }}>
 @elseif ($stacked)
     <img src="{{ asset('brand/logo-stacked.svg') }}" alt="{{ $brandName }}" {{ $attributes->class("$stackedH w-auto") }}>
 @else
-    <x-logo-animated :dark="$dark" :loop="$attributes->has('loop')" {{ $attributes->except('loop')->class($lockupH) }} />
+    <x-logo-animated :dark="$dark" :on-yellow="$onYellow" :loop="$attributes->has('loop')" {{ $attributes->except('loop')->class($lockupH) }} />
 @endif

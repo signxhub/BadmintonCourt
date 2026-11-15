@@ -42,7 +42,7 @@ class MatchService
 
     /**
      * Starts a ready match. Atomically: the court must be free, and every player's
-     * fee is deducted (or covered by an Admin free-play grant) — all or nothing.
+     * fee is deducted (or covered by an Admin free-play grant) – all or nothing.
      */
     public function start(GameMatch $match, User $actor): GameMatch
     {

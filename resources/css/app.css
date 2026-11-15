@@ -14,7 +14,7 @@
 @source '../**/*.js';
 @source '../../app/**/*.php';
 
-/* ChapDe design tokens — Yellow #FFD300, Black #000000, White #FFFFFF */
+/* ChapDe design tokens – Yellow #FFD300, Black #000000, White #FFFFFF */
 @theme {
     --font-sans: 'Hind Siliguri', ui-sans-serif, system-ui, sans-serif;
     --color-brand: #FFD300;
@@ -214,3 +214,6 @@ aside .tv-vs, .grid > .tv-vs, .tv-slide .tv-vs { animation-name: tv-vs-pulse-pla
 @keyframes fx-plus1 { 0% { transform: translateY(0) scale(.6); opacity: 0; } 20% { opacity: 1; transform: translateY(-10px) scale(1.2); } 100% { transform: translateY(-70px) scale(1); opacity: 0; } }
 .podium-rise { transform-origin: bottom; animation: podium-rise .9s var(--ease-spring) both; }
 @keyframes podium-rise { from { transform: scaleY(0); } }
+/* Logo on a yellow background: the yellow square turns black, the shuttle white */
+.chapde-logo.on-yellow .cl-square { fill: #000; }
+.chapde-logo.on-yellow .cl-shuttle path { fill: #fff; }

@@ -43,7 +43,7 @@
                         <span class="tv-banner bg-paper text-ink">{{ __('match.tv_deuce') }}</span>
                     </template>
                     <template x-if="(data.live.moments?.streak?.count ?? 0) >= 3">
-                        <span class="tv-banner bg-white/10 text-brand ring-2 ring-brand" x-text="'🔥 ' + data.live.teams[data.live.moments.streak.team].name + ' — ' + bn(data.live.moments.streak.count) + ' {{ __('match.tv_in_a_row') }}'"></span>
+                        <span class="tv-banner bg-white/10 text-brand ring-2 ring-brand" x-text="'🔥 ' + data.live.teams[data.live.moments.streak.team].name + ' – ' + bn(data.live.moments.streak.count) + ' {{ __('match.tv_in_a_row') }}'"></span>
                     </template>
                 </div>
 
@@ -218,7 +218,7 @@
                 <template x-for="i in 2">
                     <span class="inline-flex gap-12 pr-12">
                         <template x-for="(n, k) in (data?.notices || [])" :key="k"><span x-text="'📣 ' + n"></span></template>
-                        <template x-if="data?.leaderboard?.[0]"><span x-text="'🏆 ' + data.leaderboard[0].name + ' — ' + bn(data.leaderboard[0].rating.toFixed(2))"></span></template>
+                        <template x-if="data?.leaderboard?.[0]"><span x-text="'🏆 ' + data.leaderboard[0].name + ' – ' + bn(data.leaderboard[0].rating.toFixed(2))"></span></template>
                         <span x-text="'🏸 {{ __('match.waiting_list') }}: ' + bn(data?.waiting)"></span>
                         <span>{{ __('match.tv_scan_join') }} → {{ parse_url(url('/'), PHP_URL_HOST) }}</span>
                     </span>

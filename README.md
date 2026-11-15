@@ -1,4 +1,4 @@
-# ChapDe — Badminton Club Management System
+# ChapDe – Badminton Club Management System
 
 একটি ফিজিক্যাল ব্যাডমিন্টন কোর্টের জন্য mobile-first ক্লাব ম্যানেজমেন্ট ওয়েব অ্যাপ (PWA)।
 
@@ -18,7 +18,7 @@ npm run build && php artisan serve
 ```
 
 Demo data (local only): `php artisan migrate:fresh && php artisan db:seed --class=DemoSeeder`
-— admin `01711000001` / PIN `482915`, member `01811000000` / PIN `5831`.
+– admin `01711000001` / PIN `482915`, member `01811000000` / PIN `5831`.
 
 Tests: `php artisan test`
 

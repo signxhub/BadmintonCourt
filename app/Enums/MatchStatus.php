@@ -15,7 +15,7 @@ enum MatchStatus: string
     case Abandoned = 'abandoned';
     case NoShow = 'no_show';
 
-    /** Allowed transitions — anything else is rejected by the backend. */
+    /** Allowed transitions – anything else is rejected by the backend. */
     public function canTransitionTo(self $to): bool
     {
         return in_array($to, match ($this) {

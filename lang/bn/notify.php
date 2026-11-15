@@ -12,7 +12,7 @@ return [
     'enable' => 'চালু করুন',
 
     'topup_pending_title' => 'নতুন টপ-আপ রিকোয়েস্ট',
-    'topup_pending_body' => ':name — :amount',
+    'topup_pending_body' => ':name – :amount',
     'topup_ok_title' => 'ওয়ালেটে টাকা যোগ হয়েছে',
     'topup_ok_body' => ':amount আপনার ওয়ালেটে যোগ হয়েছে।',
     'topup_rejected_title' => 'টপ-আপ রিকোয়েস্ট বাতিল',
@@ -20,7 +20,7 @@ return [
     'refund_body' => ':amount রিফান্ড প্রক্রিয়া হয়েছে।',
     'free_play_title' => 'ফ্রি প্লে অনুমোদিত',
     'match_ready_title' => 'আপনার ম্যাচ প্রস্তুত',
-    'match_ready_body' => 'দল ঠিক হয়েছে — কোর্টের পাশে প্রস্তুত থাকুন।',
+    'match_ready_body' => 'দল ঠিক হয়েছে – কোর্টের পাশে প্রস্তুত থাকুন।',
     'match_started_title' => 'ম্যাচ শুরু হয়েছে',
     'match_started_body' => 'শুভকামনা! লাইভ স্কোর দেখুন।',
     'result_title' => 'ম্যাচের ফলাফল',

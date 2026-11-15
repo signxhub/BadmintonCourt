@@ -2,7 +2,7 @@
 # Runs on the GitHub runner: ships the built app to one copy on the cPanel server.
 #   deploy/ship.sh <app_dir> <public_dir>
 # Env: DB_NAME, DB_USER, APP_URL (optional). Secrets come in on stdin (KEY=value lines)
-# and are passed straight to the server's stdin — never on a command line.
+# and are passed straight to the server's stdin – never on a command line.
 set -euo pipefail
 APP_DIR="$1"; PUBLIC_DIR="$2"
 SECRETS="$(cat || true)"

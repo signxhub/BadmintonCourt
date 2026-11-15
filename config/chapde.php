@@ -59,7 +59,7 @@ return [
         'reports' => ['report.export'],
     ],
 
-    // Never grantable to managers — Admin role only.
+    // Never grantable to managers – Admin role only.
     'admin_only' => [
         'freeplay.approve', 'refund.approve', 'wallet.adjust', 'permission.manage', 'settings.manage',
     ],

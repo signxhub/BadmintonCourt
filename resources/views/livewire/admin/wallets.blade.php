@@ -3,7 +3,7 @@
 
     <div class="relative animate-fade-up">
         <x-lucide-search class="absolute left-4 top-1/2 -translate-y-1/2 size-5 text-ink-40" />
-        <input wire:model.live.debounce.250ms="search" class="input pl-12" placeholder="{{ __('wallet.select_member') }} — {{ __('ui.search_placeholder') }}">
+        <input wire:model.live.debounce.250ms="search" class="input pl-12" placeholder="{{ __('wallet.select_member') }} – {{ __('ui.search_placeholder') }}">
         @if ($results->isNotEmpty())
             <div class="absolute z-20 inset-x-0 mt-2 card p-2! shadow-xl animate-slide-down">
                 @foreach ($results as $r)

@@ -28,7 +28,7 @@
                 <span class="grid place-items-center size-11 rounded-2xl {{ $on ? 'bg-brand' : 'bg-ink text-paper' }}"><x-lucide-building-2 class="size-5" /></span>
                 <div class="flex-1 min-w-0">
                     <p class="font-bold truncate">{{ $l->club_name }}</p>
-                    <p class="text-xs text-ink-60 truncate">{{ $l->domain ?: '—' }} · {{ $l->contact_name }} {{ $l->contact_phone }}</p>
+                    <p class="text-xs text-ink-60 truncate">{{ $l->domain ?: '–' }} · {{ $l->contact_name }} {{ $l->contact_phone }}</p>
                 </div>
                 <div class="text-right">
                     <p class="text-sm font-semibold num">{{ bn_digits($l->expires_at->format('d/m/Y')) }}</p>
@@ -39,7 +39,7 @@
                     </p>
                 </div>
                 <span class="{{ $on ? 'badge-yellow' : 'badge-black' }}">{{ taka($l->monthly_fee) }}</span>
-                <span class="hidden md:block text-[11px] text-ink-40 w-24 text-right">{{ $l->last_seen_at ? ago($l->last_seen_at) : '—' }}</span>
+                <span class="hidden md:block text-[11px] text-ink-40 w-24 text-right">{{ $l->last_seen_at ? ago($l->last_seen_at) : '–' }}</span>
             </button>
         @empty
             <x-empty icon="building-2" :title="__('developer.no_clubs')" />
@@ -73,7 +73,7 @@
                 <div class="grid grid-cols-3 gap-2 text-sm">
                     <div class="rounded-2xl bg-ink-3 p-3"><p class="text-xs text-ink-60">{{ __('developer.expires') }}</p><p class="font-bold num">{{ bn_digits($selected->expires_at->format('d/m/Y')) }}</p></div>
                     <div class="rounded-2xl bg-ink-3 p-3"><p class="text-xs text-ink-60">{{ __('developer.status') }}</p><p class="font-bold">{{ $selected->isActive() ? __('developer.active') : ($selected->status === 'suspended' ? __('developer.suspended') : __('developer.expired')) }}</p></div>
-                    <div class="rounded-2xl bg-ink-3 p-3"><p class="text-xs text-ink-60">{{ __('developer.last_seen') }}</p><p class="font-bold">{{ $selected->last_seen_at ? ago($selected->last_seen_at) : '—' }}</p></div>
+                    <div class="rounded-2xl bg-ink-3 p-3"><p class="text-xs text-ink-60">{{ __('developer.last_seen') }}</p><p class="font-bold">{{ $selected->last_seen_at ? ago($selected->last_seen_at) : '–' }}</p></div>
                 </div>
 
                 {{-- Mark paid --}}
@@ -122,7 +122,7 @@
                             <span class="font-bold num">{{ taka($p->amount) }}</span>
                         </div>
                     @empty
-                        <p class="text-sm text-ink-40">—</p>
+                        <p class="text-sm text-ink-40">–</p>
                     @endforelse
                 </div>
             </div>

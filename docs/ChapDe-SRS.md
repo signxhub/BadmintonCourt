@@ -1,8 +1,8 @@
-# ChapDe — Badminton Club Management System
+# ChapDe – Badminton Club Management System
 
 > **সংস্করণ:** ২.২ (মূল SRS v1.0 থেকে পুনর্বিন্যস্ত; ১৫ নভেম্বর Owner-এর অনুমোদনসহ) · **তারিখ:** ১৫ নভেম্বর ২০২৬
 > **Live site:** https://badminton.icardbangladesh.com
-> **অবস্থা:** ✅ Owner সব প্রস্তাবিত ডিফল্ট অনুমোদন করেছেন (১৫ নভেম্বর ২০২৬)। Login হবে **PIN** দিয়ে। বাকি শুধু hosting-সংক্রান্ত তথ্য — [অংশ ১২](#১২-খোলা-প্রশ্ন--অনুমোদন-প্রয়োজন) দেখুন।
+> **অবস্থা:** ✅ Owner সব প্রস্তাবিত ডিফল্ট অনুমোদন করেছেন (১৫ নভেম্বর ২০২৬)। Login হবে **PIN** দিয়ে। বাকি শুধু hosting-সংক্রান্ত তথ্য – [অংশ ১২](#১২-খোলা-প্রশ্ন--অনুমোদন-প্রয়োজন) দেখুন।
 
 এই ডকুমেন্টে মূল SRS-এর সব নিয়ম রাখা হয়েছে, কিন্তু Developer-এর কাজের ক্রমে সাজানো হয়েছে:
 **কী বানাবো → কারা ব্যবহার করবে → প্রতিটি Module-এর নিয়ম → Data Model → Algorithm → Tech → Roadmap → খোলা প্রশ্ন।**
@@ -31,7 +31,7 @@
 
 ## ১. এক নজরে
 
-**ChapDe** একটি mobile-first ওয়েব অ্যাপ (PWA) যা একটি ফিজিক্যাল ব্যাডমিন্টন কোর্টের পুরো ক্লাব পরিচালনা করবে — খাতা, Spreadsheet আর মেসেজ-নির্ভর অপারেশনের বদলে।
+**ChapDe** একটি mobile-first ওয়েব অ্যাপ (PWA) যা একটি ফিজিক্যাল ব্যাডমিন্টন কোর্টের পুরো ক্লাব পরিচালনা করবে – খাতা, Spreadsheet আর মেসেজ-নির্ভর অপারেশনের বদলে।
 
 | লক্ষ্য | কীভাবে |
 |---|---|
@@ -46,12 +46,12 @@
 
 ## ২. Scope
 
-### ২.১ প্রথম সংস্করণ (v1) — ✅ নিশ্চিত
+### ২.১ প্রথম সংস্করণ (v1) – ✅ নিশ্চিত
 
 | বিষয় | সিদ্ধান্ত |
 |---|---|
 | কোর্ট | একটি |
-| ম্যাচ | শুধু ডাবলস — ২ বনাম ২, প্রতি ম্যাচে ৪ জন |
+| ম্যাচ | শুধু ডাবলস – ২ বনাম ২, প্রতি ম্যাচে ৪ জন |
 | বুকিং | Match-based (Time-slot নয়); সদস্য নিজের জন্য একটি Player Slot বুক করেন |
 | Concurrency | এক সময়ে সর্বোচ্চ একটি `In Progress` ম্যাচ |
 | Wallet | সব সদস্যের জন্য বাধ্যতামূলক |
@@ -66,7 +66,7 @@
 - **অ্যাপের সব বাংলা লেখা Admin কাস্টমাইজ করতে পারবেন** (Texts screen)। ডিফল্ট লেখা `lang/bn/*.php`-এ, পরিবর্তন database-এ; খালি রাখলে ডিফল্টে ফেরে।
 - **ডিজাইন:** আধুনিক ও minimal। রং শুধু **Yellow `#FFD300`, Black `#000000`, White `#FFFFFF`** (প্রয়োজনে কালোর হালকা স্বচ্ছ শেড)।
 - **আইকন:** Lucide icon set + নিজস্ব শাটলকক আইকন। **অ্যানিমেশন:** পেজ ও কার্ডের fade/stagger, PIN keypad-এর press/shake, toast, bottom-sheet modal, সংখ্যার count-up। যাঁরা "reduce motion" চালু রাখেন তাঁদের জন্য অ্যানিমেশন বন্ধ থাকে।
-- ফন্ট: **Hind Siliguri (Fixed by Fahim)** — ওয়েব ও PDF দুই জায়গাতেই, self-hosted (অফলাইনেও কাজ করে)।
+- ফন্ট: **Hind Siliguri (Fixed by Fahim)** – ওয়েব ও PDF দুই জায়গাতেই, self-hosted (অফলাইনেও কাজ করে)।
 
 ### ২.৩ v1-এর বাইরে (আলাদা Scope/Budget)
 
@@ -115,12 +115,12 @@ Admin প্রতিটি Manager-কে আলাদাভাবে এগু
 ### ৪.১ Member, Login ও Profile
 - সদস্য নিজে Register করবেন → Admin approval → Active। ✅
 - **Login = মোবাইল নম্বর + PIN** ✅ (পাসওয়ার্ড নয়):
-  - Member: ৪ বা ৬ ডিজিটের PIN — Register-এর সময় নিজে বেছে নেবেন।
+  - Member: ৪ বা ৬ ডিজিটের PIN – Register-এর সময় নিজে বেছে নেবেন।
   - Admin/Manager: **বাধ্যতামূলক ৬ ডিজিট** (টাকা ও score তাদের হাতে)।
   - দুর্বল PIN নিষেধ: `1234`, `0000`, `1111`, `123456`, মোবাইল নম্বরের শেষ ডিজিট ইত্যাদি।
   - PIN bcrypt hash করে রাখা হবে, কখনো plain text নয়।
   - ৫ বার ভুল PIN → ১৫ মিনিট lock; বারবার হলে account lock, Admin unlock করবেন। IP-ভিত্তিক rate limit-ও থাকবে।
-  - "এই ডিভাইস মনে রাখো" — ৯০ দিন login থাকবে, তাই রোজ PIN দিতে হবে না।
+  - "এই ডিভাইস মনে রাখো" – ৯০ দিন login থাকবে, তাই রোজ PIN দিতে হবে না।
   - **PIN ভুলে গেলে:** SMS নেই, তাই Admin/Manager (`member.reset_pin`) সদস্যকে যাচাই করে একটি অস্থায়ী PIN দেবেন; প্রথম login-এ নতুন PIN সেট করতে হবে। Audit Log-এ থাকবে।
   - Wallet top-up request বা টাকা-সংক্রান্ত কাজে PIN আবার চাওয়া হবে না (session-এ থাকলেই চলবে); তবে Admin-এর refund/adjustment-এর আগে PIN পুনরায় নিশ্চিত করতে হবে।
 - Profile: নাম, ফোন, ছবি, playing hand (ঐচ্ছিক), যোগদানের তারিখ, status (Pending / Active / Suspended / Left)।
@@ -132,23 +132,23 @@ Admin প্রতিটি Manager-কে আলাদাভাবে এগু
 - Start-এর সময় কারও balance কম থাকলে (যেমন Admin adjustment-এর পর) তাকে বাদ দিয়ে Queue-এর পরবর্তী জন আসবেন।
 - কোর্ট খালি হওয়ার আগেই সিস্টেম **একটি Next Match** আগাম তৈরি করে রাখবে, যাতে খেলোয়াড়রা প্রস্তুত হতে পারেন। Queue-তে প্রত্যেকে আনুমানিক অপেক্ষার সময় দেখবেন।
 - **একজন সদস্যের একই সময়ে সর্বোচ্চ একটি active booking/queue entry।** (DB unique constraint + service check)
-- Queue = **FIFO + Fair Rotation** — সদ্য খেলা সদস্যের চেয়ে অপেক্ষমাণ সদস্য অগ্রাধিকার পাবেন। (Algorithm: [৫.১](#৫১-queue--fair-rotation))
+- Queue = **FIFO + Fair Rotation** – সদ্য খেলা সদস্যের চেয়ে অপেক্ষমাণ সদস্য অগ্রাধিকার পাবেন। (Algorithm: [৫.১](#৫১-queue--fair-rotation))
 - চারজনের বেশি অপেক্ষমাণ থাকলে Fair Rotation অনুযায়ী পরবর্তী Group; প্রথম চারজনকে বারবার নয়।
 - সদস্য নিজের Queue Position ও পরবর্তী ম্যাচের অবস্থা দেখতে পারবেন।
-- Admin/`queue.edit` Manager override করতে পারবেন — **কারণ বাধ্যতামূলক + Audit Log।**
+- Admin/`queue.edit` Manager override করতে পারবেন – **কারণ বাধ্যতামূলক + Audit Log।**
 - Booking record-এ থাকবে: member, match, slot status, **fee snapshot**, created time, wallet transaction reference।
 - Match Start ও চারজনের Wallet deduction **একই DB transaction-এ**; ব্যর্থ হলে সব rollback। একাধিক ডিভাইস/Manager একসাথে চাপলেও double deduction হবে না।
 - Maintenance Mode চালু থাকলে নতুন Booking বন্ধ।
 
 ### ৪.৩ Matchmaking
 - চারজন হলে সিস্টেম সম্ভাব্য ৩টি 2-vs-2 বিভাজনের মধ্যে **Team Average Rating-এর পার্থক্য সবচেয়ে কম** এমনটি প্রস্তাব করবে। ✅
-- Admin/`match.team_override` Manager Manual Override করতে পারবেন — আগের/পরের দল, কারণ, ব্যবহারকারী, সময় সংরক্ষণ। ✅
+- Admin/`match.team_override` Manager Manual Override করতে পারবেন – আগের/পরের দল, কারণ, ব্যবহারকারী, সময় সংরক্ষণ। ✅
 - ম্যাচ শুরুর পর দল পরিবর্তন: বিশেষ permission + Audit Log।
 
 ### ৪.৪ Live Scoring 🔒
 - Score দেবেন Admin বা `score.edit` Manager।
 - **প্রতি পয়েন্টে এক ট্যাপ:** কোন খেলোয়াড় credit পাবেন তা বাছাই করলেই → তার Team Score +1 এবং তার Individual Score +1 একসাথে।
-- Score Event সংরক্ষণ: `match_id, game_id, team_id, credited_player_id, sequence, timestamp, created_by` — **append-only**।
+- Score Event সংরক্ষণ: `match_id, game_id, team_id, credited_player_id, sequence, timestamp, created_by` – **append-only**।
 - WebSocket/Broadcasting দিয়ে সব দর্শকের স্কোর রিফ্রেশ ছাড়া আপডেট।
 - **Undo/Correction:** পুরোনো Event মুছবে না; reversal event তৈরি হবে। কারণ, before/after, actor, timestamp Audit Log-এ।
 - **Admin-configurable rules:** Points per Game, Best of 1/3, Deuce On/Off, Winning Margin, Maximum Points (cap)। ম্যাচ তৈরির সময় **rules snapshot**; চলমান ম্যাচে বদলাবে না।
@@ -157,7 +157,7 @@ Admin প্রতিটি Manager-কে আলাদাভাবে এগু
 - Completed ম্যাচের correction: Admin বা `score.correct_completed`; কারণ বাধ্যতামূলক; MR/PR পুনর্গণনা।
 
 ### ৪.৫ Rating ও Leaderboard 🔒
-- নাম: **Individual Contribution Rating (ICR)** — যাতে কেউ একে official skill ranking না ভাবেন।
+- নাম: **Individual Contribution Rating (ICR)** – যাতে কেউ একে official skill ranking না ভাবেন।
 - Formula: [৫.৩](#৫৩-rating-formula)।
 - Regular + Tournament দুই ধরনের Completed ম্যাচই একই PR-এ। ✅
 - Cancelled / Abandoned / Incomplete ম্যাচ Rating-এ নয়।
@@ -170,7 +170,7 @@ Admin প্রতিটি Manager-কে আলাদাভাবে এগু
 ### ৪.৬ Wallet ও Payment 🔒
 - প্রতি সক্রিয় সদস্যের Wallet বাধ্যতামূলক; Wallet ছাড়া Booking নয়। ✅
 - Top-up মাধ্যম: Cash, bKash, Nagad (Admin অন্য মাধ্যম যোগ করতে পারবেন)।
-- **Immutable Ledger** — Balance সরাসরি Edit করা যাবে না। Transaction type:
+- **Immutable Ledger** – Balance সরাসরি Edit করা যাবে না। Transaction type:
 
 | Type | দিক |
 |---|---|
@@ -184,7 +184,7 @@ Admin প্রতিটি Manager-কে আলাদাভাবে এগু
 - Wallet Balance = Ledger-এর যোগফল; নিয়মিত reconcile job।
 - **Wallet Balance ক্লাবের আয় নয়, Liability।** Match Fee কাটলে তবেই Income।
 - **Top-up flow:** Member request (method + TrxID/receipt ছবি) → Manager (`topup.verify`) যাচাই → Deposit তৈরি। Cash হলে Manager (`payment.collect`) সরাসরি এন্ট্রি দেবেন।
-- **Refund:** প্রতিটি ক্ষেত্রে Admin সিদ্ধান্ত — হবে কি না, কত, Wallet-এ নাকি বাইরে। স্বয়ংক্রিয় refund নয়। ✅
+- **Refund:** প্রতিটি ক্ষেত্রে Admin সিদ্ধান্ত – হবে কি না, কত, Wallet-এ নাকি বাইরে। স্বয়ংক্রিয় refund নয়। ✅
 - **Free Play:** শুধু Admin অনুমোদন; নির্দিষ্ট সদস্য বা নির্দিষ্ট match slot-এর জন্য। Fee ৳০, deduction ও income শূন্য, কিন্তু Score/Rating/Stats স্বাভাবিক। Reason, Admin ID, সময়, booking সংরক্ষণ। ✅
 
 ### ৪.৭ Tournament
@@ -204,9 +204,9 @@ Dashboard-এ আলাদা দেখাবে: **Cash / Bank / MFS Balance ·
 | Funds | নির্দিষ্ট উদ্দেশ্যের তহবিল (আলাদা fund ledger) |
 | Loan | Payable / Receivable আলাদা |
 | Donation/Investment | উৎস, ব্যক্তি/প্রতিষ্ঠান, তারিখ, reference |
-| Payment Accounts | Cash, Bank, bKash, Nagad — প্রতিটি আলাদা account |
+| Payment Accounts | Cash, Bank, bKash, Nagad – প্রতিটি আলাদা account |
 
-প্রতি এন্ট্রিতে: date, category, amount, account, reference, note, receipt attachment, created_by, approved_by। **Delete নয় — reversal।** টাকা সবসময় `DECIMAL(12,2)`।
+প্রতি এন্ট্রিতে: date, category, amount, account, reference, note, receipt attachment, created_by, approved_by। **Delete নয় – reversal।** টাকা সবসময় `DECIMAL(12,2)`।
 
 ### ৪.৯ Inventory, Maintenance, Notice
 - **Inventory:** name, category, quantity, purchase date, cost, condition; stock movement (in/out/damaged/lost/adjust); Low Stock Alert।
@@ -304,7 +304,7 @@ Backend-এ invalid transition প্রত্যাখ্যান। `Complete
 2. System Wallet Balance (≥ ফি) ও eligibility যাচাই করে; Queue entry তৈরি হয়।
 3. ৪ জন হলে → Full → Fair Rotation অনুযায়ী Group।
 4. Balanced team প্রস্তাব → Manager প্রয়োজনে override → Ready।
-5. কোর্ট খালি হলে Start → In Progress — **একই transaction-এ চারজনের ফি কাটা** (atomic check: অন্য কোনো In Progress নেই — দুই Manager একসাথে চাপলেও একজনই সফল)।
+5. কোর্ট খালি হলে Start → In Progress – **একই transaction-এ চারজনের ফি কাটা** (atomic check: অন্য কোনো In Progress নেই – দুই Manager একসাথে চাপলেও একজনই সফল)।
 6. Manager প্রতি পয়েন্টে Individual Credit দেন; সবাই লাইভ দেখেন।
 7. শেষে Score validation → Completed।
 8. চারজনের MR ও PR পুনর্গণনা।
@@ -344,12 +344,12 @@ flowchart LR
 | System | `activity_logs` (audit), `system_settings`, `attachments` |
 
 **Integrity নিয়ম:**
-- টাকা `DECIMAL(12,2)` — কখনো FLOAT নয়।
+- টাকা `DECIMAL(12,2)` – কখনো FLOAT নয়।
 - Unique: `(match_id, user_id)` in `match_players`; একজনের একটির বেশি active `queue_entries` নয়।
-- এক কোর্টে একটির বেশি `in_progress` নয় — `SELECT … FOR UPDATE` lock + generated column-এর উপর unique index।
+- এক কোর্টে একটির বেশি `in_progress` নয় – `SELECT … FOR UPDATE` lock + generated column-এর উপর unique index।
 - `score_events` ও `wallet_transactions`-এ idempotency key (unique)।
 - `matches`-এ `fee_snapshot` ও `rules_snapshot` (JSON)।
-- Score/Financial data-তে soft/hard delete নিষিদ্ধ — শুধু reversal।
+- Score/Financial data-তে soft/hard delete নিষিদ্ধ – শুধু reversal।
 - Audit log: actor, action, entity, before/after, reason, timestamp, IP/device।
 
 ---
@@ -388,18 +388,18 @@ Mobile-first; নিচে Bottom Navigation (Member): **হোম · কিউ 
 | Frontend | Vanilla JS + নিজস্ব CSS, Google Fonts, Leaflet map | কোনো build tool ছাড়াই deploy হয় |
 | বাংলা | নিজস্ব `i18n-bn.js` | ChapDe-তে Laravel `lang/bn` |
 | PWA | `manifest.php` + `sw.js` (শুধু push, cache নেই) | একই ধরনের PWA সম্ভব |
-| Notification | **Web Push (VAPID)** — `api/push.php` | একই hosting-এ Web Push কাজ করে → ChapDe-তেও বিনামূল্যে push notification দেওয়া যাবে |
-| Realtime | WebSocket নেই; ৮–২০ সেকেন্ড পরপর **polling** | Shared hosting-এ long-running WebSocket চালানো যায় না — নিশ্চিত |
+| Notification | **Web Push (VAPID)** – `api/push.php` | একই hosting-এ Web Push কাজ করে → ChapDe-তেও বিনামূল্যে push notification দেওয়া যাবে |
+| Realtime | WebSocket নেই; ৮–২০ সেকেন্ড পরপর **polling** | Shared hosting-এ long-running WebSocket চালানো যায় না – নিশ্চিত |
 | Login | মোবাইল নম্বর + PIN (`pinSet`) | ChapDe-র PIN login-এর সাথে মিল |
 
-**badminton.icardbangladesh.com** এখনো DNS-এ নেই — cPanel-এ subdomain তৈরি করতে হবে।
+**badminton.icardbangladesh.com** এখনো DNS-এ নেই – cPanel-এ subdomain তৈরি করতে হবে।
 
 ### ৯.২ Framework সিদ্ধান্ত: Laravel কেন
 
 | বিকল্প | সুবিধা | অসুবিধা | রায় |
 |---|---|---|---|
 | **Laravel 12** | Migration, DB transaction/lock, Policy-ভিত্তিক permission, Queue, Scheduler, Test (Pest), বড় ecosystem; একজন নতুন developer সহজে বুঝবেন | Composer/build লাগে; shared hosting-এ deploy setup একবার করতে হয় | ✅ **সুপারিশ** |
-| Plain PHP (mukhedao-র মতো) | সবচেয়ে হালকা, build নেই | Wallet ledger, audit, permission, concurrency, test — সব নিজে লিখতে হবে; bug-এর ঝুঁকি বেশি | ✗ এই অ্যাপের হিসাব-নিকাশের জন্য ঝুঁকিপূর্ণ |
+| Plain PHP (mukhedao-র মতো) | সবচেয়ে হালকা, build নেই | Wallet ledger, audit, permission, concurrency, test – সব নিজে লিখতে হবে; bug-এর ঝুঁকি বেশি | ✗ এই অ্যাপের হিসাব-নিকাশের জন্য ঝুঁকিপূর্ণ |
 | Node.js (Next/Nest) + WebSocket | আসল realtime | cPanel shared hosting-এ Node daemon সাধারণত চলে না বা সীমিত; SRS-এ Laravel নির্ধারিত | ✗ |
 | WordPress/plugin | দ্রুত শুরু | এই ধরনের custom ledger/queue logic-এর জন্য উপযুক্ত নয় | ✗ |
 
@@ -413,15 +413,15 @@ Mobile-first; নিচে Bottom Navigation (Member): **হোম · কিউ 
 | Database | MySQL 8 / MariaDB 10.6+ (InnoDB, `utf8mb4`) |
 | Frontend | **Blade + Livewire 3 + Alpine.js + Tailwind CSS 4** |
 | Realtime (Live score) | **Static JSON snapshot + দ্রুত polling:** প্রতিটি পয়েন্টে server `public/live/court-1.json` লিখবে; দর্শকরা ১.৫ সেকেন্ড পরপর ফাইলটি আনবে। LiteSpeed static ফাইল PHP ছাড়াই দেয়, তাই ১০০ দর্শকেও hosting-এর উপর চাপ প্রায় শূন্য, বাইরের কোনো service লাগে না। পরে চাইলে Pusher যোগ করা যাবে (Broadcasting interface একই থাকবে)। |
-| Notification | In-app (v1) + **Web Push (VAPID)** — বিনামূল্যে; mukhedao-তে একই hosting-এ প্রমাণিত (`minishlink/web-push`) |
+| Notification | In-app (v1) + **Web Push (VAPID)** – বিনামূল্যে; mukhedao-তে একই hosting-এ প্রমাণিত (`minishlink/web-push`) |
 | Auth | মোবাইল + PIN, নিজস্ব guard; `spatie/laravel-permission` |
 | Audit | `spatie/laravel-activitylog` + নিজস্ব financial/score audit |
-| PDF | **mPDF** — বাংলা যুক্তাক্ষর ঠিকভাবে render করে (dompdf বাংলা যুক্তাক্ষর ভেঙে ফেলে) |
+| PDF | **mPDF** – বাংলা যুক্তাক্ষর ঠিকভাবে render করে (dompdf বাংলা যুক্তাক্ষর ভেঙে ফেলে) |
 | Excel | `maatwebsite/excel` |
 | PWA | Manifest + Service Worker (read-only cache + push) |
 | Queue / Scheduler | `database` queue driver; cPanel Cron প্রতি মিনিটে `schedule:run` (এটাই queue worker চালাবে, কোনো daemon লাগবে না) |
 | Timezone / Locale | `Asia/Dhaka`; বাংলা সংখ্যা ও তারিখ (৳৩০, ১৫ নভেম্বর) |
-| Test | Pest — concurrency, wallet, score, rating, refund |
+| Test | Pest – concurrency, wallet, score, rating, refund |
 | CI/CD | **GitHub Actions:** test → `composer install --no-dev` + `npm run build` → SSH/rsync (না থাকলে FTP) দিয়ে cPanel-এ deploy → `migrate --force` + cache |
 
 **Server-এ ফোল্ডার কাঠামো (প্রস্তাবিত):**
@@ -447,7 +447,7 @@ lang/bn/          সব UI টেক্সট
 - [ ] AutoSSL / Let's Encrypt চালু
 - [ ] PHP 8.2+ নির্বাচন; extension: `pdo_mysql, mbstring, openssl, bcmath, intl, gd, zip, fileinfo, curl, tokenizer, xml, ctype, sodium`
 - [ ] MySQL database + user তৈরি
-- [ ] SSH access (না থাকলে FTP account) — GitHub Actions secret হিসেবে
+- [ ] SSH access (না থাকলে FTP account) – GitHub Actions secret হিসেবে
 - [ ] Cron: `* * * * * cd ~/chapde && php artisan schedule:run >> /dev/null 2>&1`
 - [ ] Daily DB backup (Laravel scheduler + cPanel/JetBackup)
 
@@ -455,7 +455,7 @@ lang/bn/          সব UI টেক্সট
 
 - HTTPS বাধ্যতামূলক; production-এ `APP_DEBUG=false`; `.env` কখনো Git-এ নয়।
 - Password hashing (bcrypt/argon), login rate limiting, CSRF, XSS escaping, Eloquent/parameterized query।
-- Score, Wallet, Refund, Finance — সব DB transaction + row lock-এ।
+- Score, Wallet, Refund, Finance – সব DB transaction + row lock-এ।
 - Offline-এ Score/Payment final নয়; server validation ছাড়া commit নয়।
 - Daily DB backup + retention + restore test।
 - Performance: Live score দর্শকের কাছে ≤ ২ সেকেন্ডে (Manager-এর নিজের স্ক্রিনে সাথে সাথে), page load mobile 3G-তে < ৩ সেকেন্ড।
@@ -489,16 +489,16 @@ Owner-এর নির্দেশে সব module প্রথম সংস্
 
 | Module | অবস্থা |
 |---|---|
-| Foundation — PIN login, Role/Permission, Branding, Text editor, Audit, PWA | ✅ |
-| Wallet — Immutable ledger, Top-up request/verify, Cash deposit, Adjustment, Refund, Free Play | ✅ |
-| Queue & Match — Fair rotation, Matchmaking (D), Start-এ fee কাটা, One-court lock, No-show replace, Cancel/Abandon | ✅ |
-| Live Scoring — এক ট্যাপে point, Undo/Correction (append-only), Static JSON live feed, TV mode | ✅ |
-| Rating & Leaderboard — MR/PR, Qualified/Overall, Shared rank, Player stats, Partner/H2H, Achievements | ✅ |
-| Tournament — Registration + partner confirm, Knockout (bye), League, Group+Knockout, Standings, Walkover | ✅ |
-| Finance — Accounts, Income/Expense, Transfer, Funds, Loans, Reversal, Wallet liability | ✅ |
-| Reports — ৭টি রিপোর্ট, PDF (Hind Siliguri) ও Excel | ✅ |
-| Operations — Inventory (low stock), Maintenance mode/records, Notices (pin/expiry/share) | ✅ |
-| Notifications — In-app + Web Push (VAPID) | ✅ |
+| Foundation – PIN login, Role/Permission, Branding, Text editor, Audit, PWA | ✅ |
+| Wallet – Immutable ledger, Top-up request/verify, Cash deposit, Adjustment, Refund, Free Play | ✅ |
+| Queue & Match – Fair rotation, Matchmaking (D), Start-এ fee কাটা, One-court lock, No-show replace, Cancel/Abandon | ✅ |
+| Live Scoring – এক ট্যাপে point, Undo/Correction (append-only), Static JSON live feed, TV mode | ✅ |
+| Rating & Leaderboard – MR/PR, Qualified/Overall, Shared rank, Player stats, Partner/H2H, Achievements | ✅ |
+| Tournament – Registration + partner confirm, Knockout (bye), League, Group+Knockout, Standings, Walkover | ✅ |
+| Finance – Accounts, Income/Expense, Transfer, Funds, Loans, Reversal, Wallet liability | ✅ |
+| Reports – ৭টি রিপোর্ট, PDF (Hind Siliguri) ও Excel | ✅ |
+| Operations – Inventory (low stock), Maintenance mode/records, Notices (pin/expiry/share) | ✅ |
+| Notifications – In-app + Web Push (VAPID) | ✅ |
 | Automated tests | ✅ ৬৮টি |
 
 ---
@@ -516,7 +516,7 @@ Owner-এর নির্দেশে সব module প্রথম সংস্
 | 5 | No-show | Admin-নির্ধারিত grace period; strike/fee/refund policy |
 | 6 | Cancellation | Ready হওয়ার আগে নিজে cancel; পরে Manager/Admin |
 | 7 | Refund | প্রতিটি ক্ষেত্রে Admin; স্বয়ংক্রিয় নয় |
-| 8 | Tournament Entry Fee | Wallet থেকে কাটবে কি না — Settings-এ |
+| 8 | Tournament Entry Fee | Wallet থেকে কাটবে কি না – Settings-এ |
 | 9 | Tournament Team | প্রতি দল ২ জন; Captain নিবন্ধন, partner confirm |
 | 10 | Deuce | Admin: on/off, margin, max points |
 | 11 | Rating Denominator | সব Game-এ দুই দলের মোট পয়েন্ট |
@@ -526,7 +526,7 @@ Owner-এর নির্দেশে সব module প্রথম সংস্
 
 > ✅ ওপরের ১৪টি ডিফল্টই Owner অনুমোদন করেছেন (১৫ নভেম্বর ২০২৬) এবং এখন থেকে Business Rule হিসেবে locked।
 
-### ১২.২ Developer-এর প্রশ্ন — সিদ্ধান্ত
+### ১২.২ Developer-এর প্রশ্ন – সিদ্ধান্ত
 
 | # | প্রশ্ন | সিদ্ধান্ত |
 |---|---|---|
@@ -537,14 +537,14 @@ Owner-এর নির্দেশে সব module প্রথম সংস্
 | Q6 | Brand | ✅ সবুজ-ভিত্তিক স্পোর্টি থিম, বাংলা নাম "চাপদে" |
 | Q7 | Fair Rotation সেশন | ✅ দৈনিক (রাত ১২টায় reset) |
 
-### ১২.৩ Hosting — সিদ্ধান্ত
+### ১২.৩ Hosting – সিদ্ধান্ত
 
 | # | বিষয় | উত্তর |
 |---|---|---|
 | H1 | PHP version | ✅ 8.2 |
 | H2 | SSH | ✅ আছে → GitHub Actions + SSH/rsync deploy |
 | H3 | Subdomain / DB | ✅ Document Root `/home/dctxyyca/badminton.icardbangladesh.com`, DB `dctxyyca_badminton` |
-| H4 | Deploy credentials | GitHub Secrets-এ — দেখুন [DEPLOY.md](DEPLOY.md) |
+| H4 | Deploy credentials | GitHub Secrets-এ – দেখুন [DEPLOY.md](DEPLOY.md) |
 | H5 | Scope | ✅ **সব module প্রথম সংস্করণেই** (Web Push সহ); phase অনুযায়ী ধাপে ধাপে live হবে |
 
 ---
@@ -553,7 +553,7 @@ Owner-এর নির্দেশে সব module প্রথম সংস্
 
 - [ ] একটি Match-এ সর্বোচ্চ ৪ জন ও ঠিক ২টি দল।
 - [ ] একই Member duplicate active booking করতে পারেন না।
-- [ ] এক কোর্টে একাধিক In Progress হয় না — concurrent Start request-এও নয়।
+- [ ] এক কোর্টে একাধিক In Progress হয় না – concurrent Start request-এও নয়।
 - [ ] ৪ জন হলে Queue/Fair Rotation/Matchmaking প্রত্যাশিতভাবে কাজ করে।
 - [ ] Manual Team Override-এ কারণ ও Audit Log।
 - [ ] প্রতি Point Event-এ Team ও Individual Score একসাথে update।
