@@ -43,6 +43,8 @@
     --animate-ping-slow: ping-slow 1.8s cubic-bezier(0, 0, .2, 1) infinite;
     --animate-spin-slow: spin 1.4s linear infinite;
     --animate-slide-down: slide-down .4s var(--ease-out-expo) both;
+    --animate-swap-up: swap-up .7s var(--ease-spring) both;
+    --animate-swap-down: swap-down .7s var(--ease-spring) both;
 
     @keyframes fade-up { from { opacity: 0; transform: translateY(14px) } to { opacity: 1; transform: none } }
     @keyframes fade-in { from { opacity: 0 } to { opacity: 1 } }
@@ -52,6 +54,9 @@
     @keyframes shimmer { from { background-position: -200% 0 } to { background-position: 200% 0 } }
     @keyframes ping-slow { 75%,100% { transform: scale(2.2); opacity: 0 } }
     @keyframes slide-down { from { opacity: 0; transform: translateY(-16px) } to { opacity: 1; transform: none } }
+    /* Court swap: the two players of the serving side trade places. */
+    @keyframes swap-up { 0% { transform: translateY(calc(100% + .5rem)) scale(.96); z-index: 1 } 100% { transform: none } }
+    @keyframes swap-down { 0% { transform: translateY(calc(-100% - .5rem)) scale(.96) } 100% { transform: none } }
 }
 
 @layer base {
@@ -64,10 +69,10 @@
 }
 
 @utility btn {
-        @apply inline-flex items-center justify-center gap-2 rounded-2xl px-5 h-12 text-[15px] font-semibold select-none
+        @apply inline-flex items-center justify-center gap-2 rounded-2xl px-5 min-h-12 py-2 text-[15px] leading-tight text-center font-semibold select-none max-w-full [&>svg]:shrink-0
                transition-[transform,background-color,box-shadow,opacity] duration-200 ease-out active:scale-[.96] disabled:opacity-40 disabled:pointer-events-none;
     }
-@utility btn-sm { @apply h-9! px-3.5! rounded-xl! text-sm!; }
+@utility btn-sm { @apply min-h-9! py-1.5! px-3.5! rounded-xl! text-sm!; }
 @utility btn-primary { @apply btn bg-brand text-ink hover:bg-brand-deep shadow-[0_6px_20px_-6px_rgb(255_211_0/.8)]; }
 @utility btn-dark { @apply btn bg-ink text-paper hover:bg-ink-80; }
 @utility btn-ghost { @apply btn bg-transparent text-ink hover:bg-ink-5; }
@@ -78,7 +83,7 @@
 @utility card-yellow { @apply bg-brand text-ink rounded-3xl p-5; }
 @utility label { @apply block text-sm font-medium text-ink-60 mb-1.5; }
 @utility input {
-        @apply w-full h-12 rounded-2xl bg-ink-3 px-4 text-base ring-1 ring-ink-10 placeholder:text-ink-40
+        @apply w-full min-w-0 max-w-full h-12 rounded-2xl bg-ink-3 px-4 text-base ring-1 ring-ink-10 placeholder:text-ink-40
                transition focus:bg-paper focus:outline-none focus:ring-2 focus:ring-ink;
     }
 @utility field-error { @apply mt-1.5 text-sm font-medium text-ink flex items-center gap-1.5 animate-fade-in; }
@@ -165,7 +170,7 @@ input, select, textarea { font-size: max(16px, 1em); }
 .tv-float { position: absolute; bottom: -10vh; width: 3.5vw; color: rgb(255 211 0 / .12); animation: tv-rise calc(16s + var(--i) * 2.3s) linear infinite; animation-delay: calc(var(--i) * -3.1s); }
 @keyframes tv-rise { from { transform: translateY(0) rotate(0deg); } to { transform: translateY(-125vh) rotate(540deg); } }
 
-.tv-score { font-size: clamp(10rem, 22vw, 22rem); animation: tv-roll .55s var(--ease-spring) both; }
+.tv-score { font-size: clamp(5rem, min(22vw, 30vh), 22rem); animation: tv-roll .55s var(--ease-spring) both; }
 @keyframes tv-roll { 0% { transform: translateY(35%) scale(.7); opacity: 0; filter: blur(6px); } 100% { transform: none; opacity: 1; filter: none; } }
 .tv-burst { position: absolute; left: 50%; top: 45%; width: 30vw; height: 30vw; margin: -15vw 0 0 -15vw; border-radius: 9999px; animation: tv-burst .9s ease-out forwards; pointer-events: none; }
 @keyframes tv-burst { from { transform: scale(.1); opacity: 1; } to { transform: scale(2.6); opacity: 0; } }
@@ -217,3 +222,27 @@ aside .tv-vs, .grid > .tv-vs, .tv-slide .tv-vs { animation-name: tv-vs-pulse-pla
 /* Logo on a yellow background: the yellow square turns black, the shuttle white */
 .chapde-logo.on-yellow .cl-square { fill: #000; }
 .chapde-logo.on-yellow .cl-shuttle path { fill: #fff; }
+
+/* Date/time pickers: iOS/Android give them a wide intrinsic size that spills out of the box. */
+input[type='date'], input[type='datetime-local'], input[type='time'], input[type='month'] {
+    -webkit-appearance: none;
+    appearance: none;
+    min-width: 0;
+    max-width: 100%;
+    display: block;
+}
+input[type='date']::-webkit-date-and-time-value,
+input[type='datetime-local']::-webkit-date-and-time-value { text-align: left; margin: 0; }
+input[type='date']::-webkit-calendar-picker-indicator,
+input[type='datetime-local']::-webkit-calendar-picker-indicator { margin-left: auto; opacity: .55; }
+
+/* Drag-and-drop team editor */
+.drag-ghost { opacity: .35; }
+.drag-chosen { box-shadow: 0 12px 30px -8px rgb(0 0 0 / .35); transform: scale(1.03); }
+.drag-swap { outline: 2px dashed currentColor; outline-offset: 2px; }
+
+/* TV: the serving pair trades courts */
+.tv-swap-up { animation: tv-swap-up .8s var(--ease-spring) both; position: relative; z-index: 2; }
+.tv-swap-down { animation: tv-swap-down .8s var(--ease-spring) both; }
+@keyframes tv-swap-up { 0% { transform: translateY(calc(100% + .75rem)) scale(.95); } 55% { transform: translateY(-6%) scale(1.04); } 100% { transform: none; } }
+@keyframes tv-swap-down { 0% { transform: translateY(calc(-100% - .75rem)) scale(.95); } 55% { transform: translateY(6%) scale(1.04); } 100% { transform: none; } }

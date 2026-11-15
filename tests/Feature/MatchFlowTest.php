@@ -341,6 +341,24 @@ class MatchFlowTest extends TestCase
         $this->svc()->declareWinner($m, 1, $this->makeUser('manager'), 'x');
     }
 
+    public function test_team_ahead_on_points_can_be_declared_without_a_reason(): void
+    {
+        $admin = $this->staff();
+        $m = $this->readyMatch();
+        $this->svc()->start($m, $admin);
+        $a = $m->activePlayers()->where('team', 1)->value('user_id');
+        $this->svc()->recordPoint($m, $a, $admin);
+        try {
+            $this->svc()->declareWinner($m, 2, $admin, '');
+            $this->fail('the trailing team still needs a reason');
+        } catch (ValidationException) {
+        }
+        $this->svc()->declareWinner($m, 1, $admin);
+        $m->refresh();
+        $this->assertSame(1, $m->winner_team);
+        $this->assertSame('manual: '.__('match.declare_by_points'), $m->end_reason);
+    }
+
     public function test_shutout_15_0_ends_the_game_but_15_1_plays_on(): void
     {
         app(Settings::class)->set('scoring.shutout_points', 15);
@@ -401,6 +419,10 @@ class MatchFlowTest extends TestCase
 
         $feed = json_decode(file_get_contents(LiveFeed::path($m->court)), true);
         $this->assertSame($d, $feed['live']['serve']['server']);
+        // Positions: team 1 swapped once (A left, B right), team 2 swapped once (D right, C left).
+        $this->assertSame(['right' => $b, 'left' => $a], $feed['live']['serve']['positions'][1]);
+        $this->assertSame(['right' => $d, 'left' => $c], $feed['live']['serve']['positions'][2]);
+        $this->assertTrue($feed['live']['serve']['swap']);
     }
 
     public function test_serve_needs_players_from_both_teams(): void

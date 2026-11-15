@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="{{ app()->getLocale() }}">
 <head>@include('partials.head', ['title' => __('match.tv_mode')])</head>
-<body class="tv min-h-dvh bg-ink text-paper overflow-hidden select-none">
-<div x-data="tvBoard({ url: @js(asset('feed/court-'.$court->id.'.json')) })" class="relative min-h-dvh flex flex-col p-6 lg:p-10">
+<body class="tv h-dvh bg-ink text-paper overflow-hidden select-none">
+<div x-data="tvBoard({ url: @js(asset('feed/court-'.$court->id.'.json')), labels: @js(['right' => __('match.court_right'), 'left' => __('match.court_left')]) })" class="relative h-dvh flex flex-col p-[clamp(1rem,2.5vh,2.5rem)]">
 
     {{-- Living background: drifting glow + floating shuttles --}}
     <div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden">
@@ -14,7 +14,7 @@
     </div>
 
     {{-- Header --}}
-    <header class="relative z-10 flex items-center justify-between gap-6 mb-6">
+    <header class="relative z-10 shrink-0 flex items-center justify-between gap-6 mb-[clamp(.5rem,1.5vh,1.5rem)]">
         <x-brand size="lg" dark loop />
         <div class="flex items-center gap-4">
             <span class="hidden md:inline text-2xl font-semibold text-white/60">{{ $court->name }}</span>
@@ -27,12 +27,12 @@
         </div>
     </header>
 
-    <main class="relative z-10 flex-1 flex flex-col">
+    <main class="relative z-10 flex-1 min-h-0 flex flex-col">
         {{-- ── LIVE ─────────────────────────────────────────────────── --}}
         <template x-if="data && data.live">
-            <div class="flex-1 flex flex-col">
+            <div class="flex-1 min-h-0 flex flex-col">
                 {{-- Moment banners --}}
-                <div class="h-16 flex items-center justify-center gap-4 mb-2">
+                <div class="h-[clamp(2.5rem,6vh,4rem)] shrink-0 flex items-center justify-center gap-4 mb-1">
                     <template x-if="data.live.moments?.match_point">
                         <span class="tv-banner bg-brand text-ink" x-text="'{{ __('match.tv_match_point') }} · ' + data.live.teams[data.live.moments.match_point].name"></span>
                     </template>
@@ -47,7 +47,7 @@
                     </template>
                 </div>
 
-                <div class="flex items-center justify-center gap-3 text-2xl font-semibold text-white/70 mb-4">
+                <div class="shrink-0 flex items-center justify-center gap-3 text-2xl font-semibold text-white/70 mb-[clamp(.5rem,1.5vh,1rem)]">
                     <span class="relative flex size-3"><span class="absolute inset-0 rounded-full bg-brand animate-ping-slow"></span><span class="relative size-3 rounded-full bg-brand"></span></span>
                     <span x-text="(data.live.tournament ? data.live.tournament + (data.live.stage ? ' · ' + data.live.stage : '') + ' · ' : '') + '{{ __('match.game') }} ' + bn(data.live.current?.no ?? 1)"></span>
                     <template x-for="g in data.live.games.filter(g => g.winner)" :key="g.no">
@@ -55,9 +55,9 @@
                     </template>
                 </div>
 
-                <div class="relative flex-1 grid grid-cols-2 gap-6">
+                <div class="relative flex-1 min-h-0 grid grid-cols-2 gap-6">
                     <template x-for="team in [1, 2]" :key="team">
-                        <section class="tv-team relative rounded-[2.5rem] p-8 lg:p-12 flex flex-col overflow-hidden"
+                        <section class="tv-team relative min-h-0 rounded-[2.5rem] p-[clamp(1rem,3vh,3rem)] flex flex-col overflow-hidden"
                                  :class="team === 1 ? 'bg-brand text-ink' : 'bg-white/[.06] text-paper ring-2 ring-white/10'">
                             {{-- point burst --}}
                             <template x-for="k in [burst[team]]" :key="'b' + team + k">
@@ -71,7 +71,7 @@
                                     </template>
                                 </div>
                             </div>
-                            <div class="relative flex-1 grid place-items-center">
+                            <div class="relative flex-1 min-h-0 grid place-items-center">
                                 <template x-for="s in [score(team)]" :key="'s' + team + s">
                                     <p class="tv-score font-bold num leading-none" x-text="bn(s)"></p>
                                 </template>
@@ -87,19 +87,22 @@
                                     </div>
                                 </template>
                             </div>
-                            <ul class="relative space-y-3">
-                                <template x-for="p in data.live.teams[team].players" :key="p.id">
-                                    <li class="flex items-center gap-4 rounded-3xl px-4 py-3 transition-all duration-500"
-                                        :class="isServer(p.id) ? (team === 1 ? 'bg-ink text-paper scale-[1.03]' : 'bg-brand text-ink scale-[1.03]') : (team === 1 ? 'bg-ink/10' : 'bg-white/10')">
-                                        <span class="grid place-items-center size-14 rounded-full font-bold text-xl shrink-0 overflow-hidden" :class="team === 1 ? 'bg-ink text-brand' : 'bg-brand text-ink'">
-                                            <template x-if="p.avatar"><img :src="p.avatar" class="size-full object-cover" alt=""></template>
+                            <ul class="relative shrink-0 space-y-[clamp(.4rem,1vh,.75rem)]">
+                                <template x-for="(p, i) in players(team)" :key="p.id">
+                                    <li class="flex items-center gap-4 rounded-3xl px-4 py-[clamp(.4rem,1vh,.75rem)] transition-[background-color,transform] duration-500"
+                                        :class="[isServer(p.id) ? (team === 1 ? 'bg-ink text-paper scale-[1.03]' : 'bg-brand text-ink scale-[1.03]') : (team === 1 ? 'bg-ink/10' : 'bg-white/10'), swapClass(team, i)]">
+                                        <span class="relative grid place-items-center size-[clamp(2.75rem,6vh,3.5rem)] rounded-full font-bold text-xl shrink-0" :class="team === 1 ? 'bg-ink text-brand' : 'bg-brand text-ink'">
+                                            <template x-if="p.avatar"><img :src="p.avatar" class="size-full rounded-full object-cover" alt=""></template>
                                             <template x-if="! p.avatar"><span x-text="p.initials"></span></template>
                                         </span>
-                                        <span class="flex-1 min-w-0 text-2xl lg:text-3xl font-semibold truncate" x-text="p.name"></span>
+                                        <span class="flex-1 min-w-0">
+                                            <span class="block text-[clamp(1.25rem,3vh,1.875rem)] leading-tight font-semibold truncate" x-text="p.name"></span>
+                                            <template x-if="courtOf(team, p.id)">
+                                                <span class="block text-base font-semibold opacity-60" x-text="'📍 ' + courtLabel(team, p.id)"></span>
+                                            </template>
+                                        </span>
                                         <template x-if="isServer(p.id)">
-                                            <span class="flex items-center gap-2 text-lg font-bold tv-serve">
-                                                <x-icon.shuttle class="size-8" /><span x-text="data.live.serve.court_label"></span>
-                                            </span>
+                                            <span class="flex items-center gap-2 text-lg font-bold tv-serve"><x-icon.shuttle class="size-8" /></span>
                                         </template>
                                         <span class="text-2xl font-bold num rounded-2xl px-3 py-1" :class="team === 1 ? 'bg-ink/10' : 'bg-white/10'" x-text="bn(p.points)"></span>
                                     </li>
@@ -118,14 +121,14 @@
                 </div>
 
 
-                <p class="text-center text-lg text-white/40 mt-4" x-text="data.live.rules"></p>
+                <p class="shrink-0 text-center text-lg text-white/50 mt-[clamp(.4rem,1vh,1rem)] truncate" x-text="data.live.rules"></p>
             </div>
         </template>
 
         {{-- ── IDLE: rotating panels ───────────────────────────────────── --}}
         <template x-if="data && ! data.live">
-            <div class="flex-1 grid grid-cols-3 gap-8 items-stretch">
-                <div class="col-span-2 relative">
+            <div class="flex-1 min-h-0 grid grid-cols-3 gap-8 items-stretch">
+                <div class="col-span-2 relative min-h-0 overflow-hidden rounded-[2.5rem]">
                     <template x-if="currentSlide === 'next'">
                         <div class="tv-slide h-full rounded-[2.5rem] bg-white/[.06] ring-2 ring-white/10 p-10 flex flex-col justify-center" :key="'next' + data.next.id">
                             <p class="text-3xl font-semibold text-brand mb-8">{{ __('match.next_match') }}</p>
@@ -191,15 +194,15 @@
                     </template>
                 </div>
 
-                <aside class="flex flex-col gap-8">
-                    <div class="rounded-[2.5rem] bg-brand text-ink p-8 flex-1 flex flex-col items-center justify-center text-center">
-                        <div class="bg-paper rounded-3xl p-4 w-full max-w-[16rem] aspect-square tv-qr" x-html="qrSvg"></div>
+                <aside class="min-h-0 flex flex-col gap-[clamp(1rem,3vh,2rem)]">
+                    <div class="rounded-[2.5rem] bg-brand text-ink p-[clamp(1rem,3vh,2rem)] flex-1 min-h-0 flex flex-col items-center justify-center text-center">
+                        <div class="bg-paper rounded-3xl p-3 w-full max-w-[min(16rem,32vh)] aspect-square tv-qr" x-html="qrSvg"></div>
                         <p class="text-3xl font-bold mt-6">{{ __('match.tv_scan_join') }}</p>
                         <p class="text-xl opacity-70 mt-1">{{ __('match.tv_scan_hint') }}</p>
                     </div>
-                    <div class="rounded-[2.5rem] bg-white/[.06] ring-2 ring-white/10 p-8 text-center">
+                    <div class="shrink-0 rounded-[2.5rem] bg-white/[.06] ring-2 ring-white/10 p-[clamp(1rem,2.5vh,2rem)] text-center">
                         <p class="text-xl text-white/50">{{ __('match.waiting_list') }}</p>
-                        <p class="text-7xl font-bold num text-brand mt-2" x-text="bn(data.waiting)"></p>
+                        <p class="text-[clamp(3rem,8vh,4.5rem)] leading-none font-bold num text-brand mt-2" x-text="bn(data.waiting)"></p>
                     </div>
                 </aside>
             </div>
@@ -211,7 +214,7 @@
     </main>
 
     {{-- Ticker --}}
-    <footer class="relative z-10 mt-6 h-14 rounded-2xl bg-white/5 overflow-hidden flex items-center" x-show="data">
+    <footer class="relative z-10 shrink-0 mt-[clamp(.5rem,2vh,1.5rem)] h-[clamp(2.75rem,6vh,3.5rem)] rounded-2xl bg-white/5 overflow-hidden flex items-center" x-show="data">
         <span class="shrink-0 h-full px-5 grid place-items-center bg-brand text-ink font-bold text-xl">{{ brand_name() }}</span>
         <div class="flex-1 overflow-hidden">
             <div class="tv-ticker text-2xl font-medium whitespace-nowrap">

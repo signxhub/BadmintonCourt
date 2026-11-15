@@ -149,14 +149,25 @@ class Console extends Component
 
     public function toggleTeamA(int $userId): void
     {
-        $this->teamA = in_array($userId, $this->teamA, true)
-            ? array_values(array_diff($this->teamA, [$userId]))
-            : array_slice([...$this->teamA, $userId], -2);
+        // Always a swap so the teams stay two a side.
+        if (in_array($userId, $this->teamA, true)) {
+            $all = $this->match($this->actionMatch)->activePlayers()->pluck('user_id')->map(fn ($id) => (int) $id);
+            $other = $all->reject(fn ($id) => in_array($id, $this->teamA, true))->first();
+            $this->teamA = array_values(array_filter([...array_diff($this->teamA, [$userId]), $other]));
+        } else {
+            $this->teamA = array_slice([...$this->teamA, $userId], -2);
+        }
+    }
+
+    /** From the drag-and-drop editor: the players now in team A. */
+    public function setTeamA(array $ids): void
+    {
+        $this->teamA = array_values(array_slice(array_map('intval', $ids), 0, 2));
     }
 
     public function doDeclare(int $team, MatchService $svc): void
     {
-        if ($this->needReason() && $this->attempt(fn () => $svc->declareWinner($this->match($this->actionMatch), $team, auth()->user(), $this->reason), 'match.winner_declared')) {
+        if ($this->attempt(fn () => $svc->declareWinner($this->match($this->actionMatch), $team, auth()->user(), $this->reason), 'match.winner_declared')) {
             $this->close('declare');
             $this->dispatch('celebrate');
         }

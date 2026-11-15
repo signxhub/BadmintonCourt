@@ -44,6 +44,12 @@
                             <span class="{{ $m->status->badgeClass() }}">{{ $m->status->label() }}</span>
                         </div>
                     </button>
+                    @if ($canWallet)
+                        <a href="{{ route('admin.wallets', ['member' => $m->id]) }}" wire:navigate class="hidden sm:inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-sm font-semibold num ring-1 ring-ink-10 hover:ring-ink transition shrink-0" title="{{ __('ui.open_wallet') }}">
+                            <x-lucide-wallet class="size-4" /> {{ taka($m->walletBalance()) }}
+                        </a>
+                        <a href="{{ route('admin.wallets', ['member' => $m->id]) }}" wire:navigate class="sm:hidden btn-icon shrink-0" title="{{ __('ui.open_wallet') }}"><x-lucide-wallet class="size-5" /></a>
+                    @endif
                     @if ($m->status === \App\Enums\UserStatus::Pending && auth()->user()->can('member.approve'))
                         <button wire:click="approve({{ $m->id }})" class="btn-primary btn-sm shrink-0">
                             <x-lucide-check class="size-4" /> <span class="hidden sm:inline">{{ __('ui.approve') }}</span>
@@ -118,6 +124,13 @@
                 <dl class="grid grid-cols-2 gap-2 text-sm mb-5">
                     <div class="rounded-2xl bg-ink-3 p-3"><dt class="text-ink-60 text-xs">{{ __('ui.joined') }}</dt><dd class="font-semibold num">{{ bn_digits($selected->created_at->format('d/m/Y')) }}</dd></div>
                     <div class="rounded-2xl bg-ink-3 p-3"><dt class="text-ink-60 text-xs">{{ __('ui.last_login') }}</dt><dd class="font-semibold">{{ ago($selected->last_login_at) ?: __('ui.never') }}</dd></div>
+                    @if ($canWallet)
+                        <a href="{{ route('admin.wallets', ['member' => $selected->id]) }}" wire:navigate class="col-span-2 flex items-center gap-3 rounded-2xl bg-ink text-paper p-3 lift">
+                            <span class="grid place-items-center size-10 rounded-xl bg-brand text-ink"><x-lucide-wallet class="size-5" /></span>
+                            <span class="flex-1"><span class="block text-xs text-white/60">{{ __('ui.wallet_balance') }}</span><span class="block text-lg font-bold num">{{ taka($selected->walletBalance()) }}</span></span>
+                            <span class="text-sm font-semibold text-brand flex items-center gap-1">{{ __('ui.open_wallet') }} <x-lucide-arrow-right class="size-4" /></span>
+                        </a>
+                    @endif
                 </dl>
 
                 @if ($tempPin)

@@ -22,6 +22,7 @@ export default ({ url, interval = 1000, labels = {} }) => ({
     slide: 0,
     slides: ['next', 'queue', 'leaderboard', 'notices'],
     qrSvg: '',
+    swap: null,                  // { team, key } → the serving pair trades courts
 
     init() {
         this.tick();
@@ -104,6 +105,11 @@ export default ({ url, interval = 1000, labels = {} }) => ({
             const player = b.teams[team].players.find((p) => p.id === b.moments.last.player);
             this.ribbon = { name: player?.name ?? '', team, key: Date.now(), streak: b.moments.streak?.count ?? 1 };
             this.fly = { to: team, key: Date.now() };
+            // Serving side won the rally → its two players switch right/left courts.
+            if (b.serve?.swap && b.serve.team === team && a.serve?.team === team && b.teams[team].players.length > 1) {
+                this.swap = { team, key: Date.now() };
+                setTimeout(() => (this.swap = null), 900);
+            }
             setTimeout(() => (this.ribbon = null), 2400);
             this.play('point');
         }
@@ -138,6 +144,32 @@ export default ({ url, interval = 1000, labels = {} }) => ({
 
     score(team) {
         return this.data?.live?.current?.[team === 1 ? 't1' : 't2'] ?? 0;
+    },
+
+    /** Team players ordered by court: right first, then left. */
+    players(team) {
+        const live = this.data?.live;
+        const ps = [...(live?.teams?.[team]?.players || [])];
+        const pos = live?.serve?.positions?.[team];
+        if (!pos || ps.length < 2) return ps;
+        return ps.sort((a, b) => (a.id === pos.right ? 0 : 1) - (b.id === pos.right ? 0 : 1));
+    },
+
+    courtOf(team, id) {
+        const serve = this.data?.live?.serve;
+        if (!serve?.positions) return null;
+        if ((this.data.live.teams[team].players || []).length < 2) return serve.court;
+        return serve.positions[team]?.right === id ? 'right' : 'left';
+    },
+
+    courtLabel(team, id) {
+        const c = this.courtOf(team, id);
+        return c ? labels[c] ?? c : '';
+    },
+
+    swapClass(team, index) {
+        if (!this.swap || this.swap.team !== team) return '';
+        return index === 0 ? 'tv-swap-up' : 'tv-swap-down';
     },
 
     isServer(id) {
