@@ -11,6 +11,9 @@ final class Rules
         public bool $deuce = true,
         public int $margin = 2,
         public int $maxPoints = 30,
+        // Shutout rule: reaching this many points while the opponent still has 0 wins
+        // the game outright (e.g. 15–0). 0 = off. 15–1 or closer plays on normally.
+        public int $shutout = 0,
     ) {}
 
     public static function fromSettings(): self
@@ -21,6 +24,7 @@ final class Rules
             (bool) setting('scoring.deuce'),
             (int) setting('scoring.margin'),
             (int) setting('scoring.max_points'),
+            (int) setting('scoring.shutout_points'),
         );
     }
 
@@ -31,6 +35,7 @@ final class Rules
         return new self(
             (int) ($a['points_per_game'] ?? 21), (int) ($a['best_of'] ?? 1), (bool) ($a['deuce'] ?? true),
             (int) ($a['margin'] ?? 2), (int) ($a['max_points'] ?? 30),
+            (int) ($a['shutout'] ?? 0), // matches created before this rule existed keep it off
         );
     }
 
@@ -38,7 +43,7 @@ final class Rules
     {
         return [
             'points_per_game' => $this->pointsPerGame, 'best_of' => $this->bestOf, 'deuce' => $this->deuce,
-            'margin' => $this->margin, 'max_points' => $this->maxPoints,
+            'margin' => $this->margin, 'max_points' => $this->maxPoints, 'shutout' => $this->shutout,
         ];
     }
 
@@ -51,6 +56,9 @@ final class Rules
     public function gameWinner(int $a, int $b): ?int
     {
         foreach ([[1, $a, $b], [2, $b, $a]] as [$team, $mine, $theirs]) {
+            if ($this->shutout > 0 && $theirs === 0 && $mine >= $this->shutout) {
+                return $team;
+            }
             if (! $this->deuce) {
                 if ($mine >= $this->pointsPerGame) {
                     return $team;
@@ -68,10 +76,12 @@ final class Rules
 
     public function summary(): string
     {
-        return __('match.rules_summary', [
+        $text = __('match.rules_summary', [
             'points' => bn_digits($this->pointsPerGame),
             'best' => bn_digits($this->bestOf),
             'deuce' => $this->deuce ? __('match.deuce_on', ['margin' => bn_digits($this->margin), 'max' => bn_digits($this->maxPoints)]) : __('match.deuce_off'),
         ]);
+
+        return $this->shutout > 0 ? $text.' · '.__('match.shutout_rule', ['n' => bn_digits($this->shutout)]) : $text;
     }
 }

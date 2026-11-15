@@ -11,6 +11,13 @@
                 <span class="opacity-60" x-text="'{{ __('match.game') }} ' + bn(data.live.current?.no ?? 1)"></span>
             </div>
 
+            <template x-if="data.live.serve">
+                <p class="text-center font-semibold {{ $big ? 'text-2xl' : 'text-sm' }}">
+                    <span class="opacity-60">{{ __('match.serve') }}:</span>
+                    <span x-text="data.live.teams[data.live.serve.team].players.find(p => p.id === data.live.serve.server)?.name"></span>
+                    <span class="opacity-60" x-text="'· ' + data.live.serve.court_label"></span>
+                </p>
+            </template>
             <div class="grid grid-cols-2 gap-3">
                 <template x-for="team in [1, 2]" :key="team">
                     <div class="relative rounded-3xl p-4 {{ $big ? 'sm:p-8' : '' }} transition-all duration-300 overflow-hidden"
@@ -26,7 +33,12 @@
                         <ul class="space-y-1.5">
                             <template x-for="p in data.live.teams[team].players" :key="p.id">
                                 <li class="flex items-center justify-between gap-2 {{ $big ? 'text-2xl' : 'text-sm' }}">
-                                    <span class="truncate font-medium" x-text="p.name"></span>
+                                    <span class="truncate font-medium flex items-center gap-1.5">
+                                        <span x-text="p.name"></span>
+                                        <template x-if="data.live.serve && data.live.serve.server === p.id">
+                                            <span class="inline-grid place-items-center rounded-full animate-pop {{ $big ? 'size-9' : 'size-6' }}" :class="team === 1 ? 'bg-ink text-brand' : 'bg-brand text-ink'"><x-icon.shuttle class="{{ $big ? 'size-6' : 'size-4' }}" /></span>
+                                        </template>
+                                    </span>
                                     <span class="num font-bold rounded-full px-2 {{ $big ? 'text-xl' : 'text-xs' }}" :class="team === 1 ? 'bg-ink/10' : 'bg-white/10'" x-text="bn(p.points)"></span>
                                 </li>
                             </template>

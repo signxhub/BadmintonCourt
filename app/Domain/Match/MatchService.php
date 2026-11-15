@@ -153,6 +153,37 @@ class MatchService
         return $state;
     }
 
+    /**
+     * Who serves first and who receives first in the current game. From then on
+     * the server is worked out automatically after every rally (BWF doubles rules).
+     */
+    public function setServe(GameMatch $match, int $serverId, int $receiverId, User $actor): ScoreState
+    {
+        abort_unless($actor->can('score.edit'), 403);
+
+        $state = DB::transaction(function () use ($match, $serverId, $receiverId) {
+            $m = GameMatch::query()->lockForUpdate()->findOrFail($match->id);
+            if ($m->status !== MatchStatus::InProgress) {
+                $this->fail('match.not_live');
+            }
+            $teams = $m->activePlayers()->pluck('team', 'user_id')->all();
+            if (! isset($teams[$serverId], $teams[$receiverId]) || $teams[$serverId] === $teams[$receiverId]) {
+                $this->fail('match.serve_invalid');
+            }
+            $game = ScoreState::for($m)->currentGame;
+            $setup = $m->serve_setup ?? [];
+            $setup[(string) $game] = ['server' => $serverId, 'receiver' => $receiverId];
+            $m->forceFill(['serve_setup' => $setup])->save();
+            Audit::log('score.serve_set', $m, ['game' => $game, 'server' => $serverId, 'receiver' => $receiverId]);
+
+            return ScoreState::for($m);
+        });
+
+        $this->feed->publish($match->court);
+
+        return $state;
+    }
+
     /** Undo the last point by appending a reversal (the original row stays). */
     public function undo(GameMatch $match, User $actor, ?string $reason = null): ScoreState
     {

@@ -18,6 +18,7 @@ class GameMatch extends Model
         'fee_snapshot' => 'decimal:2',
         'rules_snapshot' => 'array',
         'team_proposal' => 'array',
+        'serve_setup' => 'array',
         'ready_at' => 'datetime',
         'started_at' => 'datetime',
         'ended_at' => 'datetime',

@@ -15,6 +15,8 @@ abstract class TestCase extends BaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // Most scoring tests play long one-sided games; the 15–0 shutout rule has its own tests.
+        config(['chapde.defaults' => array_replace(config('chapde.defaults'), ['scoring.shutout_points' => 0])]);
         $this->seed(DatabaseSeeder::class);
     }
 

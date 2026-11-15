@@ -60,6 +60,11 @@ class LiveFeed
             'current' => $state?->current(),
             'games_won' => $state?->gamesWon,
             'winner' => $state?->winner,
+            'serve' => $state && $state->server ? [
+                'server' => $state->server, 'receiver' => $state->receiver,
+                'team' => $state->servingTeam, 'court' => $state->serverCourt,
+                'court_label' => __('match.court_'.$state->serverCourt),
+            ] : null,
             'rules' => Rules::fromArray($m->rules_snapshot)->summary(),
             'started_at' => $m->started_at?->toIso8601String(),
         ];

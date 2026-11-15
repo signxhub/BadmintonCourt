@@ -25,6 +25,17 @@ final class ScoreState
 
     public ?int $lastPointId = null;
 
+    /** Serving (BWF doubles rules), known once the first server of the current game is set. */
+    public ?int $server = null;
+
+    public ?int $receiver = null;
+
+    public ?int $servingTeam = null;
+
+    public ?string $serverCourt = null; // right|left
+
+    public bool $serveNeedsSetup = false;
+
     public function __construct(public Rules $rules) {}
 
     public static function for(GameMatch $match, ?Collection $events = null): self
@@ -69,7 +80,63 @@ final class ScoreState
             $state->currentGame = $lastNo + 1;
         }
 
+        $state->trackServe($match, $points->where('game_no', $state->currentGame));
+
         return $state;
+    }
+
+    /**
+     * Replays the current game's rallies from the first server/receiver:
+     * - the serving side wins the rally → +1, the server switches courts and serves again;
+     * - the receiving side wins → +1 and the serve passes to them; nobody moves;
+     * - the server stands in the right court on an even score, left on odd;
+     * - the receiver is the opponent standing diagonally (same court side).
+     */
+    private function trackServe(GameMatch $match, Collection $gamePoints): void
+    {
+        if ($this->winner) {
+            return;
+        }
+        $setup = ($match->serve_setup ?? [])[(string) $this->currentGame] ?? null;
+        if (! $setup) {
+            $this->serveNeedsSetup = true;
+
+            return;
+        }
+
+        $teams = $match->activePlayers()->pluck('team', 'user_id')->all();
+        $server = (int) $setup['server'];
+        $receiver = (int) $setup['receiver'];
+        if (! isset($teams[$server], $teams[$receiver]) || $teams[$server] === $teams[$receiver]) {
+            $this->serveNeedsSetup = true;
+
+            return;
+        }
+        $partner = fn (int $uid) => (int) collect($teams)->filter(fn ($t, $id) => $t === $teams[$uid] && (int) $id !== $uid)->keys()->first();
+
+        // pos[team] = ['right' => uid, 'left' => uid]
+        $pos = [
+            $teams[$server] => ['right' => $server, 'left' => $partner($server)],
+            $teams[$receiver] => ['right' => $receiver, 'left' => $partner($receiver)],
+        ];
+        $score = [1 => 0, 2 => 0];
+        $serving = $teams[$server];
+
+        foreach ($gamePoints->sortBy('sequence') as $p) {
+            $won = (int) $p->team;
+            $score[$won]++;
+            if ($won === $serving) {
+                $pos[$won] = ['right' => $pos[$won]['left'], 'left' => $pos[$won]['right']];
+            } else {
+                $serving = $won;
+            }
+        }
+
+        $court = $score[$serving] % 2 === 0 ? 'right' : 'left';
+        $this->servingTeam = $serving;
+        $this->serverCourt = $court;
+        $this->server = $pos[$serving][$court];
+        $this->receiver = $pos[3 - $serving][$court];
     }
 
     public function totalPoints(): int

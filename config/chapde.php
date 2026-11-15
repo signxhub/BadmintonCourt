@@ -22,6 +22,7 @@ return [
         'scoring.deuce' => true,
         'scoring.margin' => 2,
         'scoring.max_points' => 30,
+        'scoring.shutout_points' => 15,
         'queue.notice_minutes' => 0,
     ],
 

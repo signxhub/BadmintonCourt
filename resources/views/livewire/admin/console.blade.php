@@ -32,6 +32,43 @@
                         </div>
                     </div>
 
+                    {{-- Serve: who serves now / pick the first server of this game --}}
+                    @php $names = $live->activePlayers->mapWithKeys(fn ($p) => [$p->user_id => $p->user->name]); @endphp
+                    @if (! $state->isDecided() && ($state->serveNeedsSetup || $choosingServe))
+                        <div class="rounded-3xl bg-white text-ink p-4 mb-4 animate-pop" wire:key="serve-setup-{{ $state->currentGame }}">
+                            <p class="font-bold flex items-center gap-2"><x-icon.shuttle class="size-5" /> {{ $serveServer ? __('match.who_receives') : __('match.who_serves') }}
+                                <span class="badge-muted ml-auto">{{ __('match.game_no', ['no' => bn_digits($state->currentGame)]) }}</span></p>
+                            <p class="text-xs text-ink-60 mt-1">{{ __('match.serve_setup_help') }}@if ($state->currentGame > 1) · {{ __('match.serve_game_winner_hint') }}@endif</p>
+                            @php $prevWinner = $state->games[$state->currentGame - 1]['winner'] ?? null; @endphp
+                            <div class="grid grid-cols-2 gap-2 mt-3">
+                                @if (! $serveServer)
+                                    @foreach ($live->activePlayers->sortBy('team') as $p)
+                                        <button wire:click="pickServer({{ $p->user_id }})"
+                                                class="h-12 rounded-2xl px-3 text-sm font-semibold ring-1 transition active:scale-95 truncate {{ $prevWinner === $p->team ? 'bg-brand ring-brand' : 'ring-ink-10 hover:ring-ink' }}">
+                                            {{ $p->user->name }} <span class="opacity-50">· {{ $live->teamName($p->team) }}</span>
+                                        </button>
+                                    @endforeach
+                                @else
+                                    @php $serverTeam = $live->activePlayers->firstWhere('user_id', $serveServer)?->team; @endphp
+                                    @foreach ($live->activePlayers->where('team', '!=', $serverTeam) as $p)
+                                        <button wire:click="setServe({{ $live->id }}, {{ $p->user_id }})" class="h-12 rounded-2xl px-3 text-sm font-semibold bg-ink text-paper transition active:scale-95 truncate">{{ $p->user->name }}</button>
+                                    @endforeach
+                                    <button wire:click="pickServer(0)" class="col-span-2 btn-ghost btn-sm"><x-lucide-arrow-left class="size-4" /> {{ $names[$serveServer] ?? '' }}</button>
+                                @endif
+                            </div>
+                        </div>
+                    @elseif ($state->server)
+                        <div class="flex items-center gap-3 rounded-3xl bg-white/10 px-4 py-3 mb-4" wire:key="serve-{{ $state->server }}-{{ $state->totalPoints() }}">
+                            <span class="grid place-items-center size-11 rounded-2xl bg-brand text-ink shrink-0 animate-pop"><x-icon.shuttle class="size-6" /></span>
+                            <div class="flex-1 min-w-0">
+                                <p class="text-xs text-white/60">{{ __('match.serving_now') }} · {{ $live->teamName($state->servingTeam) }}</p>
+                                <p class="text-lg font-bold truncate">{{ $names[$state->server] ?? '' }} <span class="text-brand text-sm font-semibold">{{ __('match.from_court', ['court' => __('match.court_'.$state->serverCourt)]) }}</span></p>
+                                <p class="text-xs text-white/60 truncate">{{ __('match.receiving') }}: {{ $names[$state->receiver] ?? '' }}</p>
+                            </div>
+                            <button wire:click="changeServe" class="text-white/50 hover:text-brand shrink-0" title="{{ __('match.serve_change') }}"><x-lucide-pencil class="size-4" /></button>
+                        </div>
+                    @endif
+
                     <div class="grid grid-cols-2 gap-3">
                         @foreach ([1, 2] as $t)
                             <div class="rounded-3xl p-3 sm:p-4 {{ $t === 1 ? 'bg-brand text-ink' : 'bg-white/10' }}">
@@ -46,6 +83,7 @@
                                                 class="w-full flex items-center gap-3 rounded-2xl px-3 py-4 text-left transition active:scale-95 disabled:opacity-40 {{ $t === 1 ? 'bg-ink text-paper' : 'bg-paper text-ink' }}">
                                             <x-avatar :user="$p->user" size="size-10" class="ring-0!" />
                                             <span class="flex-1 min-w-0 font-semibold truncate">{{ $p->user->name }}</span>
+                                            @if ($state->server === $p->user_id)<x-icon.shuttle class="size-5 shrink-0 {{ $t === 1 ? 'text-brand' : 'text-ink' }}" />@endif
                                             <span class="grid place-items-center min-w-10 h-10 rounded-xl font-bold num {{ $t === 1 ? 'bg-brand text-ink' : 'bg-ink text-brand' }}">{{ bn_digits($state->playerPoints[$p->user_id] ?? 0) }}</span>
                                             <x-lucide-plus class="size-5 opacity-60" />
                                         </button>
