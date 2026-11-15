@@ -1,0 +1,105 @@
+@import '@fontsource-variable/anek-bangla';
+@import 'tailwindcss';
+
+@source '../../vendor/livewire/livewire/src/**/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+@source '../../app/**/*.php';
+
+/* ChapDe design tokens — Yellow #FFD300, Black #000000, White #FFFFFF */
+@theme {
+    --font-sans: 'Anek Bangla Variable', ui-sans-serif, system-ui, sans-serif;
+    --color-brand: #FFD300;
+    --color-brand-soft: #FFF6C2;
+    --color-brand-deep: #E6BE00;
+    --color-ink: #000000;
+    --color-paper: #FFFFFF;
+    --color-ink-80: rgb(0 0 0 / 0.80);
+    --color-ink-60: rgb(0 0 0 / 0.60);
+    --color-ink-40: rgb(0 0 0 / 0.40);
+    --color-ink-10: rgb(0 0 0 / 0.10);
+    --color-ink-5: rgb(0 0 0 / 0.05);
+    --color-ink-3: rgb(0 0 0 / 0.03);
+    --radius-xl: 1rem;
+    --radius-2xl: 1.375rem;
+    --radius-3xl: 1.75rem;
+    --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+    --ease-out-expo: cubic-bezier(.16, 1, .3, 1);
+
+    --animate-fade-up: fade-up .55s var(--ease-out-expo) both;
+    --animate-fade-in: fade-in .35s ease-out both;
+    --animate-pop: pop .45s var(--ease-spring) both;
+    --animate-shake: shake .45s ease-in-out;
+    --animate-float: float 3.2s ease-in-out infinite;
+    --animate-shimmer: shimmer 1.6s linear infinite;
+    --animate-ping-slow: ping-slow 1.8s cubic-bezier(0, 0, .2, 1) infinite;
+    --animate-spin-slow: spin 1.4s linear infinite;
+    --animate-slide-down: slide-down .4s var(--ease-out-expo) both;
+
+    @keyframes fade-up { from { opacity: 0; transform: translateY(14px) } to { opacity: 1; transform: none } }
+    @keyframes fade-in { from { opacity: 0 } to { opacity: 1 } }
+    @keyframes pop { 0% { opacity: 0; transform: scale(.85) } 100% { opacity: 1; transform: scale(1) } }
+    @keyframes shake { 0%,100% { transform: translateX(0) } 20% { transform: translateX(-10px) } 40% { transform: translateX(9px) } 60% { transform: translateX(-6px) } 80% { transform: translateX(4px) } }
+    @keyframes float { 0%,100% { transform: translateY(0) rotate(-8deg) } 50% { transform: translateY(-10px) rotate(6deg) } }
+    @keyframes shimmer { from { background-position: -200% 0 } to { background-position: 200% 0 } }
+    @keyframes ping-slow { 75%,100% { transform: scale(2.2); opacity: 0 } }
+    @keyframes slide-down { from { opacity: 0; transform: translateY(-16px) } to { opacity: 1; transform: none } }
+}
+
+@layer base {
+    html { -webkit-tap-highlight-color: transparent; }
+    body { @apply bg-paper text-ink font-sans antialiased; font-feature-settings: 'ss01'; }
+    ::selection { background: var(--color-brand); color: #000; }
+    [x-cloak] { display: none !important; }
+    input, select, textarea, button { font: inherit; }
+    :focus-visible { outline: 2px solid #000; outline-offset: 2px; border-radius: .5rem; }
+}
+
+@utility btn {
+        @apply inline-flex items-center justify-center gap-2 rounded-2xl px-5 h-12 text-[15px] font-semibold select-none
+               transition-[transform,background-color,box-shadow,opacity] duration-200 ease-out active:scale-[.96] disabled:opacity-40 disabled:pointer-events-none;
+    }
+@utility btn-sm { @apply h-9! px-3.5! rounded-xl! text-sm!; }
+@utility btn-primary { @apply btn bg-brand text-ink hover:bg-brand-deep shadow-[0_6px_20px_-6px_rgb(255_211_0/.8)]; }
+@utility btn-dark { @apply btn bg-ink text-paper hover:bg-ink-80; }
+@utility btn-ghost { @apply btn bg-transparent text-ink hover:bg-ink-5; }
+@utility btn-outline { @apply btn bg-paper text-ink ring-1 ring-ink-10 hover:ring-ink; }
+@utility btn-icon { @apply inline-grid place-items-center size-10 rounded-xl hover:bg-ink-5 active:scale-90 transition; }
+@utility card { @apply bg-paper rounded-3xl ring-1 ring-ink-10 p-5; }
+@utility card-dark { @apply bg-ink text-paper rounded-3xl p-5; }
+@utility card-yellow { @apply bg-brand text-ink rounded-3xl p-5; }
+@utility label { @apply block text-sm font-medium text-ink-60 mb-1.5; }
+@utility input {
+        @apply w-full h-12 rounded-2xl bg-ink-3 px-4 text-base ring-1 ring-ink-10 placeholder:text-ink-40
+               transition focus:bg-paper focus:outline-none focus:ring-2 focus:ring-ink;
+    }
+@utility field-error { @apply mt-1.5 text-sm font-medium text-ink flex items-center gap-1.5 animate-fade-in; }
+@utility badge { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap; }
+@utility badge-yellow { @apply badge bg-brand text-ink; }
+@utility badge-black { @apply badge bg-ink text-paper; }
+@utility badge-outline { @apply badge ring-1 ring-ink text-ink; }
+@utility badge-muted { @apply badge bg-ink-5 text-ink-60; }
+@utility chip { @apply inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-sm font-medium ring-1 ring-ink-10 transition hover:ring-ink; }
+@utility chip-active { @apply bg-ink text-paper ring-ink; }
+@utility skeleton { @apply rounded-xl bg-[linear-gradient(90deg,rgb(0_0_0/.05)_25%,rgb(0_0_0/.1)_50%,rgb(0_0_0/.05)_75%)] bg-[length:200%_100%] animate-shimmer; }
+@utility lift { @apply transition-transform duration-300 ease-[var(--ease-out-expo)] hover:-translate-y-0.5; }
+@utility num { font-variant-numeric: tabular-nums; }
+
+@layer components {
+    .switch { @apply relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full bg-ink-10 transition-colors duration-300; }
+    .switch[aria-checked='true'] { @apply bg-ink; }
+    .switch span { @apply absolute top-1 left-1 size-5 rounded-full bg-paper shadow transition-transform duration-300 ease-[var(--ease-spring)]; }
+    .switch[aria-checked='true'] span { @apply translate-x-5 bg-brand; }
+    .stagger > * { @apply animate-fade-up; }
+    .stagger > *:nth-child(2) { animation-delay: 60ms; }
+    .stagger > *:nth-child(3) { animation-delay: 120ms; }
+    .stagger > *:nth-child(4) { animation-delay: 180ms; }
+    .stagger > *:nth-child(5) { animation-delay: 240ms; }
+    .stagger > *:nth-child(6) { animation-delay: 300ms; }
+    .stagger > *:nth-child(n+7) { animation-delay: 360ms; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
+}

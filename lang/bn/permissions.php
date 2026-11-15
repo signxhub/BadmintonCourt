@@ -1,0 +1,31 @@
+<?php
+
+return [
+    'group_members' => 'সদস্য',
+    'group_match' => 'ম্যাচ ও কিউ',
+    'group_score' => 'স্কোর',
+    'group_money' => 'পেমেন্ট',
+    'group_tournament' => 'টুর্নামেন্ট',
+    'group_finance' => 'ফাইন্যান্স',
+    'group_operations' => 'অপারেশনস',
+    'group_reports' => 'রিপোর্ট',
+
+    'member_approve' => 'সদস্য অনুমোদন',
+    'member_reset_pin' => 'পিন রিসেট ও আনলক',
+    'booking_manage' => 'অন্যের হয়ে বুকিং/বাতিল',
+    'queue_edit' => 'কিউ ওভাররাইড',
+    'match_team_override' => 'দল পরিবর্তন',
+    'match_start' => 'ম্যাচ শুরু',
+    'match_complete' => 'ম্যাচ শেষ',
+    'score_edit' => 'লাইভ স্কোর',
+    'score_correct_completed' => 'শেষ হওয়া ম্যাচের স্কোর সংশোধন',
+    'payment_collect' => 'ক্যাশ গ্রহণ',
+    'topup_verify' => 'টপ-আপ যাচাই',
+    'tournament_manage' => 'টুর্নামেন্ট পরিচালনা',
+    'finance_view' => 'হিসাব দেখা',
+    'finance_manage' => 'আয়-ব্যয় এন্ট্রি',
+    'inventory_manage' => 'ইনভেন্টরি',
+    'maintenance_manage' => 'মেইনটেন্যান্স',
+    'notice_manage' => 'নোটিশ',
+    'report_export' => 'রিপোর্ট এক্সপোর্ট',
+];

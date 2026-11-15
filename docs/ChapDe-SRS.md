@@ -1,6 +1,6 @@
 # ChapDe — Badminton Club Management System
 
-> **সংস্করণ:** ২.১ (মূল SRS v1.0 থেকে পুনর্বিন্যস্ত; ১৫ নভেম্বর Owner-এর অনুমোদনসহ) · **তারিখ:** ১৫ নভেম্বর ২০২৬
+> **সংস্করণ:** ২.২ (মূল SRS v1.0 থেকে পুনর্বিন্যস্ত; ১৫ নভেম্বর Owner-এর অনুমোদনসহ) · **তারিখ:** ১৫ নভেম্বর ২০২৬
 > **Live site:** https://badminton.icardbangladesh.com
 > **অবস্থা:** ✅ Owner সব প্রস্তাবিত ডিফল্ট অনুমোদন করেছেন (১৫ নভেম্বর ২০২৬)। Login হবে **PIN** দিয়ে। বাকি শুধু hosting-সংক্রান্ত তথ্য — [অংশ ১২](#১২-খোলা-প্রশ্ন--অনুমোদন-প্রয়োজন) দেখুন।
 
@@ -59,9 +59,16 @@
 | Client | Responsive mobile-first web app, PWA installable |
 | Offline | শুধু আগে দেখা তথ্যের cache; Offline-এ Score/Payment finalize হবে না |
 | ভাষা | বাংলা UI; পরে ইংরেজি localization সম্ভব (শুরু থেকেই translation file ব্যবহার করবো) |
-| Notification | শুধু In-app (+ shareable text/link) |
+| Notification | In-app + **Web Push** (v1-এ অন্তর্ভুক্ত ✅) + shareable text/link |
 
-### ২.২ v1-এর বাইরে (আলাদা Scope/Budget)
+### ২.২ Branding, Design ও Text ✅
+- **অ্যাপের নাম (ইংরেজি ও বাংলা), ট্যাগলাইন ও লোগো Admin নিজে পরিবর্তন করতে পারবেন** (Settings)। PWA manifest-এ সাথে সাথে বদলাবে।
+- **অ্যাপের সব বাংলা লেখা Admin কাস্টমাইজ করতে পারবেন** (Texts screen)। ডিফল্ট লেখা `lang/bn/*.php`-এ, পরিবর্তন database-এ; খালি রাখলে ডিফল্টে ফেরে।
+- **ডিজাইন:** আধুনিক ও minimal। রং শুধু **Yellow `#FFD300`, Black `#000000`, White `#FFFFFF`** (প্রয়োজনে কালোর হালকা স্বচ্ছ শেড)।
+- **আইকন:** Lucide icon set + নিজস্ব শাটলকক আইকন। **অ্যানিমেশন:** পেজ ও কার্ডের fade/stagger, PIN keypad-এর press/shake, toast, bottom-sheet modal, সংখ্যার count-up। যাঁরা "reduce motion" চালু রাখেন তাঁদের জন্য অ্যানিমেশন বন্ধ থাকে।
+- ফন্ট: Anek Bangla (বাংলা + ইংরেজি, self-hosted — অফলাইনেও কাজ করে)।
+
+### ২.৩ v1-এর বাইরে (আলাদা Scope/Budget)
 
 একাধিক কোর্ট · Singles · Online Payment Gateway API · WhatsApp Business API · Push/Email/SMS · Advanced league automation · Partner preference / Fixed team (অনুমোদন ছাড়া নয়)
 
@@ -419,8 +426,8 @@ Mobile-first; নিচে Bottom Navigation (Member): **হোম · কিউ 
 
 **Server-এ ফোল্ডার কাঠামো (প্রস্তাবিত):**
 ```
-/home/<user>/chapde/                 ← Laravel app (web root-এর বাইরে)
-/home/<user>/chapde/public/          ← subdomain-এর Document Root
+/home/dctxyyca/chapde/                          ← Laravel app (web root-এর বাইরে)
+/home/dctxyyca/badminton.icardbangladesh.com/   ← subdomain-এর Document Root (public ফাইল deploy হয়)
 ```
 
 **কোড কাঠামো:**
@@ -436,7 +443,7 @@ lang/bn/          সব UI টেক্সট
 ```
 
 ### ৯.৪ Server Setup Checklist (একবার করতে হবে)
-- [ ] cPanel-এ subdomain `badminton.icardbangladesh.com` → Document Root `chapde/public`
+- [x] cPanel-এ subdomain `badminton.icardbangladesh.com` → Document Root `/home/dctxyyca/badminton.icardbangladesh.com`
 - [ ] AutoSSL / Let's Encrypt চালু
 - [ ] PHP 8.2+ নির্বাচন; extension: `pdo_mysql, mbstring, openssl, bcmath, intl, gd, zip, fileinfo, curl, tokenizer, xml, ctype, sodium`
 - [ ] MySQL database + user তৈরি
@@ -510,15 +517,15 @@ lang/bn/          সব UI টেক্সট
 | Q6 | Brand | ✅ সবুজ-ভিত্তিক স্পোর্টি থিম, বাংলা নাম "চাপদে" |
 | Q7 | Fair Rotation সেশন | ✅ দৈনিক (রাত ১২টায় reset) |
 
-### ১২.৩ এখনো যা দরকার (Owner-এর কাছ থেকে)
+### ১২.৩ Hosting — সিদ্ধান্ত
 
-| # | বিষয় | কেন |
+| # | বিষয় | উত্তর |
 |---|---|---|
-| H1 | cPanel-এ PHP version (Select PHP Version থেকে) | Laravel 12-এর জন্য ≥ 8.2 |
-| H2 | SSH access আছে কি না | Deploy পদ্ধতি (SSH/rsync নাকি FTP) |
-| H3 | Subdomain তৈরি + MySQL DB | Live site চালু করতে |
-| H4 | Deploy credentials GitHub Secrets-এ রাখা | স্বয়ংক্রিয় deploy (chat-এ password পাঠাবেন না) |
-| H5 | Web Push v1-এ চান? | একই hosting-এ কাজ করে, বিনামূল্যে; iPhone-এ শুধু "Home Screen-এ যোগ" করা অ্যাপে কাজ করে |
+| H1 | PHP version | ✅ 8.2 |
+| H2 | SSH | ✅ আছে → GitHub Actions + SSH/rsync deploy |
+| H3 | Subdomain / DB | ✅ Document Root `/home/dctxyyca/badminton.icardbangladesh.com`, DB `dctxyyca_badminton` |
+| H4 | Deploy credentials | GitHub Secrets-এ — দেখুন [DEPLOY.md](DEPLOY.md) |
+| H5 | Scope | ✅ **সব module প্রথম সংস্করণেই** (Web Push সহ); phase অনুযায়ী ধাপে ধাপে live হবে |
 
 ---
 

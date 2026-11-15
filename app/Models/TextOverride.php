@@ -1,0 +1,10 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class TextOverride extends Model
+{
+    protected $fillable = ['locale', 'group', 'key', 'value', 'updated_by'];
+}

@@ -1,0 +1,76 @@
+name: Deploy to cPanel
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+env:
+  APP_DIR: /home/dctxyyca/chapde
+  PUBLIC_DIR: /home/dctxyyca/badminton.icardbangladesh.com
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, intl, bcmath, gd, zip, pdo_sqlite, sodium
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Test
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          npm ci && npm run build
+          cp .env.example .env && php artisan key:generate
+          php artisan test
+          rm .env
+
+      - name: Production dependencies
+        run: composer install --no-dev --no-interaction --prefer-dist --no-progress --optimize-autoloader
+
+      - name: SSH setup
+        env:
+          SSH_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT || '22' }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -p "$SSH_PORT" "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          printf 'Host server\n  HostName %s\n  Port %s\n  User %s\n  IdentityFile ~/.ssh/id_deploy\n  ServerAliveInterval 30\n' \
+            "$SSH_HOST" "$SSH_PORT" "${{ secrets.SSH_USER }}" > ~/.ssh/config
+
+      - name: Upload app
+        run: |
+          ssh server "mkdir -p $APP_DIR $PUBLIC_DIR"
+          rsync -az --delete \
+            --exclude='.git/' --exclude='.github/' --exclude='node_modules/' --exclude='tests/' \
+            --exclude='/public/' --exclude='/.env' --exclude='/storage/' \
+            --exclude='/bootstrap/cache/*.php' --exclude='/bootstrap/public_path.php' \
+            --exclude='/database/database.sqlite' \
+            ./ server:$APP_DIR/
+          ssh server "mkdir -p $APP_DIR/storage"
+          rsync -az --exclude='index.php' --exclude='storage' --exclude='hot' --exclude='build/' public/ server:$PUBLIC_DIR/
+          rsync -az --delete public/build/ server:$PUBLIC_DIR/build/
+
+      - name: Migrate & optimise
+        env:
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+        run: |
+          printf '%s' "$DB_PASSWORD" | ssh server "APP_DIR=$APP_DIR PUBLIC_DIR=$PUBLIC_DIR bash $APP_DIR/deploy/remote.sh"
+
+      - name: Smoke test
+        run: curl -fsS -o /dev/null -w '%{http_code}\n' https://badminton.icardbangladesh.com/up

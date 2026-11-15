@@ -1,0 +1,54 @@
+<?php
+
+use App\Support\Settings;
+use Illuminate\Support\Carbon;
+
+if (! function_exists('setting')) {
+    function setting(string $key, mixed $default = null): mixed
+    {
+        return app(Settings::class)->get($key, $default);
+    }
+}
+
+if (! function_exists('bn_digits')) {
+    /** Convert ASCII digits to Bangla digits when the UI locale is Bangla. */
+    function bn_digits(string|int|float|null $value): string
+    {
+        $value = (string) $value;
+        if (app()->getLocale() !== 'bn') {
+            return $value;
+        }
+
+        return strtr($value, ['0' => '০', '1' => '১', '2' => '২', '3' => '৩', '4' => '৪', '5' => '৫', '6' => '৬', '7' => '৭', '8' => '৮', '9' => '৯']);
+    }
+}
+
+if (! function_exists('taka')) {
+    function taka(string|int|float|null $amount, int $decimals = 0): string
+    {
+        return '৳'.bn_digits(number_format((float) $amount, $decimals));
+    }
+}
+
+if (! function_exists('brand_name')) {
+    function brand_name(): string
+    {
+        return (string) setting('brand.name', 'ChapDe');
+    }
+}
+
+if (! function_exists('brand_logo_url')) {
+    function brand_logo_url(): ?string
+    {
+        $path = setting('brand.logo');
+
+        return $path ? asset('storage/'.$path).'?v='.setting('brand.logo_version', 1) : null;
+    }
+}
+
+if (! function_exists('ago')) {
+    function ago(?DateTimeInterface $date): string
+    {
+        return $date ? bn_digits(Carbon::instance($date)->diffForHumans()) : '';
+    }
+}
