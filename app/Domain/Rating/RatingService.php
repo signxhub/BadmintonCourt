@@ -30,7 +30,9 @@ class RatingService
             return;
         }
 
-        DB::transaction(function () use ($match, $state, $total) {
+        $winner = $match->winner_team ?? $state->winner;
+
+        DB::transaction(function () use ($match, $state, $total, $winner) {
             $players = $match->activePlayers()->get();
             foreach ($players as $p) {
                 $pts = $state->playerPoints[$p->user_id] ?? 0;
@@ -41,7 +43,7 @@ class RatingService
                         'points' => $pts,
                         'total_points' => $total,
                         'match_rating' => $pts / $total * 100,
-                        'won' => $p->team === $state->winner,
+                        'won' => $p->team === $winner,
                         'is_tournament' => $match->isTournament(),
                         'played_at' => $match->ended_at ?? now(),
                     ],

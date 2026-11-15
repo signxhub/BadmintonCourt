@@ -89,6 +89,14 @@ class Console extends Component
             : array_slice([...$this->teamA, $userId], -2);
     }
 
+    public function doDeclare(int $team, MatchService $svc): void
+    {
+        if ($this->needReason() && $this->attempt(fn () => $svc->declareWinner($this->match($this->actionMatch), $team, auth()->user(), $this->reason), 'match.winner_declared')) {
+            $this->close('declare');
+            $this->dispatch('celebrate');
+        }
+    }
+
     public function doAbandon(MatchService $svc): void
     {
         $this->needReason() && $this->attempt(fn () => $svc->abandon($this->match($this->actionMatch), auth()->user(), $this->reason), 'match.abandoned') && $this->close('abandon');

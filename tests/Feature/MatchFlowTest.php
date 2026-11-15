@@ -299,4 +299,44 @@ class MatchFlowTest extends TestCase
         $this->expectException(HttpException::class);
         $this->svc()->recordPoint($m, $m->activePlayers()->first()->user_id, $manager);
     }
+
+    public function test_manager_can_declare_the_winner_and_correction_keeps_it(): void
+    {
+        $admin = $this->staff();
+        $m = $this->readyMatch();
+        $this->svc()->start($m, $admin);
+        $t1 = $m->activePlayers()->where('team', 1)->pluck('user_id')->all();
+        $t2 = $m->activePlayers()->where('team', 2)->pluck('user_id')->all();
+        $this->play($m, [...array_fill(0, 15, $t1[0]), ...array_fill(0, 10, $t2[0])]); // 15-10, undecided
+
+        $manager = $this->makeUser('manager');
+        $manager->givePermissionTo('match.complete');
+        $this->svc()->declareWinner($m, 2, $manager, 'time up, team B led the last rally count');
+
+        $m->refresh();
+        $this->assertSame(MatchStatus::Completed, $m->status);
+        $this->assertSame(2, $m->winner_team);
+        $this->assertNull($m->live_lock);
+        $this->assertTrue(PlayerMatchStat::query()->where('user_id', $t2[0])->value('won'));
+        $this->assertEqualsWithDelta(15 / 25 * 100, PlayerMatchStat::query()->where('user_id', $t1[0])->value('match_rating'), 0.0001);
+        $this->assertDatabaseHas('activity_log', ['event' => 'match.winner_declared']);
+
+        // A later point correction does not overturn the manager's decision.
+        $this->svc()->correct(ScoreEvent::query()->where('type', 'point')->first(), $t1[1], $admin, 'credit fix');
+        $this->assertSame(2, $m->fresh()->winner_team);
+    }
+
+    public function test_declaring_a_winner_needs_permission_and_reason(): void
+    {
+        $admin = $this->staff();
+        $m = $this->readyMatch();
+        $this->svc()->start($m, $admin);
+        try {
+            $this->svc()->declareWinner($m, 1, $admin, '  ');
+            $this->fail('reason required');
+        } catch (ValidationException) {
+        }
+        $this->expectException(HttpException::class);
+        $this->svc()->declareWinner($m, 1, $this->makeUser('manager'), 'x');
+    }
 }

@@ -9,7 +9,7 @@ class ManifestController
         $logo = brand_logo_url();
         $icons = $logo
             ? [['src' => $logo, 'sizes' => 'any', 'type' => match (strtolower(pathinfo((string) setting('brand.logo'), PATHINFO_EXTENSION))) {
-                'jpg', 'jpeg' => 'image/jpeg', 'webp' => 'image/webp', default => 'image/png',
+                'jpg', 'jpeg' => 'image/jpeg', 'webp' => 'image/webp', 'avif' => 'image/avif', default => 'image/png',
             }, 'purpose' => 'any']]
             : [];
 

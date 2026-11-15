@@ -5,12 +5,17 @@
             <h1 class="text-3xl font-bold tracking-tight">{{ __('match.match_no', ['id' => bn_digits($match->id)]) }}</h1>
             <p class="text-xs text-ink-40 mt-1">{{ $match->started_at ? bn_digits($match->started_at->format('d/m/Y h:i A')) : '' }}@if ($match->started_at && $match->ended_at) · {{ __('match.duration') }} {{ __('match.minutes', ['n' => bn_digits((int) $match->started_at->diffInMinutes($match->ended_at))]) }}@endif</p>
         </div>
-        <span class="{{ $match->status === \App\Enums\MatchStatus::Completed ? 'badge-black' : 'badge-yellow' }}">{{ $match->status->label() }}</span>
+        <div class="flex flex-col items-end gap-1">
+            <span class="{{ $match->status === \App\Enums\MatchStatus::Completed ? 'badge-black' : 'badge-yellow' }}">{{ $match->status->label() }}</span>
+            @if (str_starts_with((string) $match->end_reason, 'manual:'))
+                <span class="badge-yellow" title="{{ trim(substr($match->end_reason, 7)) }}"><x-lucide-gavel class="size-3" /> {{ __('match.decided_by_manager') }}</span>
+            @endif
+        </div>
     </div>
 
     <div class="grid grid-cols-2 gap-3 animate-fade-up">
         @foreach ([1, 2] as $t)
-            @php $won = $state->winner === $t; @endphp
+            @php $won = ($match->winner_team ?? $state->winner) === $t; @endphp
             <div class="rounded-3xl p-4 {{ $won ? 'bg-brand' : 'bg-ink-3 ring-1 ring-ink-10' }}">
                 <div class="flex items-center justify-between">
                     <p class="font-semibold text-sm truncate">{{ $match->teamName($t) }}</p>

@@ -62,6 +62,7 @@
                             <button wire:click="complete({{ $live->id }})" class="btn-primary flex-[2] animate-pop"><x-lucide-flag class="size-5" /> {{ __('match.complete_match') }}</button>
                         @endif
                         @can('match.complete')
+                            <button wire:click="ask('declare', {{ $live->id }})" class="btn bg-white/10 text-paper hover:bg-white/20 btn-sm"><x-lucide-gavel class="size-4" /> {{ __('match.declare_winner') }}</button>
                             <button wire:click="ask('abandon', {{ $live->id }})" class="btn bg-transparent text-white/60 hover:text-paper btn-sm"><x-lucide-circle-stop class="size-4" /> {{ __('match.abandon') }}</button>
                         @endcan
                         <a href="{{ route('matches.show', $live) }}" wire:navigate class="btn bg-transparent text-white/60 hover:text-paper btn-sm"><x-lucide-list class="size-4" /> {{ __('match.score_log') }}</a>
@@ -178,6 +179,23 @@
             </form>
         </x-modal>
     @endforeach
+    <x-modal name="declare" :title="__('match.declare_winner')">
+        <div class="space-y-3">
+            <p class="text-sm text-ink-60">{{ __('match.declare_help') }}</p>
+            {!! $reasonField !!}
+            @error('reason') <p class="field-error">{{ $message }}</p> @enderror
+            @if ($actionMatchModel)
+                <div class="grid grid-cols-2 gap-2">
+                    @foreach ([1, 2] as $t)
+                        <button wire:click="doDeclare({{ $t }})" class="{{ $t === 1 ? 'btn-primary' : 'btn-dark' }} h-auto! py-3 flex-col">
+                            <span class="flex items-center gap-1.5"><x-lucide-trophy class="size-4" /> {{ $actionMatchModel->teamName($t) }}</span>
+                            <span class="text-xs font-medium opacity-75 truncate max-w-full">{{ $actionMatchModel->activePlayers->where('team', $t)->map(fn ($p) => $p->user->name)->implode(' & ') }}</span>
+                        </button>
+                    @endforeach
+                </div>
+            @endif
+        </div>
+    </x-modal>
     <x-modal name="move" :title="__('match.move_front')">
         <div class="space-y-3">
             {!! $reasonField !!}

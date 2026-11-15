@@ -214,7 +214,10 @@ class MatchService
             $after = $this->syncCaches($m);
 
             if ($m->status === MatchStatus::Completed) {
-                $m->forceFill(['winner_team' => $after->winner])->save();
+                // A winner decided by a manager stays; otherwise follow the corrected score.
+                if (! str_starts_with((string) $m->end_reason, 'manual:')) {
+                    $m->forceFill(['winner_team' => $after->winner])->save();
+                }
                 $this->ratings->recordMatch($m->fresh());
             }
             Audit::log('score.corrected', $m, [
@@ -261,6 +264,54 @@ class MatchService
 
         $match->refresh();
         Audit::log('match.completed', $match, ['winner' => $match->winner_team]);
+        $this->notifier->send($match->activePlayers()->with('user')->get()->pluck('user'),
+            __('notify.result_title'), __('notify.result_body', ['team' => $match->teamName($match->winner_team)]), route('matches.show', $match), 'trophy');
+        $this->queue->formNextMatch($actor);
+        $this->feed->publish($match->court);
+
+        return $match;
+    }
+
+    /**
+     * Manager decides the winner (e.g. time ran out, or a player retired).
+     * The match is completed with the chosen team as winner; credited points
+     * still count toward ratings, and the decision is kept even if a point is
+     * corrected later.
+     */
+    public function declareWinner(GameMatch $match, int $team, User $actor, string $reason): GameMatch
+    {
+        abort_unless($actor->can('match.complete'), 403);
+        if (! in_array($team, [1, 2], true)) {
+            $this->fail('match.bad_request');
+        }
+        if (trim($reason) === '') {
+            $this->fail('match.reason_required');
+        }
+
+        DB::transaction(function () use ($match, $team, $actor, $reason) {
+            $m = GameMatch::query()->lockForUpdate()->findOrFail($match->id);
+            if ($m->status !== MatchStatus::InProgress) {
+                $this->fail('match.not_live');
+            }
+            $state = $this->syncCaches($m);
+            if (array_sum($state->playerPoints) !== $state->totalPoints()) {
+                $this->fail('match.points_mismatch');
+            }
+            $m->transitionTo(MatchStatus::Completed);
+            $m->forceFill([
+                'winner_team' => $team, 'ended_at' => now(), 'ended_by' => $actor->id, 'live_lock' => null,
+                'end_reason' => 'manual: '.$reason,
+            ])->save();
+            $this->closeEntries($m, QueueStatus::Done, $actor, null);
+            $this->ratings->recordMatch($m);
+
+            if ($m->isTournament()) {
+                app(TournamentService::class)->onMatchCompleted($m);
+            }
+            Audit::log('match.winner_declared', $m, ['winner' => $team, 'score_leader' => $state->winner, 'games' => $state->games], $reason);
+        });
+
+        $match->refresh();
         $this->notifier->send($match->activePlayers()->with('user')->get()->pluck('user'),
             __('notify.result_title'), __('notify.result_body', ['team' => $match->teamName($match->winner_team)]), route('matches.show', $match), 'trophy');
         $this->queue->formNextMatch($actor);

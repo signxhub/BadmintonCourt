@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Member;
 
+use App\Support\ImageStore;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -27,10 +28,10 @@ class Profile extends Component
 
     public function updatedAvatar(): void
     {
-        $this->validate(['avatar' => ['image', 'max:2048']]);
+        $this->validate(['avatar' => ['image', 'max:8192']]);
         $user = auth()->user();
         $old = $user->avatar_path;
-        $user->forceFill(['avatar_path' => $this->avatar->store('avatars', 'public')])->save();
+        $user->forceFill(['avatar_path' => ImageStore::store($this->avatar, 'avatars', 400)])->save();
         if ($old) {
             Storage::disk('public')->delete($old);
         }

@@ -17,7 +17,7 @@
                 <p class="text-sm text-ink-60">{{ __('ui.brand_logo_help') }}</p>
                 <div class="flex gap-2">
                     <label class="btn-dark btn-sm cursor-pointer"><x-lucide-image-up class="size-4" /> {{ __('ui.change_photo') }}
-                        <input type="file" class="sr-only" wire:model="logo" accept=".png,.jpg,.jpeg,.webp">
+                        <input type="file" class="sr-only" wire:model="logo" accept=".png,.jpg,.jpeg,.webp,.avif">
                     </label>
                     @if ($brandLogo)
                         <button wire:click="removeLogo" wire:confirm="{{ __('ui.remove_logo') }}?" class="btn-ghost btn-sm"><x-lucide-trash-2 class="size-4" /> {{ __('ui.remove_logo') }}</button>
