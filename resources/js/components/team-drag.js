@@ -1,6 +1,9 @@
-import Sortable, { Swap } from 'sortablejs';
-
-Sortable.mount(new Swap());
+// Drag-and-drop is only needed on the court console: load it there, once.
+let sortable = null;
+const loadSortable = () => (sortable ??= import('sortablejs').then(({ default: Sortable, Swap }) => {
+    Sortable.mount(new Swap());
+    return Sortable;
+}));
 
 /**
  * Two team columns; dragging a player onto a player of the other team swaps
@@ -14,7 +17,8 @@ export default ({ method = 'setTeamA' } = {}) => ({
         this.$nextTick(() => this.mountLists());
     },
 
-    mountLists() {
+    async mountLists() {
+        const Sortable = await loadSortable();
         this.sortables.forEach((s) => s.destroy());
         this.sortables = [...this.$el.querySelectorAll('[data-team-list]')].map((list) =>
             Sortable.create(list, {

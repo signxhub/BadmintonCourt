@@ -388,8 +388,8 @@ input[type='datetime-local']::-webkit-calendar-picker-indicator { margin-left: a
 .site [data-reveal].is-in { opacity: 1; transform: none; }
 .site-glow { animation: site-glow 14s ease-in-out infinite alternate; }
 @keyframes site-glow { to { transform: translate(-6%, 8%) scale(1.12); } }
-.site-float { animation: site-float 6s ease-in-out infinite; }
-@keyframes site-float { 50% { translate: 0 -14px; } }
+.site-float { animation: site-float 6s ease-in-out infinite; will-change: transform; }
+@keyframes site-float { 50% { transform: translateY(-14px); } }
 .site-underline { transform-origin: left; animation: site-underline .9s .6s var(--ease-out-expo) both; }
 @keyframes site-underline { from { transform: scaleX(0); } }
 .site-pop { animation: pop .6s 1s var(--ease-spring) both; }
@@ -455,7 +455,7 @@ input[type='datetime-local']::-webkit-calendar-picker-indicator { margin-left: a
         inset: 0;
         background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / .55) 50%, transparent 70%);
         transform: translateX(-120%);
-        animation: kicker-shine 4.5s ease-in-out infinite;
+        animation: kicker-shine 4.5s ease-in-out 3;      /* a few sweeps, then rest */
     }
     .site-kicker-dark { background: rgb(255 211 0 / .1); color: #ffd300; box-shadow: inset 0 0 0 1px rgb(255 211 0 / .35); }
     .site-kicker-dark::before { background-color: #ffd300; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230a0a0a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9.94 15.5A2 2 0 0 0 8.5 14.06l-6.13-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.13a.5.5 0 0 1 .96 0L14.06 8.5A2 2 0 0 0 15.5 9.94l6.13 1.58a.5.5 0 0 1 0 .96L15.5 14.06a2 2 0 0 0-1.44 1.44l-1.58 6.13a.5.5 0 0 1-.96 0z'/%3E%3C/svg%3E"); }
@@ -467,11 +467,14 @@ input[type='datetime-local']::-webkit-calendar-picker-indicator { margin-left: a
 @keyframes kicker-shine { 0%, 55% { transform: translateX(-120%); } 85%, 100% { transform: translateX(120%); } }
 
 /* Product site motion: aurora, grid, cursor spotlight, drifting shuttles, marquee, tilt. */
-.site-aurora { animation: site-aurora 18s ease-in-out infinite alternate; }
+/* Soft glows are radial gradients, never blur() filters: a big blurred layer has
+   to be repainted every frame on phones (that made the site slow and janky). */
+.site-orb { pointer-events: none; border-radius: 9999px; background: radial-gradient(closest-side, var(--c), transparent); }
+.site-aurora { animation: site-aurora 18s ease-in-out infinite alternate; will-change: transform; }
 @keyframes site-aurora {
-    0% { translate: 0 0; scale: 1; }
-    50% { translate: -6% 8%; scale: 1.12; }
-    100% { translate: 5% -4%; scale: .95; }
+    0% { transform: translate3d(0, 0, 0) scale(1); }
+    50% { transform: translate3d(-6%, 8%, 0) scale(1.12); }
+    100% { transform: translate3d(5%, -4%, 0) scale(.95); }
 }
 .site-grid {
     background-image: linear-gradient(rgb(0 0 0 / .055) 1px, transparent 1px), linear-gradient(90deg, rgb(0 0 0 / .055) 1px, transparent 1px);
@@ -499,7 +502,7 @@ input[type='datetime-local']::-webkit-calendar-picker-indicator { margin-left: a
 .site-marquee-wrap::before, .site-marquee-wrap::after { content: ''; position: absolute; top: 0; bottom: 0; width: 4rem; z-index: 1; pointer-events: none; }
 .site-marquee-wrap::before { left: 0; background: linear-gradient(90deg, #0a0a0a, transparent); }
 .site-marquee-wrap::after { right: 0; background: linear-gradient(-90deg, #0a0a0a, transparent); }
-[data-tilt] { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--ty, 0px)); transition: transform .5s cubic-bezier(.16,1,.3,1), box-shadow .3s; will-change: transform; }
+[data-tilt] { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--ty, 0px)); transition: transform .5s cubic-bezier(.16,1,.3,1), box-shadow .3s; }
 [data-tilt]:hover { --ty: -4px; transition-duration: .15s, .3s; }
 [data-tilt-soft] { transition: translate .4s cubic-bezier(.16,1,.3,1), box-shadow .3s, opacity .7s, transform .7s; }
 [data-tilt-soft]:hover { translate: 0 -6px; }
@@ -507,8 +510,10 @@ input[type='datetime-local']::-webkit-calendar-picker-indicator { margin-left: a
 [data-depth] { transition: translate .6s cubic-bezier(.16,1,.3,1); }
 .site [data-reveal].site-draw { opacity: 1; transform: scaleX(0); transition: transform 1.4s cubic-bezier(.16,1,.3,1) .3s; }
 .site [data-reveal].site-draw.is-in { transform: scaleX(1); }
-.site-glow-ring { animation: glow-ring 3.2s ease-in-out infinite; }
-@keyframes glow-ring { 50% { box-shadow: 0 30px 80px -20px rgb(255 211 0 / .85), 0 0 0 6px rgb(255 211 0 / .15); } }
+.site-glow-ring { position: relative; }
+/* The halo pulses through opacity (compositor only), not by repainting the shadow. */
+.site-glow-ring::after { content: ''; position: absolute; inset: -6px; border-radius: inherit; pointer-events: none; box-shadow: 0 30px 80px -20px rgb(255 211 0 / .85), 0 0 0 6px rgb(255 211 0 / .15); opacity: 0; animation: glow-ring 3.2s ease-in-out infinite; }
+@keyframes glow-ring { 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
     .site-aurora, .site-drift, .site-marquee, .site-glow-ring, .site-kicker::after { animation: none; }
     [data-tilt], [data-magnetic], [data-depth] { transform: none; translate: none; }

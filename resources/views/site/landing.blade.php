@@ -14,7 +14,7 @@
         ['trophy', 'f5'], ['swords', 'f6'], ['chart-column', 'f7'], ['shield-check', 'f8'],
     ];
 @endphp
-<body class="site bg-paper text-ink antialiased overflow-x-hidden">
+<body class="site bg-paper text-ink antialiased overflow-x-clip">
     <x-toasts />
 
     {{-- Scroll progress --}}
@@ -26,9 +26,9 @@
             @nav-active.window="active = $event.detail" @keydown.escape.window="open = false"
             class="fixed inset-x-0 top-0 z-50 px-3 sm:px-4 transition-all duration-300" :class="scrolled ? 'pt-2' : 'pt-3 sm:pt-4'">
         <nav class="mx-auto max-w-6xl h-14 sm:h-16 pl-3 pr-2 sm:pl-4 flex items-center justify-between gap-3 rounded-2xl transition-all duration-300"
-             :class="scrolled || open ? 'bg-paper/80 backdrop-blur-xl ring-1 ring-ink/5 shadow-[0_12px_36px_-14px_rgb(0_0_0/.28)]' : ''">
+             :class="scrolled || open ? 'bg-paper/90 backdrop-blur-md ring-1 ring-ink/5 shadow-[0_12px_36px_-14px_rgb(0_0_0/.28)]' : ''">
             <a href="#top" class="shrink-0 transition hover:opacity-80"><x-site-logo x-bind:class="dark && 'is-dark'" /></a>
-            <div class="hidden md:flex items-center gap-0.5 rounded-xl p-1" :class="dark ? 'bg-white/10 backdrop-blur ring-1 ring-white/10' : ''">
+            <div class="hidden md:flex items-center gap-0.5 rounded-xl p-1" :class="dark ? 'bg-white/10 ring-1 ring-white/10' : ''">
                 @foreach ($navItems as [$id, $label])
                     <a href="#{{ $id }}" class="relative px-3.5 py-1.5 rounded-lg text-sm font-semibold transition"
                        :class="active === '{{ $id }}' ? (dark ? 'bg-brand text-ink' : 'bg-ink text-paper') : (dark ? 'text-white/70 hover:text-white hover:bg-white/10' : 'text-ink-60 hover:text-ink hover:bg-ink-5')">{{ __('site.'.$label) }}</a>
@@ -61,9 +61,9 @@
         <section class="site-hero relative pt-28 sm:pt-36 pb-14 sm:pb-24 overflow-hidden bg-ink text-paper" data-spot>
             {{-- Living background: aurora blobs, a fading grid, a cursor spotlight, drifting shuttles --}}
             <div aria-hidden="true" class="absolute inset-0 bg-[radial-gradient(120%_80%_at_70%_0%,#1c1a10_0%,#0a0a0a_55%,#050505_100%)]"></div>
-            <div aria-hidden="true" class="site-aurora absolute -top-56 -right-40 size-[42rem] rounded-full bg-brand blur-[110px] opacity-30"></div>
-            <div aria-hidden="true" class="site-aurora absolute top-48 -left-56 size-[30rem] rounded-full bg-[#FFB800] blur-[120px] opacity-[.16] [animation-delay:-7s] [animation-duration:22s]"></div>
-            <div aria-hidden="true" class="site-aurora absolute -bottom-24 right-1/3 size-[22rem] rounded-full bg-[#FFE873] blur-[100px] opacity-[.12] [animation-delay:-12s]"></div>
+            <div aria-hidden="true" class="site-aurora site-orb absolute -top-72 -right-56 size-[56rem]" style="--c: rgb(255 211 0 / .3)"></div>
+            <div aria-hidden="true" class="site-aurora site-orb absolute top-32 -left-72 size-[42rem] [animation-delay:-7s] [animation-duration:22s]" style="--c: rgb(255 184 0 / .16)"></div>
+            <div aria-hidden="true" class="site-aurora site-orb absolute -bottom-40 right-1/4 size-[32rem] [animation-delay:-12s]" style="--c: rgb(255 232 115 / .12)"></div>
             <div aria-hidden="true" class="absolute inset-0 site-grid site-grid-dark"></div>
             <div aria-hidden="true" class="absolute inset-0 site-spot"></div>
             @foreach ([['left-[6%] top-[22%] size-7 -rotate-12', '0s'], ['right-[8%] top-[16%] size-5 rotate-45', '-4s'], ['left-[44%] top-[12%] size-4 rotate-12', '-8s'], ['left-[12%] bottom-[14%] size-6 rotate-[30deg]', '-2s']] as [$pos, $delay])
@@ -82,7 +82,7 @@
                     <p class="mt-6 text-lg text-white/65 max-w-xl mx-auto lg:mx-0 animate-fade-up [animation-delay:320ms]">{{ __('site.hero_sub') }}</p>
                     <div class="mt-8 flex flex-wrap justify-center lg:justify-start gap-3 animate-fade-up [animation-delay:400ms]">
                         <a href="#demo" data-magnetic class="btn-primary group"><span class="grid place-items-center size-7 -ml-1 rounded-full bg-ink text-brand transition group-hover:scale-110"><x-lucide-play class="size-3.5 fill-current" /></span> {{ __('site.hero_cta_demo') }}</a>
-                        <a href="#pricing" data-magnetic class="btn bg-white/10 text-paper ring-1 ring-white/15 hover:bg-white/15 backdrop-blur">{{ __('site.hero_cta_pricing') }}</a>
+                        <a href="#pricing" data-magnetic class="btn bg-white/10 text-paper ring-1 ring-white/15 hover:bg-white/15">{{ __('site.hero_cta_pricing') }}</a>
                     </div>
                     <ul class="mt-8 flex flex-wrap justify-center lg:justify-start gap-x-6 gap-y-2 text-sm font-semibold text-white/60 animate-fade-up [animation-delay:480ms]">
                         @foreach (['hero_point_1', 'hero_point_2', 'hero_point_3'] as $pt)
@@ -94,14 +94,14 @@
                 <div class="relative mx-auto w-full max-w-[30rem] aspect-[1/1.12] animate-fade-up [animation-delay:200ms]" data-parallax>
                     <div aria-hidden="true" class="absolute inset-x-[3%] top-[14%] bottom-[4%] rounded-[2.5rem] bg-white/[.04] ring-1 ring-white/10 overflow-hidden shadow-[0_40px_80px_-30px_rgb(0_0_0/.8)]" data-depth="4">
                         <div class="absolute inset-0 opacity-[.18] bg-[radial-gradient(circle,#FFD300_1.2px,transparent_1.4px)] bg-[length:18px_18px]"></div>
-                        <div class="absolute -right-20 -top-20 size-72 rounded-full bg-brand/40 blur-3xl"></div>
+                        <div class="site-orb absolute -right-32 -top-32 size-96" style="--c: rgb(255 211 0 / .4)"></div>
                         <div class="absolute -left-16 -bottom-16 size-56 rounded-full border-[26px] border-brand/20"></div>
                     </div>
                     <div class="absolute right-[6%] top-[2%] w-[42%]" data-depth="-14"><x-phone-mockup :src="asset('brand/screens/console.jpg')" alt="" class="site-float [animation-delay:-3s]" /></div>
                     <div class="absolute left-[12%] top-[5%] w-[47%] z-10" data-depth="10"><x-phone-mockup :src="asset('brand/screens/home.jpg')" alt="" class="site-float" /></div>
 
                     {{-- Floating cards --}}
-                    <div class="absolute z-20 left-0 top-[56%] rounded-2xl text-ink bg-paper/90 backdrop-blur-xl ring-1 ring-ink/5 shadow-[0_18px_40px_-14px_rgb(0_0_0/.35)] px-3.5 py-2.5 site-pop">
+                    <div class="absolute z-20 left-0 top-[56%] rounded-2xl text-ink bg-paper ring-1 ring-ink/5 shadow-[0_18px_40px_-14px_rgb(0_0_0/.35)] px-3.5 py-2.5 site-pop">
                         <p class="flex items-center gap-1.5 text-[clamp(9px,2.4vw,12px)] font-semibold text-ink-60"><span class="size-1.5 rounded-full bg-[#16a34a] animate-pulse"></span> {{ __('site.mock_live') }}</p>
                         <p class="mt-1 flex items-baseline gap-2 font-extrabold num leading-none text-[clamp(18px,5vw,28px)]"><span>১৪</span><span class="text-ink-20 text-[.6em]">–</span><span class="text-ink-40">১২</span></p>
                     </div>
@@ -176,7 +176,7 @@
         {{-- How it works --}}
         <section class="relative py-20 sm:py-24 bg-ink text-paper overflow-hidden">
             <div aria-hidden="true" class="absolute inset-0 opacity-[.07] bg-[radial-gradient(circle,#fff_1px,transparent_1.2px)] bg-[length:22px_22px]"></div>
-            <div aria-hidden="true" class="absolute -top-32 left-1/2 -translate-x-1/2 size-[34rem] rounded-full bg-brand/15 blur-3xl"></div>
+            <div aria-hidden="true" class="site-orb absolute -top-48 left-1/2 -translate-x-1/2 size-[44rem]" style="--c: rgb(255 211 0 / .15)"></div>
             <div class="relative mx-auto max-w-6xl px-4 sm:px-6">
                 <div class="text-center max-w-2xl mx-auto" data-reveal>
                     <p class="site-kicker site-kicker-dark">{{ __('site.how_kicker') }}</p>
@@ -234,7 +234,7 @@
                 </div>
                 {{-- TV in a frame --}}
                 <div class="relative" data-reveal style="--d: 120ms">
-                    <div aria-hidden="true" class="absolute inset-x-[8%] top-[12%] bottom-[18%] rounded-full bg-brand/50 blur-3xl"></div>
+                    <div aria-hidden="true" class="site-orb absolute -inset-x-[6%] top-0 bottom-[8%]" style="--c: rgb(255 211 0 / .45)"></div>
                     <div class="relative rounded-[14px] p-[1.1%] bg-[linear-gradient(145deg,#4a4a4d,#141414_30%,#2a2a2c_70%,#3d3d40)] shadow-[0_50px_90px_-35px_rgb(0_0_0/.6),inset_0_0_0_1px_rgb(255_255_255/.1)]">
                         <div class="relative overflow-hidden rounded-[8px] bg-black">
                             <img src="{{ asset('brand/screens/tv.jpg') }}" alt="" loading="lazy" decoding="async" class="w-full block">
@@ -250,7 +250,7 @@
 
         {{-- Pricing --}}
         <section id="pricing" class="py-20 sm:py-28 bg-ink text-paper scroll-mt-16 relative overflow-hidden">
-            <div aria-hidden="true" class="absolute -top-40 left-1/2 -translate-x-1/2 size-[40rem] rounded-full bg-brand/20 blur-3xl"></div>
+            <div aria-hidden="true" class="site-orb absolute -top-56 left-1/2 -translate-x-1/2 size-[50rem]" style="--c: rgb(255 211 0 / .2)"></div>
             <div class="relative mx-auto max-w-6xl px-4 sm:px-6">
                 <div class="text-center max-w-2xl mx-auto" data-reveal>
                     <p class="site-kicker site-kicker-dark">{{ __('site.pricing_kicker') }}</p>
@@ -328,7 +328,7 @@
     </div>
 
     <footer class="relative bg-ink text-paper overflow-hidden">
-        <div aria-hidden="true" class="absolute -bottom-40 left-1/2 -translate-x-1/2 size-[36rem] rounded-full bg-brand/10 blur-3xl"></div>
+        <div aria-hidden="true" class="site-orb absolute -bottom-56 left-1/2 -translate-x-1/2 size-[46rem]" style="--c: rgb(255 211 0 / .1)"></div>
         <div class="relative mx-auto max-w-6xl px-4 sm:px-6 pt-16 pb-8">
             {{-- Closing call to action --}}
             <div class="relative rounded-[2rem] bg-brand text-ink p-7 sm:p-10 overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-6" data-reveal data-spot>
@@ -396,23 +396,32 @@
 
             // Reading progress bar.
             const bar = document.getElementById('site-progress');
+            let ticking = false;
             const progress = () => {
+                ticking = false;
                 const max = document.documentElement.scrollHeight - innerHeight;
                 bar.style.transform = `scaleX(${max > 0 ? scrollY / max : 0})`;
             };
-            addEventListener('scroll', progress, { passive: true });
+            addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(progress); } }, { passive: true });
             progress();
 
-            if (reduce) return;
+            // Pointer effects only with a mouse: on phones a finger drag is a scroll,
+            // and restyling on every touch move made scrolling stutter.
+            if (reduce || !fine) return;
 
-            // Cursor spotlight on cards and the hero.
-            document.querySelectorAll('[data-spot]').forEach((el) => el.addEventListener('pointermove', (e) => {
-                const r = el.getBoundingClientRect();
-                el.style.setProperty('--mx', `${e.clientX - r.left}px`);
-                el.style.setProperty('--my', `${e.clientY - r.top}px`);
-            }));
-
-            if (!fine) return;
+            // Cursor spotlight on cards and the hero (one update per frame).
+            document.querySelectorAll('[data-spot]').forEach((el) => {
+                let raf = 0;
+                el.addEventListener('pointermove', (e) => {
+                    if (raf) return;
+                    raf = requestAnimationFrame(() => {
+                        raf = 0;
+                        const r = el.getBoundingClientRect();
+                        el.style.setProperty('--mx', `${e.clientX - r.left}px`);
+                        el.style.setProperty('--my', `${e.clientY - r.top}px`);
+                    });
+                });
+            });
 
             // 3D tilt that follows the pointer.
             document.querySelectorAll('[data-tilt]').forEach((el) => {

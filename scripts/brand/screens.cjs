@@ -31,11 +31,12 @@ async function login(ctx, phone, pin) {
 (async () => {
   require('fs').mkdirSync(OUT, { recursive: true });
   const b = await chromium.launch();
-  const phone = { ...devices['iPhone 13'], viewport: { width: SCREEN_W, height: captureHeight() } };
+  // 2× is plenty for the site (phones show ~230 px wide); keeps the files small.
+  const phone = { ...devices['iPhone 13'], deviceScaleFactor: 2, viewport: { width: SCREEN_W, height: captureHeight() } };
 
   const member = await login(await b.newContext(phone), process.env.MEMBER || '01811000008', process.env.MEMBER_PIN || '5831');
   await member.goto(BASE + '/home'); await member.waitForTimeout(1800); await clean(member);
-  await member.screenshot({ path: OUT + '/home.jpg', type: 'jpeg', quality: 82 });
+  await member.screenshot({ path: OUT + '/home.jpg', type: 'jpeg', quality: 76 });
 
   const admin = await login(await b.newContext(phone), process.env.ADMIN || '01711000001', process.env.ADMIN_PIN || '482915');
   await admin.goto(BASE + '/admin/console'); await admin.waitForTimeout(1800); await clean(admin);
@@ -45,9 +46,9 @@ async function login(ctx, phone, pin) {
     if (el) window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - head - 10);
   });
   await admin.waitForTimeout(600);
-  await admin.screenshot({ path: OUT + '/console.jpg', type: 'jpeg', quality: 82 });
+  await admin.screenshot({ path: OUT + '/console.jpg', type: 'jpeg', quality: 76 });
 
-  const tv = await (await b.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1.5 })).newPage();
+  const tv = await (await b.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 })).newPage();
   await tv.goto(BASE + '/tv'); await tv.waitForTimeout(2500);
   await tv.screenshot({ path: OUT + '/tv.jpg', type: 'jpeg', quality: 80 });
 
