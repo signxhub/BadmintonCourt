@@ -5,6 +5,7 @@ namespace App\Livewire\Site;
 use App\Models\Order;
 use App\Rules\BdPhone;
 use App\Support\EmvQr;
+use App\Support\MetaPixel;
 use App\Support\Phone;
 use App\Support\Tenancy;
 use Illuminate\Support\Facades\RateLimiter;
@@ -89,6 +90,7 @@ class OrderForm extends Component
         $this->method = $this->method ?: (self::methods()[0] ?? '');
         $this->step = 2;
         $this->toTop();
+        $this->pixel('InitiateCheckout', $this->chosenPlan());
     }
 
     public function back(): void
@@ -165,7 +167,7 @@ class OrderForm extends Component
         }
         RateLimiter::hit($key, 3600);
 
-        Order::query()->create([
+        $order = Order::query()->create([
             'club_name' => trim($this->club_name), 'area' => trim($this->area) ?: null, 'contact_name' => trim($this->contact_name),
             'phone' => Phone::normalize($this->phone), 'email' => trim($this->email) ?: null, 'slug' => $this->slug ?: null,
             'message' => trim($this->message) ?: null, 'plan' => $plan['key'], 'amount' => $plan['price'], 'months' => (int) ($plan['months'] ?? 1), 'days' => (int) ($plan['days'] ?? 0) ?: null,
@@ -175,6 +177,26 @@ class OrderForm extends Component
         $this->sent = true;
         $this->toTop();
         $this->dispatch('celebrate');
+        // Browser and server send the same event ID: Meta counts the order once.
+        $this->pixel('Purchase', $plan, 'order-'.$order->id);
+        MetaPixel::server('Purchase', 'order-'.$order->id, $this->pixelData($plan),
+            ['phone' => $order->phone, 'email' => $order->email, 'name' => $order->contact_name]);
+    }
+
+    /** A Meta Pixel event in the visitor's browser (no-op when the pixel is off). */
+    private function pixel(string $event, ?array $plan, ?string $id = null): void
+    {
+        if (MetaPixel::id() && $plan) {
+            $this->dispatch('meta-pixel', name: $event, data: $this->pixelData($plan), id: $id);
+        }
+    }
+
+    private function pixelData(array $plan): array
+    {
+        return [
+            'value' => (float) $plan['price'], 'currency' => 'BDT', 'content_type' => 'product',
+            'content_ids' => [(string) $plan['key']], 'content_name' => (string) $plan['name'], 'num_items' => 1,
+        ];
     }
 
     public function render()

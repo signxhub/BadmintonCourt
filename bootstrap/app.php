@@ -29,6 +29,8 @@ $app = Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(SecurityHeaders::class);
+        // Set by the Meta Pixel script, read for the Conversions API – not ours to encrypt.
+        $middleware->encryptCookies(except: ['_fbp', '_fbc']);
         $middleware->append(DemoLock::class);
         $middleware->web(append: [EnsureLicensed::class]);
         $middleware->alias([

@@ -4,8 +4,8 @@ Soundtrack for the Facebook video: Bangla voiceover + sound effects + background
     python3 scripts/brand/fb-video/audio.py        →  build/audio.wav  (44.1 kHz stereo)
 
 Music and effects are synthesised here (numpy only), so there is nothing to license.
-The voice lines are voice/vo1.wav … vo8.wav (made by voice.py, or replace them with a
-recorded voice – same file names). Times below follow the timeline in index.html.
+The voiceover is optional: put your recorded lines in voice/vo1.wav … vo8.wav (script and
+times in voiceover.md) and they are mixed in. Times below follow the timeline in index.html.
 """
 import os, numpy as np, soundfile as sf
 
@@ -16,7 +16,9 @@ rng = np.random.default_rng(7)
 mix = {k: np.zeros((N, 2), np.float32) for k in ('music', 'fx', 'voice')}
 
 CUTS = [3.5, 7, 11, 15, 18.5, 22, 25]                     # scene changes (wipes)
-VOICE = [0.30, 3.60, 7.45, 11.45, 15.45, 18.95, 22.40, 25.40]
+# Voiceover slots: (start, latest end). Record your own lines as voice/vo1.wav … vo8.wav
+# (see voiceover.md); without them the video gets music and effects only.
+VOICE = [(0.3, 3.2), (3.6, 6.9), (7.4, 10.8), (11.4, 14.8), (15.4, 18.3), (18.9, 21.8), (22.4, 25.0), (25.4, 29.0)]
 
 def t_(d): return np.arange(int(SR * d)) / SR
 def put(bus, x, at, gain=1.0, pan=0.0):
@@ -124,17 +126,18 @@ for at in (26.6, 27.35, 28.1): put('fx', thump(), at, .2)
 
 # ── Voice ─────────────────────────────────────────────────────────────────
 duck = np.ones(N, np.float32)
-for i, at in enumerate(VOICE, 1):
+for i, (at, end) in enumerate(VOICE, 1):
+    duck[int((at - .15) * SR):int((end + .1) * SR)] = .42                 # music steps back in every voice slot
     f = os.path.join(HERE, 'voice', f'vo{i}.wav')
-    if not os.path.exists(f): print('missing', f); continue
+    if not os.path.exists(f): print(f'voice/vo{i}.wav not found – slot {at}–{end}s left empty'); continue
     x, sr = sf.read(f, dtype='float32')
     if x.ndim > 1: x = x.mean(1)
     x = np.interp(np.arange(int(len(x) * SR / sr)) * sr / SR, np.arange(len(x)), x).astype(np.float32)
+    idx = np.where(np.abs(x) > .02)[0]                                    # trim silence at both ends
+    if len(idx): x = x[max(0, idx[0] - 800): idx[-1] + 4000]
     x *= .16 / (np.sqrt(np.mean(x[np.abs(x) > .02] ** 2)) + 1e-9)        # same loudness for every line
     put('voice', np.tanh(x * 1.4) / 1.4 * 1.5, at)
-    a, b = int((at - .15) * SR), min(N, int((at + len(x) / SR + .2) * SR))
-    duck[max(0, a):b] = .42                                               # music steps back under the voice
-    if at + len(x) / SR > (CUTS + [DUR])[i - 1] + .25: print(f'vo{i} runs past its scene')
+    if at + len(x) / SR > end: print(f'vo{i} is {len(x) / SR:.1f}s – longer than its slot ({end - at:.1f}s)')
 k = int(.12 * SR); duck = np.convolve(duck, np.hanning(k) / np.hanning(k).sum(), 'same')
 
 out = mix['music'] * duck[:, None] * .62 + mix['fx'] * (.6 + .4 * duck[:, None]) + mix['voice']
