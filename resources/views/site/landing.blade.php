@@ -340,13 +340,14 @@
          x-init="new IntersectionObserver(([e]) => show = ! e.isIntersecting, { threshold: .15 }).observe(document.getElementById('order')); watch()"
          x-show="show" x-transition.opacity.scale.90
          class="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-40 flex items-center gap-2">
+        {{-- Secondary: quieter than the order button --}}
+        <button type="button" @click="next()" x-show="more" x-transition.opacity.scale.90
+                class="btn h-11! px-4! text-sm font-semibold whitespace-nowrap bg-paper/95 text-ink ring-1 ring-ink/10 shadow-[0_10px_28px_-12px_rgb(0_0_0/.35)] hover:bg-paper group">
+            {{ __('site.sticky_more') }} <x-lucide-chevrons-down class="size-4 text-ink-40 transition group-hover:translate-y-0.5 group-hover:text-ink" />
+        </button>
         <a href="#order" class="btn-primary h-14! px-6! sm:px-7! text-base whitespace-nowrap shadow-[0_15px_40px_-10px_rgb(0_0_0/.45)] ring-4 ring-paper/80 site-nudge">
             <x-lucide-shopping-bag class="size-5" /> {{ __('site.sticky_order') }}
         </a>
-        <button type="button" @click="next()" x-show="more" x-transition.opacity.scale.90
-                class="btn h-14! px-5! text-base whitespace-nowrap bg-ink text-paper ring-4 ring-paper/80 shadow-[0_15px_40px_-10px_rgb(0_0_0/.45)] hover:bg-ink/90 group">
-            {{ __('site.sticky_more') }} <x-lucide-chevrons-down class="size-5 text-brand transition group-hover:translate-y-0.5" />
-        </button>
     </div>
 
     <footer class="relative bg-ink text-paper overflow-hidden">
