@@ -137,8 +137,8 @@
         <div class="card space-y-4 animate-fade-up">
             <h2 class="font-bold flex items-center gap-2"><x-lucide-smartphone class="size-5" /> {{ __('wallet.pay_numbers') }}</h2>
             <div class="grid sm:grid-cols-2 gap-4">
-                <div><label class="label">{{ __('wallet.method_bkash') }}</label><input wire:model="pay_bkash" class="input num"></div>
-                <div><label class="label">{{ __('wallet.method_nagad') }}</label><input wire:model="pay_nagad" class="input num"></div>
+                <div><label class="label">{{ __('wallet.method_bkash') }}</label><input type="tel" inputmode="numeric" maxlength="11" data-phone wire:model="pay_bkash" class="input num"></div>
+                <div><label class="label">{{ __('wallet.method_nagad') }}</label><input type="tel" inputmode="numeric" maxlength="11" data-phone wire:model="pay_nagad" class="input num"></div>
             </div>
 
             {{-- Bangla QR: the browser reads the uploaded image; only the QR text is stored --}}

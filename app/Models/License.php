@@ -11,7 +11,7 @@ class License extends Model
 
     protected $hidden = ['secret'];
 
-    protected $casts = ['expires_at' => 'date', 'last_seen_at' => 'datetime', 'monthly_fee' => 'decimal:2'];
+    protected $casts = ['expires_at' => 'date', 'last_seen_at' => 'datetime', 'monthly_fee' => 'decimal:2', 'plan_price' => 'decimal:2', 'period_from' => 'date'];
 
     public function payments(): HasMany
     {

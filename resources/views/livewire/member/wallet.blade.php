@@ -106,7 +106,7 @@
                 </div>
                 <div>
                     <label class="label">{{ __('wallet.sender_number') }}</label>
-                    <input wire:model="sender" type="tel" inputmode="numeric" class="input num">
+                    <input type="tel" inputmode="numeric" maxlength="11" data-phone wire:model="sender" class="input num">
                 </div>
                 <div>
                     <label class="label">{{ __('wallet.receipt') }}</label>

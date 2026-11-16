@@ -1,5 +1,37 @@
+/**
+ * Phone numbers: Bangla or English digits, pasted with "+880 14 0399 0606" and
+ * the like – always become 11 English digits (01403990606). Runs before
+ * Livewire reads the field (capture phase), so the server gets the clean value.
+ */
+export function cleanPhone(value) {
+    let d = String(value).replace(/[০-৯]/g, (c) => '০১২৩৪৫৬৭৮৯'.indexOf(c)).replace(/\D+/g, '')
+    if (d.startsWith('880')) d = d.slice(2)
+    else if (d.startsWith('88') && d.length > 11) d = d.slice(2)
+    return d.slice(0, 11)
+}
+
+/** Folder links: lower case, no spaces (they become "-"), only a–z, 0–9 and "-". */
+export function cleanSlug(value) {
+    return String(value).toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '').replace(/-{2,}/g, '-')
+}
+
+function cleanField(el) {
+    const clean = el.matches('[data-phone]') ? cleanPhone : el.matches('[data-slug]') ? cleanSlug : null
+    if (!clean) return
+    const next = clean(el.value)
+    if (next !== el.value) el.value = next
+}
+
 /** Small UI effects: button ripples and celebration confetti. */
 export function registerFx() {
+    document.addEventListener('input', (e) => e.target instanceof HTMLInputElement && cleanField(e.target), true);
+    document.addEventListener('paste', (e) => {
+        const el = e.target;
+        if (!(el instanceof HTMLInputElement) || !el.matches('[data-phone]')) return;
+        e.preventDefault();
+        el.value = cleanPhone((e.clipboardData || window.clipboardData).getData('text'));
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+    }, true);
     // Ripple on every button-like element.
     document.addEventListener('pointerdown', (e) => {
         const el = e.target.closest('.btn-primary, .btn-dark, .btn-outline, .btn-ghost, .chip, [data-ripple]');

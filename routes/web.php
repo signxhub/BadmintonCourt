@@ -22,6 +22,11 @@ Route::get('/', function () {
     return redirect()->route(auth()->check() ? 'home' : 'login');
 })->name('root');
 Route::get('/manifest.webmanifest', ManifestController::class)->name('manifest');
+// The service worker of a club folder (/clubone/sw.js); the site root serves public/sw.js directly.
+Route::get('/sw.js', fn () => response()->file(public_path('sw.js'), [
+    'Content-Type' => 'application/javascript; charset=utf-8',
+    'Cache-Control' => 'no-cache',
+]))->name('sw');
 
 // Shown by rented copies whose subscription has ended.
 Route::match(['get', 'post'], '/subscription', function (LicenseClient $license) {
@@ -101,6 +106,7 @@ Route::middleware(['club', 'auth', 'active'])->group(function () {
             Route::get('/settings', Livewire\Admin\Settings::class)->middleware('pin.confirm')->name('settings');
             Route::get('/texts', Livewire\Admin\Texts::class)->name('texts');
             Route::get('/audit', Livewire\Admin\AuditLog::class)->name('audit');
+            Route::get('/subscription', Livewire\Admin\Subscription::class)->name('subscription');
         });
     });
 });

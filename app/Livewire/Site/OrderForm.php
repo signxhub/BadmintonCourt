@@ -3,6 +3,7 @@
 namespace App\Livewire\Site;
 
 use App\Models\Order;
+use App\Rules\BdPhone;
 use App\Support\EmvQr;
 use App\Support\Phone;
 use App\Support\Tenancy;
@@ -101,7 +102,7 @@ class OrderForm extends Component
             'club_name' => 'required|string|min:2|max:150',
             'area' => 'nullable|string|max:190',
             'contact_name' => 'required|string|min:2|max:120',
-            'phone' => 'required|string|max:20',
+            'phone' => ['required', new BdPhone],
             'email' => 'nullable|email|max:190',
             'slug' => ['nullable', 'regex:/^[a-z][a-z0-9-]{2,29}$/'],
             'plan' => 'nullable|string|max:40',
@@ -131,7 +132,7 @@ class OrderForm extends Component
             $this->validate([
                 'method' => ['required', 'in:'.implode(',', $methods)],
                 'trx_id' => ['required', 'string', 'min:4', 'max:60'],
-                'sender' => ['nullable', 'string', 'max:20'],
+                'sender' => ['nullable', new BdPhone],
             ], [], ['trx_id' => __('wallet.trx_id')]);
             if (Order::query()->where('method', $this->method)->where('trx_id', strtoupper(trim($this->trx_id)))->exists()) {
                 $this->addError('trx_id', __('site.trx_used'));
@@ -155,7 +156,7 @@ class OrderForm extends Component
         Order::query()->create([
             'club_name' => trim($this->club_name), 'area' => trim($this->area) ?: null, 'contact_name' => trim($this->contact_name),
             'phone' => Phone::normalize($this->phone), 'email' => trim($this->email) ?: null, 'slug' => $this->slug ?: null,
-            'message' => trim($this->message) ?: null, 'plan' => $plan['key'], 'amount' => $plan['price'], 'months' => (int) ($plan['months'] ?? 1),
+            'message' => trim($this->message) ?: null, 'plan' => $plan['key'], 'amount' => $plan['price'], 'months' => (int) ($plan['months'] ?? 1), 'days' => (int) ($plan['days'] ?? 0) ?: null,
             'method' => $methods ? $this->method : null, 'trx_id' => $methods ? strtoupper(trim($this->trx_id)) : null,
             'sender' => trim($this->sender) ?: null, 'status' => 'pending', 'ip' => request()->ip(),
         ]);

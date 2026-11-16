@@ -165,4 +165,9 @@ class ClubFoldersTest extends TestCase
         Livewire::test(Licenses::class)->set('slug', 'admin')->set('club_name', 'x')->set('monthly_fee', '1')
             ->set('admin_name', 'ab')->set('admin_phone', '01800000003')->call('create')->assertHasErrors('slug');
     }
+
+    public function test_a_club_folder_serves_its_service_worker(): void
+    {
+        $this->get('/sw.js')->assertOk()->assertHeader('Content-Type', 'application/javascript; charset=utf-8');
+    }
 }

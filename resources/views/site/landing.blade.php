@@ -7,7 +7,8 @@
     $plans = (array) setting('site.plans', []);
     $demo = (string) setting('site.demo_url', '/demo');
     $demoUrl = str_starts_with($demo, 'http') ? $demo : url($demo);
-    $wa = preg_replace('/\D/', '', (string) setting('site.whatsapp'));
+    $wa = \App\Support\Phone::normalize((string) setting('site.whatsapp'));
+    $wa = $wa ? (str_starts_with($wa, '01') ? '88'.$wa : $wa) : '';   // wa.me needs the country code
     $features = [
         ['list-ordered', 'f1'], ['radio', 'f2'], ['tv', 'f3'], ['wallet', 'f4'],
         ['trophy', 'f5'], ['swords', 'f6'], ['chart-column', 'f7'], ['shield-check', 'f8'],
@@ -284,7 +285,7 @@
                     <h2 class="mt-3 text-[clamp(1.8rem,4vw,2.8rem)] font-extrabold tracking-tight">{{ __('site.faq_title') }}</h2>
                 </div>
                 <div class="mt-10 space-y-3" x-data="{ open: 1 }">
-                    @foreach ([1, 2, 3, 4, 5] as $n)
+                    @foreach ([1, 2, 3, 4, 5, 6] as $n)
                         <div class="rounded-2xl ring-1 ring-ink-10 overflow-hidden transition" :class="open === {{ $n }} && 'ring-ink! bg-ink-3'" data-reveal style="--d: {{ $n * 50 }}ms">
                             <button @click="open = open === {{ $n }} ? 0 : {{ $n }}" class="w-full flex items-center justify-between gap-4 px-5 py-4 text-left font-bold">
                                 {{ __('site.q'.$n) }}

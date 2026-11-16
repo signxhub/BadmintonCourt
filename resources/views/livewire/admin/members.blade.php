@@ -87,7 +87,7 @@
                 </div>
                 <div>
                     <label class="label">{{ __('ui.phone') }}</label>
-                    <input wire:model="newPhone" type="tel" inputmode="numeric" class="input num" placeholder="01XXXXXXXXX">
+                    <input type="tel" inputmode="numeric" maxlength="11" data-phone wire:model="newPhone" class="input num" placeholder="01XXXXXXXXX">
                     @error('newPhone') <p class="field-error">{{ $message }}</p> @enderror
                 </div>
                 @if (auth()->user()->isAdmin())

@@ -15,7 +15,7 @@
                 <label class="label" for="phone">{{ __('ui.phone') }}</label>
                 <div class="relative">
                     <x-lucide-smartphone class="absolute left-4 top-1/2 -translate-y-1/2 size-5 text-ink-40" />
-                    <input id="phone" type="tel" inputmode="numeric" autocomplete="tel" autofocus wire:model="phone"
+                    <input type="tel" inputmode="numeric" maxlength="11" data-phone id="phone" autocomplete="tel" autofocus wire:model="phone"
                            placeholder="{{ __('ui.phone_placeholder') }}" class="input pl-12 text-lg tracking-wide num">
                 </div>
                 @error('phone') <p class="field-error"><x-lucide-circle-alert class="size-4" />{{ $message }}</p> @enderror

@@ -387,7 +387,7 @@
             <p class="text-sm text-ink-60">{{ __('ui.add_by_phone_help') }}</p>
             <div>
                 <label class="label">{{ __('ui.phone') }}</label>
-                <input wire:model="guestPhone" type="tel" inputmode="numeric" class="input num" placeholder="{{ __('ui.phone_placeholder') }}">
+                <input type="tel" inputmode="numeric" maxlength="11" data-phone wire:model="guestPhone" class="input num" placeholder="{{ __('ui.phone_placeholder') }}">
                 @error('guestPhone') <p class="field-error">{{ $message }}</p> @enderror
             </div>
             <div>

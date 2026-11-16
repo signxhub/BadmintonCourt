@@ -33,6 +33,7 @@
                 ['admin.texts', 'languages', 'ui.nav_texts', $user->isAdmin(), 0],
                 ['admin.settings', 'settings', 'ui.nav_settings', $user->isAdmin(), 0],
                 ['admin.audit', 'history', 'ui.nav_audit', $user->isAdmin(), 0],
+                ['admin.subscription', 'crown', 'ui.nav_subscription', $user->isAdmin() && \App\Support\Tenancy::current() && ! (\App\Support\Tenancy::entry(\App\Support\Tenancy::current())['legacy'] ?? false), 0],
             ]],
         ];
     @endphp

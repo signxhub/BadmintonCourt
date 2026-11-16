@@ -5,6 +5,7 @@ namespace App\Livewire\Admin;
 use App\Actions\Members\ManageMember;
 use App\Enums\UserStatus;
 use App\Models\User;
+use App\Rules\BdPhone;
 use App\Support\Phone;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
@@ -70,7 +71,7 @@ class Members extends Component
 
     public function addMember(ManageMember $action): void
     {
-        $this->validate(['newName' => ['required', 'string', 'min:2', 'max:120'], 'newPhone' => ['required', 'string', 'max:20']]);
+        $this->validate(['newName' => ['required', 'string', 'min:2', 'max:120'], 'newPhone' => ['required', new BdPhone]]);
         try {
             [$user, $pin] = $action->addMember($this->newName, $this->newPhone, auth()->user()->isAdmin() ? $this->newRole : 'member', auth()->user());
         } catch (ValidationException $e) {

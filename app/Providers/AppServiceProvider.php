@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Http\Middleware\RequirePinConfirmation;
 use App\Models\User;
 use App\Support\DemoGuard;
+use App\Support\InputNormalizer;
 use App\Support\Settings;
 use App\Support\Translation\OverridableLoader;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -41,6 +42,8 @@ class AppServiceProvider extends ServiceProvider
         Livewire::addPersistentMiddleware([RequirePinConfirmation::class]);
         // Demo club: only the court console saves anything.
         DemoGuard::register();
+        // Phone numbers: always 11 English digits; folder links: no spaces.
+        InputNormalizer::register();
 
         View::composer('*', function ($view) {
             static $shared = null;
