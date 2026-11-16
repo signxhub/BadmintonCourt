@@ -317,14 +317,36 @@
         </section>
     </main>
 
-    {{-- Sticky "order" button: reach the order form from anywhere (hidden while the form is on screen) --}}
-    <div x-data="{ show: true }"
-         x-init="const io = new IntersectionObserver(([e]) => show = ! e.isIntersecting, { threshold: .15 }); io.observe(document.getElementById('order'))"
+    {{-- Floating buttons: "order" reaches the form from anywhere (hidden while the form is on
+         screen); "learn more" steps to the next section on every tap (hidden from the order
+         section on, i.e. there and in the footer). --}}
+    <div x-data="{
+            show: true, more: true,
+            steps() { return [...document.querySelectorAll('main > section')] },
+            next() {
+                const head = 72;
+                const y = window.scrollY + head + 8;
+                const s = this.steps().find((el) => el.getBoundingClientRect().top + window.scrollY > y);
+                if (s) window.scrollTo({ top: s.getBoundingClientRect().top + window.scrollY - head, behavior: 'smooth' });
+            },
+            watch() {
+                const order = document.getElementById('order');
+                let ticking = false;
+                const check = () => { ticking = false; this.more = order.getBoundingClientRect().top > window.innerHeight * .8; };
+                addEventListener('scroll', () => { if (! ticking) { ticking = true; requestAnimationFrame(check); } }, { passive: true });
+                check();
+            },
+         }"
+         x-init="new IntersectionObserver(([e]) => show = ! e.isIntersecting, { threshold: .15 }).observe(document.getElementById('order')); watch()"
          x-show="show" x-transition.opacity.scale.90
-         class="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-40">
-        <a href="#order" class="btn-primary h-14! px-7! text-base shadow-[0_15px_40px_-10px_rgb(0_0_0/.45)] ring-4 ring-paper/80 site-nudge">
+         class="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-40 flex items-center gap-2">
+        <a href="#order" class="btn-primary h-14! px-6! sm:px-7! text-base whitespace-nowrap shadow-[0_15px_40px_-10px_rgb(0_0_0/.45)] ring-4 ring-paper/80 site-nudge">
             <x-lucide-shopping-bag class="size-5" /> {{ __('site.sticky_order') }}
         </a>
+        <button type="button" @click="next()" x-show="more" x-transition.opacity.scale.90
+                class="btn h-14! px-5! text-base whitespace-nowrap bg-ink text-paper ring-4 ring-paper/80 shadow-[0_15px_40px_-10px_rgb(0_0_0/.45)] hover:bg-ink/90 group">
+            {{ __('site.sticky_more') }} <x-lucide-chevrons-down class="size-5 text-brand transition group-hover:translate-y-0.5" />
+        </button>
     </div>
 
     <footer class="relative bg-ink text-paper overflow-hidden">
