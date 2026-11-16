@@ -488,7 +488,8 @@ input[type='datetime-local']::-webkit-calendar-picker-indicator { margin-left: a
     background: radial-gradient(420px circle at var(--mx) var(--my), rgb(255 255 255 / .55), transparent 60%);
 }
 [data-spot]:hover > .site-spot, .site-hero:hover > .site-spot { opacity: 1; }
-.site-hero > .site-spot { background: radial-gradient(520px circle at var(--mx) var(--my), rgb(255 211 0 / .35), transparent 65%); }
+.site-hero > .site-spot { background: radial-gradient(520px circle at var(--mx) var(--my), rgb(255 211 0 / .14), transparent 65%); }
+.site-grid-dark { background-image: linear-gradient(rgb(255 255 255 / .05) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / .05) 1px, transparent 1px); }
 .bg-ink > .site-spot, .bg-ink\! > .site-spot { background: radial-gradient(360px circle at var(--mx) var(--my), rgb(255 211 0 / .18), transparent 60%); }
 .site-drift { animation: site-drift 14s ease-in-out infinite; }
 @keyframes site-drift { 0%, 100% { translate: 0 0; } 33% { translate: 18px -22px; } 66% { translate: -14px 12px; } }
