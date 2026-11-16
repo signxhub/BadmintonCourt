@@ -33,8 +33,6 @@ class DemoClub
 
     public const ADMIN_PIN = '334455';
 
-    public const CLUB_NAME = 'শাটল সিটি';
-
     private const NAMES = ['তানভীর আহমেদ', 'সাকিব রহমান', 'নুসরাত জাহান', 'ফাহিম চৌধুরী', 'আরিফ হোসেন', 'মিতু আক্তার',
         'জুবায়ের ইসলাম', 'রুবেল মিয়া', 'সাদিয়া সুলতানা', 'ইমরান খান', 'রাফি হাসান', 'তাসনিম আরা'];
 
@@ -152,20 +150,19 @@ class DemoClub
         return $this->queue->ordered()->count();
     }
 
-    /** The demo has its own identity – not the ChapDe club's. */
+    /** The demo shows the product exactly as clubs get it: ChapDe branding, no custom logo. */
     private function brand(): void
     {
         $settings = app(Settings::class);
-        $logo = 'brand/demo-club-icon.svg';
-        if (! Storage::disk('public')->exists($logo)) {
-            Storage::disk('public')->put($logo, (string) file_get_contents(resource_path('demo/club-logo.svg')));
-        }
-        foreach (['brand.name' => self::CLUB_NAME, 'brand.name_bn' => self::CLUB_NAME, 'brand.tagline' => 'ব্যাডমিন্টন ক্লাব – ডেমো', 'brand.logo' => $logo] as $key => $value) {
+        foreach (['brand.name' => 'ChapDe', 'brand.name_bn' => 'চাপদে', 'brand.tagline' => config('chapde.defaults')['brand.tagline']] as $key => $value) {
             if (setting($key) !== $value) {
                 $settings->set($key, $value);
-                if ($key === 'brand.logo') {
-                    $settings->set('brand.logo_version', (int) setting('brand.logo_version', 1) + 1);
-                }
+            }
+        }
+        foreach (['brand.logo', 'brand.og_auto'] as $key) {
+            if ($path = setting($key)) {
+                Storage::disk('public')->delete($path);
+                $settings->set($key, null);
             }
         }
     }

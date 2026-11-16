@@ -38,7 +38,7 @@ class WalletService
             'method' => $method,
             'trx_id' => $trxId,
             'sender_number' => $sender,
-            'receipt_path' => $receipt ? ImageStore::store($receipt, 'receipts', 1600) : null,
+            'receipt_path' => $receipt ? ImageStore::store($receipt, 'receipts', 1600, 'local') : null,
             'status' => 'pending',
         ]);
         Audit::log('wallet.topup_requested', $req, ['amount' => $req->amount, 'method' => $method->value]);

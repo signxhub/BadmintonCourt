@@ -40,10 +40,27 @@ if (! function_exists('brand_name')) {
     {
         // HQ root: the product's own name; clubs: their own name.
         if (Tenancy::hq() && ! Tenancy::current()) {
-            return (string) setting('site.name', 'CourtPilot');
+            return (string) setting('site.name', 'চাপদে');
         }
 
         return (string) setting('brand.name', 'ChapDe');
+    }
+}
+
+if (! function_exists('back_url')) {
+    /**
+     * Where a back button may go: the previous page of this site – never a file
+     * (sw.js, manifest, images…), another site, or the page we are on.
+     */
+    function back_url(string $fallback = ''): string
+    {
+        $fallback = $fallback ?: route('home');
+        $prev = url()->previous($fallback);
+        $path = (string) parse_url($prev, PHP_URL_PATH);
+        $sameSite = parse_url($prev, PHP_URL_HOST) === request()->getHost();
+        $isFile = (bool) preg_match('/\.(js|json|webmanifest|xml|txt|png|jpe?g|svg|webp|ico|css|map)$/i', $path);
+
+        return $sameSite && ! $isFile && $prev !== url()->current() ? $prev : $fallback;
     }
 }
 
@@ -65,23 +82,23 @@ if (! function_exists('og_auto_sig')) {
 
 if (! function_exists('og_image_url')) {
     /**
-     * The link-preview image: the product's own on the HQ root; else an uploaded
-     * one; else the club's automatic one (its name and logo); ChapDe keeps its
-     * designed image; any other club waits for its automatic one with the product's.
+     * The link-preview image: the designed ChapDe one on the main site and every
+     * ChapDe-branded copy; else an uploaded one; else the club's automatic one
+     * (its own name and logo), and ChapDe's until that exists.
      */
     function og_image_url(): string
     {
         if (Tenancy::hq() && ! Tenancy::current()) {
-            return asset('brand/og-site.jpg').'?v=2';
+            return asset('brand/og.jpg').'?v=6';
         }
         if ($custom = setting('brand.og_image')) {
             return public_url($custom).'?v='.setting('brand.og_version', 1);
         }
-        if ($auto = setting('brand.og_auto')) {
-            return public_url($auto);
+        if (brand_name() === 'ChapDe' || ! setting('brand.og_auto')) {
+            return asset('brand/og.jpg').'?v=6';
         }
 
-        return brand_name() === 'ChapDe' ? asset('brand/og.jpg').'?v=5' : asset('brand/og-site.jpg').'?v=2';
+        return public_url((string) setting('brand.og_auto'));
     }
 }
 

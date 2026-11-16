@@ -50,7 +50,7 @@
                     @endforeach
                 </div>
                 @if ($method === 'bangla_qr' && $qr)
-                    <div class="rounded-3xl bg-ink-3 p-4 text-center" x-data="qrImage({ fileName: 'plan-{{ $pay }}.png', caption: @js(taka($pay)), sub: 'CourtPilot' })" x-init="draw(@js($qr))" wire:key="qr-{{ md5($qr) }}">
+                    <div class="rounded-3xl bg-ink-3 p-4 text-center" x-data="qrImage({ fileName: 'plan-{{ $pay }}.png', caption: @js(taka($pay)), sub: 'চাপদে' })" x-init="draw(@js($qr))" wire:key="qr-{{ md5($qr) }}">
                         <img :src="png" x-show="png" alt="Bangla QR" class="mx-auto w-52 rounded-2xl bg-paper ring-1 ring-ink-10">
                         <p class="text-xs text-ink-60 mt-2">{{ __('wallet.bangla_qr_scan') }}</p>
                         <button type="button" @click="save()" class="btn-dark btn-sm mt-2"><x-lucide-image-down class="size-4" /> {{ __('wallet.bangla_qr_save_image') }}</button>

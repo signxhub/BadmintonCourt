@@ -35,8 +35,8 @@ class DemoClubTest extends TestCase
         $admin = User::query()->where('phone', DemoClub::ADMIN_PHONE)->firstOrFail();
         $this->assertTrue(Hash::check(DemoClub::ADMIN_PIN, $admin->password));
         $this->assertTrue($admin->hasRole('admin'));
-        $this->assertSame(DemoClub::CLUB_NAME, brand_name());
-        $this->assertNotNull(brand_logo_url());
+        $this->assertSame('ChapDe', brand_name());
+        $this->assertNull(brand_logo_url());
         $live = GameMatch::query()->where('status', MatchStatus::InProgress)->sole();
         $this->assertGreaterThanOrEqual(5, GameMatch::query()->where('status', MatchStatus::Completed)->count());
         $this->assertMatchesRegularExpression('/12 members, \d+ finished matches, live match #\d+, [1-9]\d* waiting/', $first);

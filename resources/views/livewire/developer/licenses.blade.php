@@ -256,6 +256,24 @@
                     <button class="btn-dark w-full"><x-lucide-calendar-plus class="size-5" /> {{ __('developer.extend') }}</button>
                 </form>
 
+                {{-- Plan: lets older clubs upgrade later (pay the difference) --}}
+                <form wire:submit="savePlan" class="rounded-2xl ring-1 ring-ink-10 p-4 space-y-3">
+                    <p class="font-bold flex items-center gap-2"><x-lucide-crown class="size-5" /> {{ __('developer.club_plan') }}
+                        @if ($selected->plan)<span class="badge-yellow">{{ \App\Domain\Licensing\Plans::find($selected->plan)['name'] ?? $selected->plan }}</span>@else<span class="badge-muted">{{ __('developer.club_plan_none') }}</span>@endif
+                    </p>
+                    <div class="grid sm:grid-cols-2 gap-2">
+                        <select wire:model.live="clubPlan" class="input">
+                            <option value="">{{ __('developer.club_plan_pick') }}</option>
+                            @foreach (\App\Domain\Licensing\Plans::all() as $p)<option value="{{ $p['key'] }}">{{ $p['name'] }} · {{ taka($p['price']) }}</option>@endforeach
+                        </select>
+                        <input wire:model="clubPlanFrom" type="date" class="input num" title="{{ __('developer.club_plan_from') }}">
+                    </div>
+                    @error('clubPlan') <p class="field-error">{{ $message }}</p> @enderror
+                    @error('clubPlanFrom') <p class="field-error">{{ $message }}</p> @enderror
+                    <p class="text-xs text-ink-60">{{ __('developer.club_plan_help') }}</p>
+                    <button class="btn-outline btn-sm w-full sm:w-auto"><x-lucide-check class="size-4" /> {{ __('developer.club_plan_save') }}</button>
+                </form>
+
                 @if ($selected->slug)
                     {{-- Club hosted in a folder of this site --}}
                     <div class="rounded-2xl bg-ink text-paper p-4 space-y-3">

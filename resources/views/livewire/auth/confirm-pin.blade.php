@@ -1,6 +1,6 @@
 <div class="animate-fade-up">
     <div class="flex items-center justify-between mb-8 md:mb-6">
-        <a href="{{ url()->previous() !== url()->current() ? url()->previous() : route('home') }}" class="btn-icon -ml-2"><x-lucide-arrow-left class="size-5" /></a>
+        <a href="{{ back_url() }}" class="btn-icon -ml-2"><x-lucide-arrow-left class="size-5" /></a>
         <x-brand size="sm" on-yellow />
     </div>
     <span class="grid place-items-center size-16 md:size-12 rounded-3xl md:rounded-2xl bg-ink text-brand mb-6 md:mb-4 animate-pop"><x-lucide-shield-check class="size-8 md:size-6" /></span>
