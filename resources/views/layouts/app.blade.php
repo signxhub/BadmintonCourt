@@ -5,6 +5,7 @@
     <x-splash />
     <x-toasts />
     <x-demo-banner />
+    <x-og-autogen />
     @php $user = auth()->user(); @endphp
 
     <header class="sticky top-0 z-40 bg-paper/85 backdrop-blur-xl border-b border-ink-5 pt-[env(safe-area-inset-top)]">

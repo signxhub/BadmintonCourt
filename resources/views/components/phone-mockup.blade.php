@@ -5,13 +5,14 @@
     status bar.
 --}}
 @props(['src', 'alt' => '', 'time' => '9:41'])
-<div {{ $attributes->class('phone-mock aspect-[390/844]') }}>
+<div {{ $attributes->class('phone-mock') }}>
+    {{-- The screen keeps the iPhone's 390×844 shape so the screenshot is never cropped at the sides. --}}
     <span aria-hidden="true" class="phone-mock-btn left-[-1.2%] top-[17%] h-[4%]"></span>
     <span aria-hidden="true" class="phone-mock-btn left-[-1.2%] top-[24%] h-[7.5%]"></span>
     <span aria-hidden="true" class="phone-mock-btn left-[-1.2%] top-[33%] h-[7.5%]"></span>
     <span aria-hidden="true" class="phone-mock-btn right-[-1.2%] top-[26%] h-[11%]"></span>
     <div class="phone-mock-body">
-        <div class="relative size-full overflow-hidden rounded-[12.5%/5.8%] bg-paper flex flex-col" style="container-type: inline-size">
+        <div class="relative w-full aspect-[390/844] overflow-hidden rounded-[12.5%/5.8%] bg-paper flex flex-col" style="container-type: inline-size">
             <div class="relative h-[5.6%] shrink-0 flex items-center justify-between px-[8%] text-[4.1cqw] font-semibold text-ink">
                 <span class="text-[0.9em] tracking-tight">{{ $time }}</span>
                 <span class="flex items-center gap-[0.3em]">

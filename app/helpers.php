@@ -55,6 +55,36 @@ if (! function_exists('public_url')) {
     }
 }
 
+if (! function_exists('og_auto_sig')) {
+    /** What the automatic link-preview image depends on – it is redrawn when this changes. */
+    function og_auto_sig(): string
+    {
+        return md5(implode('|', ['og1', brand_name(), (string) setting('brand.logo'), (string) setting('brand.logo_version'), (string) setting('brand.tagline'), url('/')]));
+    }
+}
+
+if (! function_exists('og_image_url')) {
+    /**
+     * The link-preview image: the product's own on the HQ root; else an uploaded
+     * one; else the club's automatic one (its name and logo); ChapDe keeps its
+     * designed image; any other club waits for its automatic one with the product's.
+     */
+    function og_image_url(): string
+    {
+        if (Tenancy::hq() && ! Tenancy::current()) {
+            return asset('brand/og-site.jpg').'?v=2';
+        }
+        if ($custom = setting('brand.og_image')) {
+            return public_url($custom).'?v='.setting('brand.og_version', 1);
+        }
+        if ($auto = setting('brand.og_auto')) {
+            return public_url($auto);
+        }
+
+        return brand_name() === 'ChapDe' ? asset('brand/og.jpg').'?v=5' : asset('brand/og-site.jpg').'?v=2';
+    }
+}
+
 if (! function_exists('brand_logo_url')) {
     function brand_logo_url(): ?string
     {

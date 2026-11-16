@@ -35,6 +35,7 @@ async function shot(browser, phoneNo, pin, url, file, prep) {
   await p.waitForTimeout(1500);
   await p.goto(BASE + CLUB + url);
   await p.waitForTimeout(1800);
+  await p.evaluate(() => document.getElementById('demo-banner')?.remove()); // never in marketing shots
   if (prep) await prep(p);
   await p.screenshot({ path: path.join(TMP, file) });
   await ctx.close();
