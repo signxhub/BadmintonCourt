@@ -88,11 +88,22 @@ class OrderForm extends Component
         }
         $this->method = $this->method ?: (self::methods()[0] ?? '');
         $this->step = 2;
+        $this->toTop();
     }
 
     public function back(): void
     {
         $this->step = 1;
+        $this->toTop();
+    }
+
+    /**
+     * Each step has a different height (the details form is long, the payment step
+     * short): bring the form's top into view so the visitor isn't left in the footer.
+     */
+    private function toTop(): void
+    {
+        $this->dispatch('order-form-top');
     }
 
     private function validDetails(): bool
@@ -124,6 +135,7 @@ class OrderForm extends Component
         abort_if(Tenancy::current() !== null, 404);
         if (! $this->validDetails() || ! ($plan = $this->chosenPlan())) {
             $this->step = 1;
+            $this->toTop();
 
             return;
         }
@@ -161,6 +173,7 @@ class OrderForm extends Component
             'sender' => trim($this->sender) ?: null, 'status' => 'pending', 'ip' => request()->ip(),
         ]);
         $this->sent = true;
+        $this->toTop();
         $this->dispatch('celebrate');
     }
 

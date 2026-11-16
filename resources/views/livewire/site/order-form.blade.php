@@ -1,4 +1,10 @@
-<div>
+{{-- After a step change the form's height changes a lot: bring its card's top back
+     into view (below the floating header) when it is off screen. --}}
+<div x-data @order-form-top.window="$nextTick(() => requestAnimationFrame(() => {
+        const box = $el.parentElement;
+        const top = box.getBoundingClientRect().top;
+        if (top < 72 || top > innerHeight * .5) window.scrollTo({ top: top + scrollY - 88, behavior: 'smooth' });
+     }))">
     @if ($sent)
         <div class="text-center py-10 animate-pop">
             <span class="mx-auto grid place-items-center size-20 rounded-full bg-brand text-ink"><x-lucide-party-popper class="size-10" /></span>
