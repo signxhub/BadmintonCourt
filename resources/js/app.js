@@ -4,6 +4,7 @@ import liveBoard from './components/live-board';
 import tvBoard from './components/tv-board';
 import teamDrag from './components/team-drag';
 import { qrReader, qrImage } from './components/bangla-qr';
+import ogAuto from './components/og-auto';
 import { registerPush } from './push';
 import { registerFx, disableZoom } from './fx';
 import { registerPwa } from './pwa';
@@ -31,6 +32,7 @@ Alpine.data('tvBoard', tvBoard);
 Alpine.data('teamDrag', teamDrag);
 Alpine.data('qrReader', qrReader);
 Alpine.data('qrImage', qrImage);
+Alpine.data('ogAuto', ogAuto);
 registerPush(Alpine);
 
 // Count-up animation for numbers: <span x-data x-countup="1234">

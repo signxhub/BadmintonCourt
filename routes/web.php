@@ -2,6 +2,7 @@
 
 use App\Domain\Licensing\LicenseClient;
 use App\Domain\Match\LiveFeed;
+use App\Http\Controllers\AutoOgController;
 use App\Http\Controllers\LogoutController;
 use App\Http\Controllers\ManifestController;
 use App\Http\Controllers\PushSubscriptionController;
@@ -58,6 +59,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/logout', LogoutController::class)->name('logout');
     Route::get('/pin/change', Livewire\Auth\ChangePin::class)->name('pin.change');
     Route::post('/push/subscribe', PushSubscriptionController::class)->middleware('club')->name('push.subscribe');
+    Route::post('/og-auto', AutoOgController::class)->middleware(['club', 'throttle:6,1'])->name('og.auto');
     Route::get('/pin/confirm', Livewire\Auth\ConfirmPin::class)->name('pin.confirm');
     Route::get('/developer', Livewire\Developer\Licenses::class)->middleware(['hq', 'role:developer', 'pin.confirm'])->name('developer');
 });

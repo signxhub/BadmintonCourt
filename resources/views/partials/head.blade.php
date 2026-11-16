@@ -11,9 +11,7 @@
 @php
     $ogTitle = (isset($title) && $title ? $title.' · ' : '').$brandName;
     $ogDesc = $ogDescription ?? (setting('brand.tagline') ?: $brandName);
-    $ogImage = \App\Support\Tenancy::hq() && ! \App\Support\Tenancy::current()
-        ? asset('brand/og-site.jpg').'?v=1'
-        : (setting('brand.og_image') ? public_url(setting('brand.og_image')).'?v='.setting('brand.og_version', 1) : asset('brand/og.jpg').'?v=5');
+    $ogImage = og_image_url();
 @endphp
 <meta name="description" content="{{ $ogDesc }}">
 <meta property="og:type" content="website">

@@ -37,6 +37,9 @@ class DemoLock
 
     private function saves(Request $request): bool
     {
+        if ($request->isMethod('POST') && $request->is('og-auto')) {
+            return true;                                    // the club's automatic preview image
+        }
         $components = $request->isMethod('POST') && $request->hasHeader('X-Livewire') ? $request->input('components') : null;
         if (! is_array($components) || ! $components) {
             return false;

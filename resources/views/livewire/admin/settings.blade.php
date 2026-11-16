@@ -31,7 +31,7 @@
     <div class="card animate-fade-up">
         <h2 class="font-bold flex items-center gap-2 mb-1"><x-lucide-share-2 class="size-5" /> {{ __('ui.og_section') }}</h2>
         <p class="text-sm text-ink-60 mb-4">{{ __('ui.og_help') }}</p>
-        @php $og = setting('brand.og_image') ? public_url(setting('brand.og_image')).'?v='.setting('brand.og_version', 1) : asset('brand/og.jpg').'?v=5'; @endphp
+        @php $og = og_image_url(); @endphp
         <div class="relative rounded-2xl overflow-hidden ring-1 ring-ink-10 aspect-[1200/630] max-w-xl">
             <img src="{{ $og }}" alt="" class="size-full object-cover">
             <div wire:loading wire:target="ogImage" class="absolute inset-0 grid place-items-center bg-paper/80"><x-lucide-loader-circle class="size-6 animate-spin" /></div>

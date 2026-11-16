@@ -4,6 +4,7 @@
 <body class="min-h-dvh bg-ink-3" x-data="{ nav: false }">
     <x-toasts />
     <x-demo-banner />
+    <x-og-autogen />
     @php
         $user = auth()->user();
         $can = fn (...$p) => $user->isAdmin() || collect($p)->contains(fn ($x) => $user->can($x));
