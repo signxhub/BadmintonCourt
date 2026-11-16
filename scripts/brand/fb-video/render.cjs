@@ -1,7 +1,7 @@
 /**
  * Renders the Facebook marketing video (4:5, 1080 × 1350, 30 fps) from index.html.
  *
- *   python3 scripts/brand/fb-video/audio.py            # voice + effects + music → build/audio.wav
+ *   python3 scripts/brand/fb-video/audio.py            # effects + music (+ your voice, see voiceover.md) → build/audio.wav
  *   node scripts/brand/fb-video/render.cjs             # frames + audio → marketing/chapde-fb-4x5.mp4
  *   node scripts/brand/fb-video/render.cjs --still 5.8 # one frame (seconds) → build/still-5.8.png
  *
