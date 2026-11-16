@@ -29,8 +29,8 @@ return [
         'scoring.last_point' => 0, // e.g. 14: at 14–14 the side that reached 14 first drops to 13
         'queue.notice_minutes' => 0,
         // Product site (HQ mode). Editable in the developer panel → সাইট.
-        'site.name' => 'CourtPilot',
-        'site.tagline' => 'Badminton Court Manager',
+        'site.name' => 'চাপদে',
+        'site.tagline' => 'ব্যাডমিন্টন কোর্ট ম্যানেজমেন্ট অ্যাপ',
         'site.demo_url' => '/demo',
         'site.demo_phone' => '01901234567',
         'site.demo_pin' => '334455',

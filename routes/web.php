@@ -6,12 +6,18 @@ use App\Http\Controllers\AutoOgController;
 use App\Http\Controllers\LogoutController;
 use App\Http\Controllers\ManifestController;
 use App\Http\Controllers\PushSubscriptionController;
+use App\Http\Controllers\ReceiptController;
 use App\Http\Controllers\ReportController;
+use App\Http\Middleware\EnsureLicensed;
 use App\Livewire;
 use App\Models\Court;
 use App\Support\Tenancy;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 // HQ mode: the site root is the product's own site; inside a club it is the club's start page.
 Route::get('/', function () {
@@ -21,12 +27,17 @@ Route::get('/', function () {
 
     return redirect()->route(auth()->check() ? 'home' : 'login');
 })->name('root');
-Route::get('/manifest.webmanifest', ManifestController::class)->name('manifest');
+// Files the browser fetches on its own (app manifest, service worker) run without a
+// session: otherwise Laravel would remember them as the "previous page" and a back
+// button could open the raw file.
+$sessionless = [StartSession::class, ShareErrorsFromSession::class, ValidateCsrfToken::class, AddQueuedCookiesToResponse::class, EnsureLicensed::class];
+Route::get('/manifest.webmanifest', ManifestController::class)->withoutMiddleware($sessionless)->name('manifest');
 // The service worker of a club folder (/clubone/sw.js); the site root serves public/sw.js directly.
 Route::get('/sw.js', fn () => response()->file(public_path('sw.js'), [
     'Content-Type' => 'application/javascript; charset=utf-8',
     'Cache-Control' => 'no-cache',
-]))->name('sw');
+    'X-Robots-Tag' => 'noindex',
+]))->withoutMiddleware($sessionless)->name('sw');
 
 // Shown by rented copies whose subscription has ended.
 Route::match(['get', 'post'], '/subscription', function (LicenseClient $license) {
@@ -64,6 +75,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/logout', LogoutController::class)->name('logout');
     Route::get('/pin/change', Livewire\Auth\ChangePin::class)->name('pin.change');
     Route::post('/push/subscribe', PushSubscriptionController::class)->middleware('club')->name('push.subscribe');
+    Route::get('/files/receipt/{kind}/{id}', ReceiptController::class)->middleware('club')->whereIn('kind', ['topup', 'finance'])->whereNumber('id')->name('files.receipt');
     Route::post('/og-auto', AutoOgController::class)->middleware(['club', 'throttle:6,1'])->name('og.auto');
     Route::get('/pin/confirm', Livewire\Auth\ConfirmPin::class)->name('pin.confirm');
     Route::get('/developer', Livewire\Developer\Licenses::class)->middleware(['hq', 'role:developer', 'pin.confirm'])->name('developer');

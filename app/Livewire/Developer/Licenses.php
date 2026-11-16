@@ -91,6 +91,11 @@ class Licenses extends Component
 
     public string $contact = '';
 
+    /** The plan a club is on (older clubs have none until it is set here). */
+    public string $clubPlan = '';
+
+    public string $clubPlanFrom = '';
+
     public function mount(): void
     {
         abort_unless(auth()->user()->hasRole('developer'), 403);
@@ -289,7 +294,29 @@ class Licenses extends Component
         $this->months = 1;
         $this->reset('reference', 'note');
         $this->expiry = $l->expires_at->toDateString();
+        $this->clubPlan = (string) $l->plan;
+        $this->clubPlanFrom = (string) $l->period_from?->toDateString();
         $this->dispatch('open-modal', name: 'club');
+    }
+
+    /** Picking a plan suggests the period that ends on the current expiry date. */
+    public function updatedClubPlan(): void
+    {
+        if ($p = Plans::find($this->clubPlan)) {
+            $end = $this->sel()->expires_at->copy();
+            $this->clubPlanFrom = ((int) ($p['days'] ?? 0) > 0 ? $end->subDays((int) $p['days']) : $end->subMonthsNoOverflow(max(1, (int) $p['months'])))->toDateString();
+        }
+    }
+
+    public function savePlan(): void
+    {
+        $this->validate(['clubPlan' => 'required|string', 'clubPlanFrom' => 'required|date|before_or_equal:'.$this->sel()->expires_at->toDateString()]);
+        $p = Plans::find($this->clubPlan);
+        abort_unless($p, 422);
+        $l = $this->sel();
+        $l->forceFill(['plan' => $p['key'], 'plan_price' => $p['price'], 'period_from' => $this->clubPlanFrom])->save();
+        Audit::log('license.plan_set', $l, ['plan' => $p['key'], 'from' => $this->clubPlanFrom]);
+        $this->dispatch('toast', message: __('developer.saved'));
     }
 
     public function pay(LicenseServer $server): void

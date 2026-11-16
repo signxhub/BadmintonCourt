@@ -64,7 +64,7 @@
                                 @if ($e->reverses_id)<span class="badge-muted">{{ __('finance.reversal_of', ['id' => bn_digits($e->reverses_id)]) }}</span>@endif
                                 <span class="block text-xs text-ink-40">{{ $e->note }}</span></td>
                             <td class="py-2.5">{{ $e->account?->name ?? '–' }}</td>
-                            <td class="py-2.5">{{ $e->party }}@if ($e->receipt_path) <a href="{{ public_url($e->receipt_path) }}" target="_blank"><x-lucide-paperclip class="inline size-3.5" /></a>@endif</td>
+                            <td class="py-2.5">{{ $e->party }}@if ($e->receipt_path) <a href="{{ route('files.receipt', ['finance', $e->id]) }}" target="_blank"><x-lucide-paperclip class="inline size-3.5" /></a>@endif</td>
                             <td class="py-2.5 px-4 text-right font-bold num whitespace-nowrap">{{ $e->direction === 'out' ? '−' : ($e->direction === 'in' ? '+' : '') }}{{ taka($e->amount) }}</td>
                             <td class="pr-3">@if ($canManage && ! $rev && ! $e->reverses_id && $e->kind !== 'wallet_topup' && $e->kind !== 'refund_payout')
                                 <button wire:click="reverse({{ $e->id }})" wire:confirm="{{ __('finance.reverse') }}?" class="btn-ghost btn-sm" title="{{ __('finance.reverse') }}"><x-lucide-undo-2 class="size-4" /></button>@endif</td>

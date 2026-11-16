@@ -92,4 +92,21 @@ class PlanUpgradeTest extends TestCase
         $this->assertSame(['monthly', today()->addMonthNoOverflow()->toDateString()], [$l->plan, $l->expires_at->toDateString()]);
         $this->assertTrue($l->isActive());
     }
+
+    public function test_developer_sets_the_plan_of_an_older_club_so_it_can_upgrade(): void
+    {
+        $l = $this->club(['expires_at' => today()->addDays(20)]);              // no plan yet
+        $this->assertSame([], Plans::upgrades($l));
+        (new ReflectionProperty(Tenancy::class, 'current'))->setValue(null, null);
+        $dev = $this->makeUser('admin');
+        $dev->assignRole('developer');
+        $this->actingAs($dev);
+
+        Livewire::test(Licenses::class)->call('open', $l->id)
+            ->set('clubPlan', 'monthly')->assertSet('clubPlanFrom', today()->addDays(20)->subMonthNoOverflow()->toDateString())
+            ->call('savePlan')->assertHasNoErrors();
+        $l->refresh();
+        $this->assertSame(['monthly', '499.00', today()->addDays(20)->toDateString()], [$l->plan, (string) $l->plan_price, $l->expires_at->toDateString()]);
+        $this->assertSame(['quarter' => 490], collect(Plans::upgrades($l))->pluck('pay', 'key')->all());
+    }
 }

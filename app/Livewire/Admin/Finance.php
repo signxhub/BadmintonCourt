@@ -112,7 +112,7 @@ class Finance extends Component
             'receipt' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:4096'],
             'note' => ['nullable', 'string', 'max:500'],
         ]);
-        $receipt = $this->receipt ? ImageStore::store($this->receipt, 'finance', 1800) : null;
+        $receipt = $this->receipt ? ImageStore::store($this->receipt, 'finance', 1800, 'local') : null;
         $base = [
             'amount' => (string) $this->amount, 'entry_date' => $this->date, 'party' => $this->party ?: null,
             'reference' => $this->reference ?: null, 'note' => $this->note ?: null, 'receipt_path' => $receipt,

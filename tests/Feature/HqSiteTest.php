@@ -84,7 +84,7 @@ class HqSiteTest extends TestCase
         $this->get('/home')->assertRedirect('/chaapde/home');
         $this->get('/admin/console?x=1')->assertRedirect('/chaapde/admin/console?x=1');
         $this->get('/tv')->assertRedirect('/chaapde/tv');
-        $this->get('/')->assertOk()->assertSee(__('site.hero_title_3'))->assertSee('CourtPilot');
+        $this->get('/')->assertOk()->assertSee(__('site.hero_title_3'))->assertSee('চাপদে');
         $this->get('/login')->assertOk();
     }
 

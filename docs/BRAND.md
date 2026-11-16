@@ -50,14 +50,13 @@ node scripts/brand/og-image.cjs
 
 ছবি বদলালে `resources/views/partials/head.blade.php`-এ `og.jpg?v=` সংখ্যা এক বাড়ান, যেন Facebook/WhatsApp নতুন ছবি নেয়।
 
-## পণ্যের ওয়েবসাইট (CourtPilot)
-- লোগো: শাটলের চিহ্ন (`public/brand/icon.svg`) + পণ্যের নাম + "BADMINTON COURT MANAGER" (`<x-site-logo>`)।
+## পণ্যের ওয়েবসাইট (চাপদে)
+- লোগো: চাপদে-র পুরো লোগো (`<x-site-logo>` → `<x-logo-animated>`)। পণ্যের নাম চাপদে; চাপদে ক্লাব আলাদা ফোল্ডারে (/chaapde)।
 - স্ক্রিনশট: `public/brand/screens/*.jpg` – নতুন UI হলে আবার তুলুন: `CLUB=/chaapde node scripts/brand/screens.cjs`
 - ওয়েবসাইটের ফোন মকআপ `<x-phone-mockup>` কম্পোনেন্ট – একই হাউস স্টাইল, পাতলা টাইটানিয়াম ফ্রেম ও সাইড বাটন; সবসময় সোজা (টিল্ট নয়), হলুদ স্টেজের উপর, পাশে ছোট ভাসমান কার্ড।
-- লিংক প্রিভিউ: `OG_SITE="CourtPilot" CLUB=/chaapde node scripts/brand/og-image.cjs` → `public/brand/og-site.jpg`
+- লিংক প্রিভিউ: `public/brand/og.jpg` – `CLUB=/demo OG_MEMBER=… node scripts/brand/og-image.cjs`
 
 ## লিংক প্রিভিউ (OG) ছবি
 
-- মেইন সাইট (CourtPilot): `public/brand/og-site.jpg` – `OG_SITE=CourtPilot CLUB=/demo … node scripts/brand/og-image.cjs`।
-- চাপদে ক্লাব: ডিজাইন করা `public/brand/og.jpg`।
+- মেইন সাইট, ডেমো আর চাপদে ক্লাব: ডিজাইন করা `public/brand/og.jpg`।
 - বাকি সব ক্লাব: নিজের নাম আর লোগো দিয়ে নিজে থেকেই তৈরি হয় (`resources/js/components/og-auto.js`)। কোনো স্টাফ অ্যাপ খুললে ব্রাউজার ছবিটা এঁকে আপলোড করে; নাম/লোগো বদলালে আবার আঁকে। এডমিন সেটিংসে নিজের ছবি আপলোড করলে সেটাই থাকে।

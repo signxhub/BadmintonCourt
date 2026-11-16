@@ -15,7 +15,7 @@ const { phone, captureHeight, SCREEN_W } = require('./phone-mockup.cjs');
 
 const R = path.resolve(__dirname, '../..') + '/';
 const BASE = process.env.APP_URL || 'http://localhost:8000';
-// OG_SITE="CourtPilot" builds the product site's image (public/brand/og-site.jpg) instead of a club's.
+// OG_SITE="<name>" builds an image with the plain icon + that name (public/brand/og-site.jpg) instead of the ChapDe lockup.
 const SITE = process.env.OG_SITE || '';
 const OUT_FILE = SITE ? 'public/brand/og-site.jpg' : 'public/brand/og.jpg';
 const CLUB = process.env.CLUB || '';
