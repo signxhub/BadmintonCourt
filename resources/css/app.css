@@ -394,8 +394,17 @@ input[type='datetime-local']::-webkit-calendar-picker-indicator { margin-left: a
 @keyframes site-underline { from { transform: scaleX(0); } }
 .site-pop { animation: pop .6s 1s var(--ease-spring) both; }
 @media (prefers-reduced-motion: reduce) { .site [data-reveal] { opacity: 1; transform: none; } .site-float, .site-glow { animation: none; } }
-.site-nudge { animation: site-nudge 3.5s ease-in-out infinite 2s; }
-@keyframes site-nudge { 0%, 86%, 100% { transform: none; } 90% { transform: translateY(-4px) scale(1.04); } 95% { transform: translateY(1px); } }
+.site-nudge { animation: site-nudge 2.6s cubic-bezier(.3,1.4,.5,1) infinite 1.2s; will-change: transform; }
+@keyframes site-nudge { 0%, 70%, 100% { transform: none; } 76% { transform: translateY(-7px) scale(1.06); } 84% { transform: translateY(1px) scale(.98); } 90% { transform: translateY(-2px); } }
+/* Floating order button: two expanding halos, a light sweep, a wiggling bag – all
+   transform/opacity only (cheap on phones). */
+.site-pulse { animation: site-pulse 2.2s ease-out infinite; opacity: 0; will-change: transform, opacity; }
+@keyframes site-pulse { 0% { transform: scale(1); opacity: .55; } 100% { transform: scale(1.35, 1.6); opacity: 0; } }
+.site-shine::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 35%, rgb(255 255 255 / .75) 50%, transparent 65%); transform: translateX(-130%); animation: site-shine 2.6s ease-in-out infinite 1.2s; pointer-events: none; }
+@keyframes site-shine { 0%, 55% { transform: translateX(-130%); } 80%, 100% { transform: translateX(130%); } }
+.site-wiggle { animation: site-wiggle 2.6s ease-in-out infinite 1.2s; transform-origin: 50% 20%; }
+@keyframes site-wiggle { 0%, 70%, 100% { transform: rotate(0); } 74% { transform: rotate(-14deg); } 78% { transform: rotate(12deg); } 82% { transform: rotate(-8deg); } 86% { transform: rotate(4deg); } }
+@media (prefers-reduced-motion: reduce) { .site-nudge, .site-pulse, .site-shine::after, .site-wiggle { animation: none; } }
 
 @layer components {
 /* Phone mockup (product site): slim titanium frame, side buttons, deep shadow. */

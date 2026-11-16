@@ -340,14 +340,19 @@
          x-init="new IntersectionObserver(([e]) => show = ! e.isIntersecting, { threshold: .15 }).observe(document.getElementById('order')); watch()"
          x-show="show" x-transition.opacity.scale.90
          class="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-40 flex items-center gap-2">
-        {{-- Secondary: quieter than the order button --}}
+        {{-- Secondary (left): same size, black; the order button carries the motion --}}
         <button type="button" @click="next()" x-show="more" x-transition.opacity.scale.90
-                class="btn h-11! px-4! text-sm font-semibold whitespace-nowrap bg-paper/95 text-ink ring-1 ring-ink/10 shadow-[0_10px_28px_-12px_rgb(0_0_0/.35)] hover:bg-paper group">
-            {{ __('site.sticky_more') }} <x-lucide-chevrons-down class="size-4 text-ink-40 transition group-hover:translate-y-0.5 group-hover:text-ink" />
+                class="btn h-14! px-5! sm:px-6! text-base whitespace-nowrap bg-ink text-paper ring-4 ring-paper/80 shadow-[0_15px_40px_-10px_rgb(0_0_0/.45)] hover:bg-ink/90 group">
+            {{ __('site.sticky_more') }} <x-lucide-chevrons-down class="size-5 text-brand transition group-hover:translate-y-0.5" />
         </button>
-        <a href="#order" class="btn-primary h-14! px-6! sm:px-7! text-base whitespace-nowrap shadow-[0_15px_40px_-10px_rgb(0_0_0/.45)] ring-4 ring-paper/80 site-nudge">
-            <x-lucide-shopping-bag class="size-5" /> {{ __('site.sticky_order') }}
-        </a>
+        <span class="relative inline-flex site-nudge">
+            {{-- pulsing halo + a light sweep across the button to draw the eye --}}
+            <span aria-hidden="true" class="site-pulse absolute inset-0 rounded-2xl bg-brand"></span>
+            <span aria-hidden="true" class="site-pulse absolute inset-0 rounded-2xl bg-brand [animation-delay:1.1s]"></span>
+            <a href="#order" class="site-shine relative overflow-hidden btn-primary h-14! px-5! sm:px-6! text-base whitespace-nowrap shadow-[0_15px_40px_-10px_rgb(0_0_0/.45)] ring-4 ring-paper/80">
+                <x-lucide-shopping-bag class="size-5 site-wiggle" /> {{ __('site.sticky_order') }}
+            </a>
+        </span>
     </div>
 
     <footer class="relative bg-ink text-paper overflow-hidden">
