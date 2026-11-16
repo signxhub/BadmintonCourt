@@ -36,6 +36,13 @@ return [
         'site.demo_pin' => '334455',
         'site.whatsapp' => '',
         'site.email' => '',
+        'site.facebook' => 'https://facebook.com/7bytesdigital',
+        // Meta (Facebook / Instagram) Pixel on the product site – developer panel → সাইট.
+        'site.meta_enabled' => false,
+        'site.meta_pixel_id' => '',
+        'site.meta_capi_token' => '', // Conversions API access token (server-side events)
+        'site.meta_test_code' => '',  // Events Manager → Test events code, while testing
+        'site.meta_domain_verify' => '', // Business Settings → Domains → meta-tag code
         // How buyers pay for an order (shown on the order form).
         'site.pay_bkash' => '',
         'site.pay_nagad' => '',

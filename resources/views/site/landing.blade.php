@@ -2,6 +2,7 @@
 <html lang="bn" class="scroll-smooth">
 <head>
     @include('partials.head', ['title' => setting('site.tagline'), 'ogDescription' => __('site.hero_title_1').' '.__('site.hero_title_2').' '.__('site.hero_title_3')])
+    @include('site.meta-pixel')
 </head>
 @php
     $plans = (array) setting('site.plans', []);
@@ -228,8 +229,8 @@
                         </div>
                     @endif
                     <div class="mt-6 flex flex-wrap gap-3">
-                        <a href="{{ $demoUrl }}" target="_blank" class="btn-primary"><x-lucide-external-link class="size-5" /> {{ __('site.demo_open') }}</a>
-                        <a href="{{ rtrim($demoUrl, '/') }}/tv" target="_blank" class="btn-outline"><x-lucide-tv class="size-5" /> {{ __('site.demo_tv') }}</a>
+                        <a href="{{ $demoUrl }}" target="_blank" data-pixel-custom="OpenDemo" class="btn-primary"><x-lucide-external-link class="size-5" /> {{ __('site.demo_open') }}</a>
+                        <a href="{{ rtrim($demoUrl, '/') }}/tv" target="_blank" data-pixel-custom="OpenDemo" class="btn-outline"><x-lucide-tv class="size-5" /> {{ __('site.demo_tv') }}</a>
                     </div>
                 </div>
                 {{-- TV in a frame --}}
@@ -307,7 +308,7 @@
                     <h2 class="mt-3 text-[clamp(1.8rem,4vw,2.8rem)] font-extrabold tracking-tight">{{ __('site.order_title') }}</h2>
                     <p class="mt-4 text-lg text-ink-80">{{ __('site.order_sub') }}</p>
                     @if ($wa)
-                        <a href="https://wa.me/{{ str_starts_with($wa, '880') ? $wa : '88'.$wa }}" target="_blank" class="mt-6 btn-dark"><x-lucide-message-circle class="size-5" /> WhatsApp</a>
+                        <a href="https://wa.me/{{ str_starts_with($wa, '880') ? $wa : '88'.$wa }}" target="_blank" data-pixel="Contact" class="mt-6 btn-dark"><x-lucide-message-circle class="size-5" /> WhatsApp</a>
                     @endif
                 </div>
                 <div class="rounded-[2rem] bg-paper p-5 sm:p-8 shadow-[0_30px_80px_-30px_rgb(0_0_0/.45)]" data-reveal style="--d: 100ms">
@@ -388,7 +389,8 @@
                 <div>
                     <p class="text-sm font-bold text-white/40">{{ __('site.footer_contact') }}</p>
                     <ul class="mt-4 space-y-2.5 text-sm">
-                        @if ($wa)<li><a href="https://wa.me/{{ $wa }}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 text-white/75 hover:text-brand transition"><x-lucide-message-circle class="size-4" /> WhatsApp</a></li>@endif
+                        @if ($wa)<li><a href="https://wa.me/{{ $wa }}" target="_blank" rel="noopener" data-pixel="Contact" class="inline-flex items-center gap-2 text-white/75 hover:text-brand transition"><x-lucide-message-circle class="size-4" /> WhatsApp</a></li>@endif
+                        @if (setting('site.facebook'))<li><a href="{{ setting('site.facebook') }}" target="_blank" rel="noopener" data-pixel="Contact" class="inline-flex items-center gap-2 text-white/75 hover:text-brand transition"><x-lucide-thumbs-up class="size-4" /> {{ __('site.footer_facebook') }}</a></li>@endif
                         @if (setting('license.contact'))<li><a href="tel:{{ preg_replace('/[^\d+]/', '', (string) setting('license.contact')) }}" class="inline-flex items-center gap-2 text-white/75 hover:text-brand transition num"><x-lucide-phone class="size-4" /> {{ setting('license.contact') }}</a></li>@endif
                         @if (setting('site.email'))<li><a href="mailto:{{ setting('site.email') }}" class="inline-flex items-center gap-2 text-white/75 hover:text-brand transition"><x-lucide-mail class="size-4" /> {{ setting('site.email') }}</a></li>@endif
                         <li><a href="#order" class="inline-flex items-center gap-2 text-white/75 hover:text-brand transition"><x-lucide-send class="size-4" /> {{ __('site.footer_order_form') }}</a></li>

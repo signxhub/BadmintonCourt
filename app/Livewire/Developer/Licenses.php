@@ -50,6 +50,21 @@ class Licenses extends Component
 
     public string $pay_nagad = '';
 
+    public string $facebook = '';
+
+    public bool $meta_enabled = false;
+
+    public string $meta_pixel_id = '';
+
+    /** Write-only: the saved token is never sent to the browser; blank keeps it. */
+    public string $meta_capi_token = '';
+
+    public bool $meta_capi_clear = false;
+
+    public string $meta_test_code = '';
+
+    public string $meta_domain_verify = '';
+
     /** @var array<int, array{key:string, name:string, price:int|string, per:string, note:string, popular:bool}> */
     public array $plans = [];
 
@@ -110,6 +125,11 @@ class Licenses extends Component
         $this->site_email = (string) setting('site.email');
         $this->pay_bkash = (string) setting('site.pay_bkash');
         $this->pay_nagad = (string) setting('site.pay_nagad');
+        $this->facebook = (string) setting('site.facebook');
+        $this->meta_enabled = (bool) setting('site.meta_enabled');
+        $this->meta_pixel_id = (string) setting('site.meta_pixel_id');
+        $this->meta_test_code = (string) setting('site.meta_test_code');
+        $this->meta_domain_verify = (string) setting('site.meta_domain_verify');
         $this->plans = array_values((array) setting('site.plans', []));
     }
 
@@ -196,7 +216,11 @@ class Licenses extends Component
             'plans' => 'array|max:6', 'plans.*.name' => 'required|string|max:40', 'plans.*.price' => 'required|numeric|min:0',
             'plans.*.months' => 'required|integer|min:0|max:36', 'plans.*.days' => 'nullable|integer|min:0|max:90',
             'plans.*.per' => 'required|string|max:20', 'plans.*.note' => 'nullable|string|max:80',
-        ]);
+            'facebook' => ['nullable', 'url:https', 'max:190', 'regex:#^https://(www\.|m\.)?(facebook|fb)\.com/#i'],
+            'meta_pixel_id' => [$this->meta_enabled ? 'required' : 'nullable', 'regex:/^\d{10,20}$/'],
+            'meta_capi_token' => 'nullable|string|min:20|max:500', 'meta_test_code' => 'nullable|alpha_num|max:40',
+            'meta_domain_verify' => 'nullable|string|max:300',
+        ], [], ['facebook' => __('developer.site_facebook'), 'meta_pixel_id' => __('developer.meta_pixel_id'), 'meta_capi_token' => __('developer.meta_capi_token')]);
         $plans = collect($this->plans)->values()->map(fn ($p, $i) => [
             'key' => preg_replace('/[^a-z0-9_-]/', '', strtolower((string) ($p['key'] ?? ''))) ?: 'plan'.($i + 1),
             'name' => trim($p['name']), 'price' => (int) round((float) $p['price']),
@@ -210,9 +234,20 @@ class Licenses extends Component
             'site.demo_phone' => trim($this->demo_phone), 'site.demo_pin' => trim($this->demo_pin), 'site.whatsapp' => trim($this->whatsapp),
             'site.email' => trim($this->site_email), 'site.plans' => $plans,
             'site.pay_bkash' => trim($this->pay_bkash), 'site.pay_nagad' => trim($this->pay_nagad),
+            'site.facebook' => trim($this->facebook),
+            'site.meta_enabled' => $this->meta_enabled, 'site.meta_pixel_id' => trim($this->meta_pixel_id),
+            'site.meta_test_code' => strtoupper(trim($this->meta_test_code)),
+            // Accept the whole <meta …> tag Meta shows, or just its code.
+            'site.meta_domain_verify' => $this->meta_domain_verify = preg_match('/content="([^"]+)"/', $this->meta_domain_verify, $m) ? $m[1] : preg_replace('/[^A-Za-z0-9]/', '', $this->meta_domain_verify),
         ] as $k => $v) {
             $settings->set($k, $v, auth()->id());
         }
+        if ($this->meta_capi_clear || trim($this->meta_capi_token) !== '') {
+            $settings->set('site.meta_capi_token', $this->meta_capi_clear ? '' : trim($this->meta_capi_token), auth()->id());
+        }
+        $this->meta_capi_token = '';
+        $this->meta_capi_clear = false;
+        $this->meta_test_code = strtoupper(trim($this->meta_test_code));
         $this->plans = $plans;
         $this->dispatch('toast', message: __('ui.saved'));
     }

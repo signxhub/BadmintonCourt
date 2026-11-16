@@ -73,6 +73,7 @@
                     <div><label class="label">{{ __('developer.site_tagline') }}</label><input wire:model="site_tagline" class="input"></div>
                     <div><label class="label">{{ __('developer.site_whatsapp') }}</label><input type="tel" inputmode="numeric" maxlength="11" data-phone wire:model="whatsapp" class="input num"></div>
                     <div><label class="label">{{ __('developer.site_email') }}</label><input wire:model="site_email" type="email" class="input">@error('site_email') <p class="field-error">{{ $message }}</p> @enderror</div>
+                    <div class="sm:col-span-2"><label class="label">{{ __('developer.site_facebook') }}</label><input wire:model="facebook" type="url" class="input" placeholder="https://facebook.com/…">@error('facebook') <p class="field-error">{{ $message }}</p> @enderror</div>
                 </div>
             </div>
             <div class="card space-y-4">
@@ -83,6 +84,32 @@
                     <div><label class="label">{{ __('developer.site_demo_pin') }}</label><input wire:model="demo_pin" class="input num"></div>
                 </div>
                 <p class="text-xs text-ink-60">{{ __('developer.site_demo_help') }}</p>
+            </div>
+            <div class="card space-y-4">
+                <h2 class="font-bold flex items-center gap-2"><x-lucide-chart-line class="size-5" /> {{ __('developer.meta_section') }}
+                    <label class="ml-auto flex items-center gap-2 text-sm font-semibold"><input type="checkbox" wire:model.live="meta_enabled" class="size-5 accent-black"> {{ __('developer.meta_enabled') }}</label></h2>
+                <div class="grid sm:grid-cols-2 gap-3">
+                    <div><label class="label">{{ __('developer.meta_pixel_id') }}</label><input wire:model="meta_pixel_id" inputmode="numeric" class="input num font-mono" placeholder="123456789012345" autocomplete="off">
+                        @error('meta_pixel_id') <p class="field-error">{{ $message }}</p> @enderror</div>
+                    <div><label class="label">{{ __('developer.meta_test_code') }}</label><input wire:model="meta_test_code" class="input font-mono uppercase" placeholder="TEST12345" autocomplete="off">
+                        @error('meta_test_code') <p class="field-error">{{ $message }}</p> @enderror</div>
+                </div>
+                <p class="text-xs text-ink-60">{{ __('developer.meta_pixel_help') }}</p>
+                <div>
+                    <label class="label">{{ __('developer.meta_capi_token') }}</label>
+                    @php $hasToken = (string) setting('site.meta_capi_token') !== ''; @endphp
+                    <input wire:model="meta_capi_token" type="password" class="input font-mono" autocomplete="new-password" placeholder="{{ $hasToken ? __('developer.meta_capi_saved') : 'EAAB…' }}">
+                    @error('meta_capi_token') <p class="field-error">{{ $message }}</p> @enderror
+                    @if ($hasToken)<label class="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" wire:model="meta_capi_clear" class="size-4 accent-black"> {{ __('developer.meta_capi_clear') }}</label>@endif
+                    <p class="text-xs text-ink-60 mt-1">{{ __('developer.meta_capi_help') }}</p>
+                </div>
+                <div>
+                    <label class="label">{{ __('developer.meta_domain_verify') }}</label>
+                    <input wire:model="meta_domain_verify" class="input font-mono" placeholder="&lt;meta name=&quot;facebook-domain-verification&quot; content=&quot;…&quot; /&gt;" autocomplete="off">
+                    @error('meta_domain_verify') <p class="field-error">{{ $message }}</p> @enderror
+                    <p class="text-xs text-ink-60 mt-1">{{ __('developer.meta_domain_help') }}</p>
+                </div>
+                <p class="text-xs text-ink-60 rounded-2xl bg-ink-3 p-3">{{ __('developer.meta_events') }}</p>
             </div>
             @php $siteQr = setting('site.bangla_qr'); $sq = \App\Support\EmvQr::isValid($siteQr) ? \App\Support\EmvQr::parse($siteQr) : null; @endphp
             <div class="card space-y-4">

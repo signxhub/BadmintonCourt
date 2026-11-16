@@ -122,4 +122,5 @@ return [
     'stat_3' => 'ঘণ্টায় ক্লাব চালু',
     'stat_4' => 'ইনস্টল লাগে না',
     'footer_contact' => 'যোগাযোগ',
+    'footer_facebook' => 'Facebook পেজ',
 ];
