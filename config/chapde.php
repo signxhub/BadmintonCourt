@@ -41,9 +41,9 @@ return [
         'site.pay_nagad' => '',
         'site.bangla_qr' => null,
         'site.plans' => [
-            ['key' => 'monthly', 'name' => '১ মাস', 'price' => 499, 'months' => 1, 'per' => 'মাস', 'note' => 'যেকোনো সময় বন্ধ করুন', 'popular' => false],
+            ['key' => 'starter', 'name' => 'ট্রায়াল', 'price' => 249, 'months' => 0, 'days' => 7, 'per' => '৭ দিন', 'note' => 'পরে বাকি টাকা দিয়ে আপগ্রেড', 'popular' => false, 'first_only' => true],
+            ['key' => 'monthly', 'name' => '১ মাস', 'price' => 499, 'months' => 1, 'per' => 'মাস', 'note' => 'যেকোনো সময় আপগ্রেড', 'popular' => false],
             ['key' => 'quarter', 'name' => '৩ মাস', 'price' => 989, 'months' => 3, 'per' => '৩ মাস', 'note' => '৫০৮ টাকা সাশ্রয়', 'popular' => true],
-            ['key' => 'half', 'name' => '৬ মাস', 'price' => 1799, 'months' => 6, 'per' => '৬ মাস', 'note' => '১,১৯৫ টাকা সাশ্রয়', 'popular' => false],
         ],
     ],
 

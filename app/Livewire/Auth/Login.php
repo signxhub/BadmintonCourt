@@ -4,6 +4,7 @@ namespace App\Livewire\Auth;
 
 use App\Actions\Auth\AttemptPinLogin;
 use App\Models\User;
+use App\Rules\BdPhone;
 use App\Rules\SecurePin;
 use App\Support\Audit;
 use App\Support\Phone;
@@ -35,7 +36,7 @@ class Login extends Component
 
     public function continue(): void
     {
-        $this->validate(['phone' => ['required', 'string', 'max:20']]);
+        $this->validate(['phone' => ['required', new BdPhone]]);
         $phone = Phone::normalize($this->phone);
         if (! Phone::isValid($phone)) {
             $this->addError('phone', __('ui.phone_invalid'));

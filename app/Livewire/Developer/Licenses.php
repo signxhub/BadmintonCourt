@@ -4,9 +4,11 @@ namespace App\Livewire\Developer;
 
 use App\Domain\Licensing\ClubProvisioner;
 use App\Domain\Licensing\LicenseServer;
+use App\Domain\Licensing\Plans;
 use App\Models\License;
 use App\Models\LicensePayment;
 use App\Models\Order;
+use App\Rules\BdPhone;
 use App\Support\Audit;
 use App\Support\EmvQr;
 use App\Support\Phone;
@@ -115,6 +117,20 @@ class Licenses extends Component
         abort_if($o->status === 'converted', 422);
         $o->update(['status' => $status, 'verified_at' => $status === 'paid' ? now() : $o->verified_at]);
         Audit::log('order.'.$status, $o, ['amount' => $o->amount, 'trx' => $o->trx_id]);
+
+        // An existing club's upgrade or renewal takes effect as soon as the payment is confirmed.
+        if ($status === 'paid' && in_array($o->kind, ['upgrade', 'renew'], true) && $o->license) {
+            $plan = Plans::find($o->plan);
+            if (! $plan) {
+                $this->dispatch('toast', message: __('developer.plan_missing'), type: 'error');
+
+                return;
+            }
+            app(LicenseServer::class)->applyPlan($o->license, $plan, $o->kind, (string) $o->amount, $o->method, $o->trx_id,
+                __('developer.order_payment_note', ['id' => $o->id]), auth()->user());
+            $o->update(['status' => 'converted']);
+            $this->dispatch('toast', message: __('developer.plan_applied', ['club' => $o->club_name]));
+        }
     }
 
     /** Open "new club" filled in from an order. */
@@ -156,7 +172,7 @@ class Licenses extends Component
 
     public function addPlan(): void
     {
-        $this->plans[] = ['key' => 'plan'.(count($this->plans) + 1), 'name' => '', 'price' => '', 'months' => 1, 'per' => 'মাস', 'note' => '', 'popular' => false];
+        $this->plans[] = ['key' => 'plan'.(count($this->plans) + 1), 'name' => '', 'price' => '', 'months' => 1, 'days' => 0, 'per' => 'মাস', 'note' => '', 'popular' => false, 'first_only' => false];
     }
 
     public function removePlan(int $i): void
@@ -169,17 +185,20 @@ class Licenses extends Component
     {
         $this->validate([
             'site_name' => 'required|string|max:60', 'site_tagline' => 'nullable|string|max:120',
-            'demo_url' => 'nullable|string|max:190', 'demo_phone' => 'nullable|string|max:20', 'demo_pin' => 'nullable|string|max:10',
-            'whatsapp' => 'nullable|string|max:20', 'site_email' => 'nullable|email|max:190',
-            'pay_bkash' => 'nullable|string|max:20', 'pay_nagad' => 'nullable|string|max:20',
+            'demo_url' => 'nullable|string|max:190', 'demo_phone' => ['nullable', new BdPhone], 'demo_pin' => 'nullable|string|max:10',
+            'whatsapp' => ['nullable', new BdPhone], 'site_email' => 'nullable|email|max:190',
+            'pay_bkash' => ['nullable', new BdPhone], 'pay_nagad' => ['nullable', new BdPhone],
             'plans' => 'array|max:6', 'plans.*.name' => 'required|string|max:40', 'plans.*.price' => 'required|numeric|min:0',
-            'plans.*.months' => 'required|integer|min:1|max:36',
+            'plans.*.months' => 'required|integer|min:0|max:36', 'plans.*.days' => 'nullable|integer|min:0|max:90',
             'plans.*.per' => 'required|string|max:20', 'plans.*.note' => 'nullable|string|max:80',
         ]);
         $plans = collect($this->plans)->values()->map(fn ($p, $i) => [
             'key' => preg_replace('/[^a-z0-9_-]/', '', strtolower((string) ($p['key'] ?? ''))) ?: 'plan'.($i + 1),
-            'name' => trim($p['name']), 'price' => (int) round((float) $p['price']), 'months' => (int) ($p['months'] ?? 1), 'per' => trim($p['per']),
-            'note' => trim((string) ($p['note'] ?? '')), 'popular' => (bool) ($p['popular'] ?? false),
+            'name' => trim($p['name']), 'price' => (int) round((float) $p['price']),
+            // Days win when set (e.g. a 7-day starter); otherwise months (at least one).
+            'months' => (int) ($p['days'] ?? 0) > 0 ? 0 : max(1, (int) ($p['months'] ?? 1)), 'days' => (int) ($p['days'] ?? 0),
+            'per' => trim($p['per']), 'note' => trim((string) ($p['note'] ?? '')), 'popular' => (bool) ($p['popular'] ?? false),
+            'first_only' => (bool) ($p['first_only'] ?? false),
         ])->all();
         foreach ([
             'site.name' => trim($this->site_name), 'site.tagline' => trim($this->site_tagline), 'site.demo_url' => trim($this->demo_url),
@@ -198,9 +217,9 @@ class Licenses extends Component
         $this->slug = strtolower(trim($this->slug));
         $data = $this->validate([
             'club_name' => 'required|string|max:150', 'contact_name' => 'nullable|string|max:120',
-            'contact_phone' => 'nullable|string|max:20', 'slug' => 'required|string|min:3|max:30',
+            'contact_phone' => ['nullable', new BdPhone], 'slug' => 'required|string|min:3|max:30',
             'monthly_fee' => 'required|numeric|min:0',
-            'admin_name' => 'required|string|min:2|max:120', 'admin_phone' => 'required|string|max:20',
+            'admin_name' => 'required|string|min:2|max:120', 'admin_phone' => ['required', new BdPhone],
         ]);
         try {
             [$license, $pin] = $clubs->create($data, auth()->user());
@@ -214,8 +233,8 @@ class Licenses extends Component
         if ($this->fromOrder && ($order = Order::query()->find($this->fromOrder))) {
             // Paid order: the club runs exactly the months that were paid for (no trial).
             if ($order->amount !== null && $order->status === 'paid') {
-                $license->forceFill(['expires_at' => today()])->save();
-                app(LicenseServer::class)->recordPayment($license, (string) $order->amount, max(1, (int) $order->months), $order->method,
+                $plan = Plans::find($order->plan) ?? ['key' => $order->plan ?: 'custom', 'price' => (float) $order->amount, 'months' => max(0, (int) $order->months), 'days' => (int) $order->days];
+                app(LicenseServer::class)->applyPlan($license, $plan, 'new', (string) $order->amount, $order->method,
                     $order->trx_id, __('developer.order_payment_note', ['id' => $order->id]), auth()->user());
                 $license->refresh();
             }
@@ -248,7 +267,7 @@ class Licenses extends Component
     {
         $l = $this->sel();
         abort_unless($l->slug, 404);
-        $this->validate(['admin_phone' => 'required|string|max:20']);
+        $this->validate(['admin_phone' => ['required', new BdPhone]]);
         try {
             $pin = $clubs->resetAdminPin($l, $this->admin_phone, auth()->user());
         } catch (ValidationException $e) {

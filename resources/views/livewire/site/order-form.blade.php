@@ -39,7 +39,7 @@
                     </div>
                     <div>
                         <label class="label" for="o-sender">{{ __('wallet.sender_number') }}</label>
-                        <input id="o-sender" wire:model="sender" type="tel" inputmode="numeric" class="input num">
+                        <input type="tel" inputmode="numeric" maxlength="11" data-phone id="o-sender" wire:model="sender" class="input num">
                     </div>
                 </div>
                 <p class="text-xs text-ink-60 flex gap-1.5"><x-lucide-shield-check class="size-4 shrink-0" /> {{ __('site.pay_note') }}</p>
@@ -88,14 +88,14 @@
                 </div>
                 <div>
                     <label class="label" for="o-phone">{{ __('ui.phone') }}</label>
-                    <input id="o-phone" wire:model="phone" type="tel" inputmode="numeric" class="input num" placeholder="01XXXXXXXXX" autocomplete="tel">
+                    <input type="tel" inputmode="numeric" maxlength="11" data-phone id="o-phone" wire:model="phone" class="input num" placeholder="01XXXXXXXXX" autocomplete="tel">
                     @error('phone') <p class="field-error">{{ $message }}</p> @enderror
                 </div>
                 <div>
                     <label class="label" for="o-slug">{{ __('site.f_slug') }}</label>
                     <div class="flex items-stretch rounded-2xl ring-1 ring-ink-10 bg-ink-3 overflow-hidden focus-within:ring-2 focus-within:ring-ink">
                         <span class="flex items-center pl-4 pr-1 text-sm text-ink-40 whitespace-nowrap">…/</span>
-                        <input id="o-slug" wire:model="slug" class="min-w-0 flex-1 bg-transparent h-12 pr-4 lowercase outline-none" autocapitalize="off" spellcheck="false" placeholder="uttara-club">
+                        <input id="o-slug" data-slug wire:model="slug" class="min-w-0 flex-1 bg-transparent h-12 pr-4 lowercase outline-none" autocapitalize="off" spellcheck="false" placeholder="uttara-club">
                     </div>
                     <p class="text-xs text-ink-40 mt-1">{{ __('site.f_slug_help') }}</p>
                     @error('slug') <p class="field-error">{{ $message }}</p> @enderror

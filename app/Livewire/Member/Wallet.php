@@ -8,6 +8,7 @@ use App\Enums\PaymentMethod;
 use App\Models\FreePlayGrant;
 use App\Models\TopupRequest;
 use App\Models\WalletTransaction;
+use App\Rules\BdPhone;
 use App\Support\EmvQr;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
@@ -38,7 +39,7 @@ class Wallet extends Component
             'amount' => ['required', 'numeric', 'min:10', 'max:100000'],
             'method' => ['required', Rule::enum(PaymentMethod::class)],
             'trxId' => ['nullable', 'string', 'max:60'],
-            'sender' => ['nullable', 'string', 'max:20'],
+            'sender' => ['nullable', new BdPhone],
             'receipt' => ['nullable', 'image', 'max:8192'],
         ]);
 

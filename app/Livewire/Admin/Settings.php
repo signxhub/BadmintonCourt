@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin;
 
+use App\Rules\BdPhone;
 use App\Support\Audit;
 use App\Support\EmvQr;
 use App\Support\ImageStore;
@@ -172,8 +173,8 @@ class Settings extends Component
             'margin' => ['required', 'integer', 'min:1', 'max:5'],
             'max_points' => ['required', 'integer', 'gte:points_per_game', 'max:60'],
             'shutout_points' => ['required', 'integer', 'min:0', 'lte:points_per_game'],
-            'pay_bkash' => ['nullable', 'string', 'max:40'],
-            'pay_nagad' => ['nullable', 'string', 'max:40'],
+            'pay_bkash' => ['nullable', new BdPhone],
+            'pay_nagad' => ['nullable', new BdPhone],
         ]);
 
         $map = [

@@ -24,7 +24,11 @@
                     <div class="flex-1 min-w-0">
                         <p class="font-bold flex flex-wrap items-center gap-2">{{ $o->club_name }}
                             <span class="{{ ['new' => 'badge-yellow', 'pending' => 'badge-yellow', 'paid' => 'badge-black', 'contacted' => 'badge-black', 'converted' => 'badge-muted', 'rejected' => 'badge-muted'][$o->status] ?? 'badge-muted' }}">{{ __('developer.order_'.$o->status) }}</span>
-                            @if ($o->plan)<span class="badge-muted">{{ collect((array) setting('site.plans', []))->firstWhere('key', $o->plan)['name'] ?? $o->plan }}</span>@endif
+                            @php $planName = fn ($k) => \App\Domain\Licensing\Plans::find($k)['name'] ?? $k; @endphp
+                            @if (($o->kind ?? 'new') !== 'new')
+                                <span class="badge-black"><x-dynamic-component :component="$o->kind === 'upgrade' ? 'lucide-trending-up' : 'lucide-refresh-cw'" class="size-3.5" /> {{ __('developer.order_kind_'.$o->kind) }}</span>
+                            @endif
+                            @if ($o->plan)<span class="badge-muted">@if ($o->from_plan){{ $planName($o->from_plan) }} → @endif{{ $planName($o->plan) }}</span>@endif
                         </p>
                         <p class="text-sm text-ink-60 mt-1">{{ $o->contact_name }} · <a href="tel:{{ $o->phone }}" class="num font-semibold text-ink">{{ $o->phone }}</a>@if ($o->email) · {{ $o->email }}@endif</p>
                         <p class="text-xs text-ink-40 mt-0.5">@if ($o->area){{ $o->area }} · @endif @if ($o->slug)/{{ $o->slug }} · @endif{{ ago($o->created_at) }}</p>
@@ -32,7 +36,7 @@
                             {{-- Payment the buyer says they made: check it in your bKash/Nagad/bank app --}}
                             <div class="mt-2 inline-flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-brand-soft px-3 py-2 text-sm">
                                 <span class="font-extrabold num">{{ taka($o->amount) }}</span>
-                                <span>{{ __('developer.months', ['n' => bn_digits($o->months)]) }}</span>
+                                <span>{{ $o->days ? __('developer.days_n', ['n' => bn_digits($o->days)]) : __('developer.months', ['n' => bn_digits($o->months)]) }}</span>
                                 @if ($o->method)<span>{{ __('wallet.method_'.$o->method) }}</span>@endif
                                 @if ($o->trx_id)<span class="font-mono font-semibold">{{ $o->trx_id }}</span>@endif
                                 @if ($o->sender)<span class="num text-ink-60">{{ __('wallet.sender_number') }}: {{ $o->sender }}</span>@endif
@@ -46,7 +50,7 @@
                             @if (in_array($o->status, ['pending', 'new', 'contacted'], true))
                                 <button wire:click="orderStatus({{ $o->id }}, 'paid')" wire:confirm="{{ __('developer.order_verify_confirm', ['amount' => taka($o->amount ?? 0), 'trx' => $o->trx_id ?? '–']) }}" class="btn-dark btn-sm"><x-lucide-badge-check class="size-4" /> {{ __('developer.order_verify') }}</button>
                             @endif
-                            @if ($o->status === 'paid')
+                            @if ($o->status === 'paid' && ($o->kind ?? 'new') === 'new')
                                 <button wire:click="orderToClub({{ $o->id }})" class="btn-primary btn-sm"><x-lucide-rocket class="size-4" /> {{ __('developer.order_make_club') }}</button>
                             @endif
                             @if ($o->status !== 'rejected')<button wire:click="orderStatus({{ $o->id }}, 'rejected')" wire:confirm="{{ __('developer.order_reject') }}?" class="btn-ghost btn-sm">{{ __('developer.order_reject') }}</button>@endif
@@ -67,7 +71,7 @@
                 <div class="grid sm:grid-cols-2 gap-3">
                     <div><label class="label">{{ __('developer.site_name') }}</label><input wire:model="site_name" class="input">@error('site_name') <p class="field-error">{{ $message }}</p> @enderror</div>
                     <div><label class="label">{{ __('developer.site_tagline') }}</label><input wire:model="site_tagline" class="input"></div>
-                    <div><label class="label">{{ __('developer.site_whatsapp') }}</label><input wire:model="whatsapp" type="tel" inputmode="numeric" class="input num"></div>
+                    <div><label class="label">{{ __('developer.site_whatsapp') }}</label><input type="tel" inputmode="numeric" maxlength="11" data-phone wire:model="whatsapp" class="input num"></div>
                     <div><label class="label">{{ __('developer.site_email') }}</label><input wire:model="site_email" type="email" class="input">@error('site_email') <p class="field-error">{{ $message }}</p> @enderror</div>
                 </div>
             </div>
@@ -75,7 +79,7 @@
                 <h2 class="font-bold flex items-center gap-2"><x-lucide-play class="size-5" /> {{ __('developer.site_demo') }}</h2>
                 <div class="grid sm:grid-cols-3 gap-3">
                     <div><label class="label">{{ __('developer.site_demo_url') }}</label><input wire:model="demo_url" class="input" placeholder="/demo"></div>
-                    <div><label class="label">{{ __('developer.site_demo_phone') }}</label><input wire:model="demo_phone" class="input num"></div>
+                    <div><label class="label">{{ __('developer.site_demo_phone') }}</label><input type="tel" inputmode="numeric" maxlength="11" data-phone wire:model="demo_phone" class="input num"></div>
                     <div><label class="label">{{ __('developer.site_demo_pin') }}</label><input wire:model="demo_pin" class="input num"></div>
                 </div>
                 <p class="text-xs text-ink-60">{{ __('developer.site_demo_help') }}</p>
@@ -84,8 +88,8 @@
             <div class="card space-y-4">
                 <h2 class="font-bold flex items-center gap-2"><x-lucide-wallet class="size-5" /> {{ __('developer.site_payment') }}</h2>
                 <div class="grid sm:grid-cols-2 gap-3">
-                    <div><label class="label">{{ __('wallet.method_bkash') }}</label><input wire:model="pay_bkash" class="input num" placeholder="01XXXXXXXXX"></div>
-                    <div><label class="label">{{ __('wallet.method_nagad') }}</label><input wire:model="pay_nagad" class="input num" placeholder="01XXXXXXXXX"></div>
+                    <div><label class="label">{{ __('wallet.method_bkash') }}</label><input type="tel" inputmode="numeric" maxlength="11" data-phone wire:model="pay_bkash" class="input num" placeholder="01XXXXXXXXX"></div>
+                    <div><label class="label">{{ __('wallet.method_nagad') }}</label><input type="tel" inputmode="numeric" maxlength="11" data-phone wire:model="pay_nagad" class="input num" placeholder="01XXXXXXXXX"></div>
                 </div>
                 <div class="rounded-2xl ring-1 ring-ink-10 p-4" x-data="qrReader({ method: 'saveSiteQr', errorText: @js(__('wallet.bangla_qr_unreadable')) })">
                     <p class="font-semibold flex items-center gap-2"><x-lucide-qr-code class="size-5" /> {{ __('wallet.bangla_qr') }}</p>
@@ -108,13 +112,15 @@
             <div class="card space-y-3">
                 <h2 class="font-bold flex items-center gap-2"><x-lucide-tags class="size-5" /> {{ __('developer.site_plans') }}</h2>
                 @foreach ($plans as $i => $p)
-                    <div class="rounded-2xl bg-ink-3 p-3 grid grid-cols-3 sm:grid-cols-[1fr_6.5rem_5rem_6rem_1fr_auto_auto] gap-2 items-center" wire:key="plan-{{ $i }}">
+                    <div class="rounded-2xl bg-ink-3 p-3 grid grid-cols-3 sm:grid-cols-[1fr_6rem_4.5rem_4.5rem_6rem_1fr_auto_auto_auto] gap-2 items-center" wire:key="plan-{{ $i }}">
                         <input wire:model="plans.{{ $i }}.name" class="input bg-paper! col-span-3 sm:col-span-1" placeholder="{{ __('developer.plan_name') }}">
                         <input wire:model="plans.{{ $i }}.price" type="number" class="input bg-paper! num" placeholder="৳">
-                        <input wire:model="plans.{{ $i }}.months" type="number" min="1" class="input bg-paper! num" placeholder="{{ __('developer.plan_months') }}" title="{{ __('developer.plan_months') }}">
+                        <input wire:model="plans.{{ $i }}.months" type="number" min="0" class="input bg-paper! num" placeholder="{{ __('developer.plan_months') }}" title="{{ __('developer.plan_months') }}">
+                        <input wire:model="plans.{{ $i }}.days" type="number" min="0" class="input bg-paper! num" placeholder="{{ __('developer.plan_days') }}" title="{{ __('developer.plan_days') }}">
                         <input wire:model="plans.{{ $i }}.per" class="input bg-paper!" placeholder="{{ __('developer.plan_per') }}">
                         <input wire:model="plans.{{ $i }}.note" class="input bg-paper! col-span-3 sm:col-span-1" placeholder="{{ __('developer.plan_note') }}">
                         <label class="flex items-center gap-1.5 text-sm font-semibold"><input type="checkbox" wire:model="plans.{{ $i }}.popular" class="size-4 accent-black"> {{ __('site.popular') }}</label>
+                        <label class="flex items-center gap-1.5 text-sm font-semibold" title="{{ __('developer.plan_first_only_help') }}"><input type="checkbox" wire:model="plans.{{ $i }}.first_only" class="size-4 accent-black"> {{ __('developer.plan_first_only') }}</label>
                         <button type="button" wire:click="removePlan({{ $i }})" class="btn-icon justify-self-end"><x-lucide-trash-2 class="size-4" /></button>
                         @error('plans.'.$i.'.name') <p class="field-error col-span-full">{{ $message }}</p> @enderror
                         @error('plans.'.$i.'.price') <p class="field-error col-span-full">{{ $message }}</p> @enderror
@@ -180,14 +186,14 @@
             @error('club_name') <p class="field-error">{{ $message }}</p> @enderror
             <div class="grid grid-cols-2 gap-2">
                 <input wire:model="contact_name" class="input" placeholder="{{ __('developer.contact_name') }}">
-                <input wire:model="contact_phone" class="input" placeholder="{{ __('ui.phone') }}">
+                <input type="tel" inputmode="numeric" maxlength="11" data-phone wire:model="contact_phone" class="input" placeholder="{{ __('ui.phone') }}">
             </div>
             {{-- The club's address: a folder on this site, created instantly --}}
             <div>
                 <label class="label">{{ __('developer.folder') }}</label>
                 <div class="flex items-stretch rounded-2xl ring-1 ring-ink-10 bg-ink-3 overflow-hidden focus-within:ring-2 focus-within:ring-ink">
                     <span class="flex items-center pl-4 pr-1 text-sm text-ink-40 whitespace-nowrap">{{ parse_url(config('app.url'), PHP_URL_HOST) }}/</span>
-                    <input wire:model.live.debounce.300ms="slug" class="min-w-0 flex-1 bg-transparent h-12 pr-4 text-base font-semibold lowercase outline-none" placeholder="clubone" autocapitalize="off" autocomplete="off" spellcheck="false">
+                    <input data-slug wire:model.live.debounce.300ms="slug" class="min-w-0 flex-1 bg-transparent h-12 pr-4 text-base font-semibold lowercase outline-none" placeholder="clubone" autocapitalize="off" autocomplete="off" spellcheck="false">
                 </div>
                 <p class="text-xs text-ink-40 mt-1">{{ __('developer.folder_help') }}</p>
                 @error('slug') <p class="field-error">{{ $message }}</p> @enderror
@@ -196,7 +202,7 @@
             <p class="font-semibold text-sm pt-1">{{ __('developer.first_admin') }}</p>
             <div class="grid grid-cols-2 gap-2">
                 <div><input wire:model="admin_name" class="input" placeholder="{{ __('ui.full_name') }}">@error('admin_name') <p class="field-error">{{ $message }}</p> @enderror</div>
-                <div><input wire:model="admin_phone" type="tel" inputmode="numeric" class="input num" placeholder="{{ __('ui.phone') }}">@error('admin_phone') <p class="field-error">{{ $message }}</p> @enderror</div>
+                <div><input type="tel" inputmode="numeric" maxlength="11" data-phone wire:model="admin_phone" class="input num" placeholder="{{ __('ui.phone') }}">@error('admin_phone') <p class="field-error">{{ $message }}</p> @enderror</div>
             </div>
             <p class="text-xs text-ink-60">{{ __('developer.new_club_help') }}</p>
             <button class="btn-primary w-full">
@@ -255,7 +261,7 @@
                     <div class="rounded-2xl bg-ink text-paper p-4 space-y-3">
                         <a href="{{ $selected->domain }}" target="_blank" class="flex items-center gap-2 font-semibold break-all"><x-lucide-globe class="size-4 text-brand shrink-0" /> {{ $selected->domain }}</a>
                         <form wire:submit="resetAdminPin" class="flex flex-col sm:flex-row gap-2">
-                            <input wire:model="admin_phone" type="tel" inputmode="numeric" class="input min-w-0 flex-1 bg-white/10! text-paper! ring-white/15! placeholder:text-white/45! focus:ring-brand! num" placeholder="{{ __('developer.admin_phone') }}">
+                            <input type="tel" inputmode="numeric" maxlength="11" data-phone wire:model="admin_phone" class="input min-w-0 flex-1 bg-white/10! text-paper! ring-white/15! placeholder:text-white/45! focus:ring-brand! num" placeholder="{{ __('developer.admin_phone') }}">
                             <button class="btn-primary sm:shrink-0"><x-lucide-rotate-ccw-key class="size-4" /> {{ __('developer.new_admin_pin') }}</button>
                         </form>
                         @error('admin_phone') <p class="text-sm text-brand">{{ $message }}</p> @enderror

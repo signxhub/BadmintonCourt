@@ -46,6 +46,34 @@ class LicenseServer
         });
     }
 
+    /**
+     * A plan was paid for. new: starts today · upgrade: the dearer plan counts
+     * from the start of the current period · renew: starts when the current
+     * period ends (or today if it already has).
+     */
+    public function applyPlan(License $license, array $plan, string $kind, string $amount, ?string $method, ?string $reference, ?string $note, User $actor): LicensePayment
+    {
+        return DB::transaction(function () use ($license, $plan, $kind, $amount, $method, $reference, $note, $actor) {
+            $l = License::query()->lockForUpdate()->findOrFail($license->id);
+            $from = match ($kind) {
+                'upgrade' => Carbon::parse($l->period_from ?? today()),
+                'renew' => $l->expires_at->isPast() ? today() : $l->expires_at->copy(),
+                default => today(),
+            };
+            $to = Plans::end($from, $plan);
+
+            $payment = LicensePayment::query()->create([
+                'license_id' => $l->id, 'amount' => $amount, 'months' => (int) ($plan['months'] ?? 0), 'days' => (int) ($plan['days'] ?? 0) ?: null,
+                'method' => $method, 'reference' => $reference, 'note' => $note, 'period_from' => $from, 'period_to' => $to,
+                'created_by' => $actor->id,
+            ]);
+            $l->forceFill(['expires_at' => $to, 'status' => 'active', 'plan' => $plan['key'], 'plan_price' => $plan['price'], 'period_from' => $from])->save();
+            Audit::log('license.plan_'.$kind, $l, ['plan' => $plan['key'], 'amount' => $amount, 'until' => $to->toDateString()]);
+
+            return $payment;
+        });
+    }
+
     public function setStatus(License $license, string $status, User $actor, ?string $reason = null): void
     {
         $license->forceFill(['status' => $status])->save();
