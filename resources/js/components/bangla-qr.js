@@ -1,4 +1,3 @@
-import jsQR from 'jsqr';
 import qrcode from 'qrcode-generator';
 
 /** Reads the QR text out of an uploaded image entirely in the browser. */
@@ -12,6 +11,8 @@ export function qrReader({ method = 'saveBanglaQr', errorText = '' } = {}) {
             this.busy = true;
             this.error = '';
             try {
+                // The reader is big: load it only when someone actually uploads a QR.
+                const { default: jsQR } = await import('jsqr');
                 const bitmap = await createImageBitmap(file);
                 // Try the full image, then a downscaled copy (huge photos can hide the code).
                 let text = null;
